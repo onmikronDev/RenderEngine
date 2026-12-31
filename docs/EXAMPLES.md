@@ -1,0 +1,95 @@
+# Code examples
+
+**English** | [Português](EXAMPLES.pt-BR.md)
+
+Copy a file from [`examples`](../examples) into your client and turn it on with the line below it. The code in the GIFs is shortened; the whole of it is behind the link.
+
+## ESP
+
+Boxes through walls, and a frame on the screen with name, health and distance. [`EspExample.java`](../examples/EspExample.java)
+
+![ESP](images/esp.gif)
+
+```java
+RenderEngine.add(new EspExample());
+```
+
+## Chams
+
+Players in plain colors: green where they can be seen, red behind walls. [`ChamsExample.java`](../examples/ChamsExample.java)
+
+![Chams](images/chams.gif)
+
+```java
+RenderEngine.add(new ChamsExample());
+```
+
+## Target HUD
+
+A panel about whom you fight, with model, armor and health. After a hit, the lost health fades slowly. [`TargetHudExample.java`](../examples/TargetHudExample.java)
+
+![Target HUD](images/target-hud.gif)
+
+```java
+RenderEngine.add(new TargetHudExample());
+```
+
+## Animations
+
+The ways to come and go, side by side. [`AnimationsExample.java`](../examples/AnimationsExample.java)
+
+![Animations](images/animations.gif)
+
+```java
+RenderEngine.add(new AnimationsExample());
+```
+
+## Card
+
+A small card about whom you look at, which comes and goes. [`CardExample.java`](../examples/CardExample.java)
+
+![Card](images/card.gif)
+
+```java
+RenderEngine.add(new CardExample());
+```
+
+## List
+
+Rows that slide in, and close up when one of them goes. Fill `names` with what it shows. [`ListExample.java`](../examples/ListExample.java)
+
+![List](images/list.gif)
+
+```java
+RenderEngine.add(new ListExample());
+```
+
+## Hit marker
+
+A ring where something was hit. Call `at(place)` when it happens. [`HitExample.java`](../examples/HitExample.java)
+
+![Hit marker](images/hit.gif)
+
+```java
+RenderEngine.add(new HitExample());
+```
+
+## Shader of your own
+
+A portal with its own shader, `example/portal.fsh`. [`PortalExample.java`](../examples/PortalExample.java)
+
+![Shader of your own](images/portal.gif)
+
+```java
+RenderEngine.add(new PortalExample(x, y, z));
+```
+
+## Raytracing of your own
+
+A lamp that casts shadows, with `example/ray_lamp.fsh`. Needs the raytracing turned on. [`LampExample.java`](../examples/LampExample.java)
+
+![Raytracing of your own](images/lamp.gif)
+
+```java
+RenderEngine.add(new LampExample(x, y, z));
+```

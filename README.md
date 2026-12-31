@@ -4,7 +4,7 @@
 
 A render engine with raytracing for Minecraft 1.8.9 clients. You say what to draw; it takes care of OpenGL, order, animation, errors and reflections.
 
-![Raytracing with effects in the world and on the screen](docs/images/raytracing.png)
+![Turning on the raytracing](docs/images/raytracing.gif)
 
 ## Features
 
@@ -28,26 +28,31 @@ RenderEngine.add(RenderEffect.screen(screen -> {
 
 ## Code examples
 
-![ESP, chams and target HUD](docs/images/examples.png)
+Ready to copy into your client. All nine are in [Examples](docs/EXAMPLES.md).
 
-Ready to copy into your client:
+### ESP
 
-| Example | What it shows |
-|---|---|
-| [`EspExample`](examples/EspExample.java) | boxes through walls, and a frame with name, health and distance |
-| [`ChamsExample`](examples/ChamsExample.java) | players in plain colors, another one behind walls |
-| [`TargetHudExample`](examples/TargetHudExample.java) | a panel about whom you fight, with model, armor and health |
-| [`CardExample`](examples/CardExample.java) | a small card that comes and goes |
-| [`ListExample`](examples/ListExample.java) | a list whose rows glide |
-| [`HitExample`](examples/HitExample.java) | a ring where something was hit |
-| [`PortalExample`](examples/PortalExample.java) | a shader of your own in the world |
-| [`LampExample`](examples/LampExample.java) | rays of your own: a lamp that casts shadows |
+![ESP](docs/images/esp.gif)
 
-```java
-RenderEngine.add(new EspExample());
-RenderEngine.add(new ChamsExample());
-RenderEngine.add(new TargetHudExample());
-```
+[`EspExample.java`](examples/EspExample.java)
+
+### Chams
+
+![Chams](docs/images/chams.gif)
+
+[`ChamsExample.java`](examples/ChamsExample.java)
+
+### Target HUD
+
+![Target HUD](docs/images/target-hud.gif)
+
+[`TargetHudExample.java`](examples/TargetHudExample.java)
+
+### Animations
+
+![Animations](docs/images/animations.gif)
+
+[`AnimationsExample.java`](examples/AnimationsExample.java)
 
 ## Requirements
 
@@ -74,7 +79,7 @@ For the steps by hand, as a JAR, or for another base, see the [installation guid
 
 - [Installation](docs/INSTALL.md)
 - [How to make effects](docs/RENDER.md)
-- [Code examples](#code-examples)
+- [Code examples](docs/EXAMPLES.md)
 
 ## Structure
 

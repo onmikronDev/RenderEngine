@@ -4,7 +4,7 @@
 
 Uma engine de renderização com raytracing para clientes de Minecraft 1.8.9. Você diz o que desenhar; ela cuida do OpenGL, da ordem, das animações, dos erros e dos reflexos.
 
-![Raytracing com efeitos no mundo e na tela](docs/images/raytracing.png)
+![Raytracing sendo ligado](docs/images/raytracing.gif)
 
 ## Recursos
 
@@ -28,26 +28,31 @@ RenderEngine.add(RenderEffect.screen(screen -> {
 
 ## Exemplos de código
 
-![ESP, chams e target HUD](docs/images/examples.png)
+Prontos para copiar para o seu client. Todos os nove estão em [Exemplos](docs/EXAMPLES.pt-BR.md).
 
-Prontos para copiar para o seu client:
+### ESP
 
-| Exemplo | O que mostra |
-|---|---|
-| [`EspExample`](examples/EspExample.java) | caixas através das paredes, e uma moldura com nome, vida e distância |
-| [`ChamsExample`](examples/ChamsExample.java) | players em cores lisas, com outra cor atrás das paredes |
-| [`TargetHudExample`](examples/TargetHudExample.java) | um painel sobre quem você enfrenta, com modelo, armadura e vida |
-| [`CardExample`](examples/CardExample.java) | um cartão pequeno que entra e sai |
-| [`ListExample`](examples/ListExample.java) | uma lista com linhas que deslizam |
-| [`HitExample`](examples/HitExample.java) | um anel onde algo foi atingido |
-| [`PortalExample`](examples/PortalExample.java) | um shader seu no mundo |
-| [`LampExample`](examples/LampExample.java) | raios seus: uma lâmpada que faz sombra |
+![ESP](docs/images/esp.gif)
 
-```java
-RenderEngine.add(new EspExample());
-RenderEngine.add(new ChamsExample());
-RenderEngine.add(new TargetHudExample());
-```
+[`EspExample.java`](examples/EspExample.java)
+
+### Chams
+
+![Chams](docs/images/chams.gif)
+
+[`ChamsExample.java`](examples/ChamsExample.java)
+
+### Target HUD
+
+![Target HUD](docs/images/target-hud.gif)
+
+[`TargetHudExample.java`](examples/TargetHudExample.java)
+
+### Animações
+
+![Animações](docs/images/animations.gif)
+
+[`AnimationsExample.java`](examples/AnimationsExample.java)
 
 ## Requisitos
 
@@ -74,7 +79,7 @@ Para instalar à mão, como JAR ou em outra base, veja o [guia de instalação](
 
 - [Instalação](docs/INSTALL.pt-BR.md)
 - [Como criar efeitos](docs/RENDER.pt-BR.md)
-- [Exemplos de código](#exemplos-de-código)
+- [Exemplos de código](docs/EXAMPLES.pt-BR.md)
 
 ## Estrutura
 
