@@ -1,0 +1,102 @@
+package dev.onmikron.renderEngine.picture;
+
+import dev.onmikron.renderEngine.gl.ShaderProgram;
+import dev.onmikron.renderEngine.screen.Batch2D;
+import dev.onmikron.renderEngine.screen.Screen;
+import net.minecraft.client.renderer.GlStateManager;
+import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL12C;
+import org.lwjgl.opengl.GL13C;
+import org.lwjgl.opengl.GL30C;
+
+/** A picture of a video on the graphics card, in the colors it is stored with. Client thread. */
+public final class VideoPicture {
+    private static final String[] SAMPLERS = {"uLight", "uBlue", "uRed"};
+    private static ShaderProgram shader;
+
+    /** Brightness, and the two color planes, which are half as wide and high. */
+    private final int[] textures = new int[SAMPLERS.length];
+    private int width;
+    private int height;
+
+    /**
+     * @param planes  where each plane begins in memory
+     * @param strides how many bytes each row of a plane takes
+     */
+    public void upload(int width, int height, long[] planes, int[] strides) {
+        boolean fresh = width != this.width || height != this.height;
+        if (fresh) {
+            delete();
+            this.width = width;
+            this.height = height;
+        }
+        int alignment = GL11.glGetInteger(GL11.GL_UNPACK_ALIGNMENT);
+        GL11.glPixelStorei(GL11.GL_UNPACK_ALIGNMENT, 1);
+        for (int i = 0; i < this.textures.length; i++) {
+            int w = i == 0 ? width : (width + 1) / 2;
+            int h = i == 0 ? height : (height + 1) / 2;
+            if (fresh) {
+                this.textures[i] = GL11.glGenTextures();
+            }
+            GlStateManager.bindTexture(this.textures[i]);
+            if (fresh) {
+                GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR);
+                GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
+                GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL12C.GL_CLAMP_TO_EDGE);
+                GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, GL12C.GL_CLAMP_TO_EDGE);
+                GL30C.glTexImage2D(GL11.GL_TEXTURE_2D, 0, GL30C.GL_R8, w, h, 0, GL11.GL_RED, GL11.GL_UNSIGNED_BYTE, 0L);
+            }
+            GL11.glPixelStorei(GL11.GL_UNPACK_ROW_LENGTH, strides[i]);
+            GL30C.glTexSubImage2D(GL11.GL_TEXTURE_2D, 0, 0, 0, w, h, GL11.GL_RED, GL11.GL_UNSIGNED_BYTE, planes[i]);
+        }
+        GL11.glPixelStorei(GL11.GL_UNPACK_ROW_LENGTH, 0);
+        GL11.glPixelStorei(GL11.GL_UNPACK_ALIGNMENT, alignment);
+        GlStateManager.bindTexture(0);
+    }
+
+    public boolean isEmpty() {
+        return this.width == 0;
+    }
+
+    /** As large as fits, in the middle. */
+    public void draw(float x, float y, float w, float h, float alpha) {
+        if (isEmpty() || w <= 0.0F || h <= 0.0F) {
+            return;
+        }
+        if (shader == null) {
+            shader = new ShaderProgram("scene/quad.vsh", "picture/video.fsh");
+        }
+        if (!shader.isValid()) {
+            return;
+        }
+        float scale = Math.min(w / this.width, h / this.height);
+        float shownW = this.width * scale;
+        float shownH = this.height * scale;
+        Screen.get().shaded(shader, x + (w - shownW) * 0.5F, y + (h - shownH) * 0.5F, shownW, shownH, () -> {
+            bind(true);
+            for (int i = 0; i < SAMPLERS.length; i++) {
+                shader.setUniform1i(SAMPLERS[i], i);
+            }
+            shader.setUniform1f("uAlpha", alpha * Batch2D.getOpacity());
+        });
+        bind(false);
+    }
+
+    private void bind(boolean on) {
+        for (int i = this.textures.length - 1; i >= 0; i--) {
+            GlStateManager.setActiveTexture(GL13C.GL_TEXTURE0 + i);
+            GlStateManager.bindTexture(on ? this.textures[i] : 0);
+        }
+    }
+
+    public void delete() {
+        for (int i = 0; i < this.textures.length; i++) {
+            if (this.textures[i] != 0) {
+                GlStateManager.deleteTexture(this.textures[i]);
+                this.textures[i] = 0;
+            }
+        }
+        this.width = 0;
+        this.height = 0;
+    }
+}

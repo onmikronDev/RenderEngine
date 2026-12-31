@@ -1,0 +1,58 @@
+plugins {
+    id 'java-library'
+    id 'maven-publish'
+}
+
+group = 'dev.onmikron'
+version = '1.0.0'
+
+repositories {
+    mavenCentral()
+    maven { url = 'https://libraries.minecraft.net/' }
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(25)
+    }
+    withSourcesJar()
+}
+
+// The game is not part of this project and cannot be: say where your own is, as a folder of classes or a JAR.
+// -Pgame=..., or a line game=... in ~/.gradle/gradle.properties, or the environment variable RENDERENGINE_GAME.
+def game = providers.gradleProperty('game').orElse(providers.environmentVariable('RENDERENGINE_GAME'))
+
+def lwjglVersion = '3.4.3'
+
+dependencies {
+    if (game.present) {
+        compileOnly files(game.get())
+    }
+    // All of these come with the game.
+    compileOnly platform("org.lwjgl:lwjgl-bom:$lwjglVersion")
+    compileOnly 'org.lwjgl:lwjgl'
+    compileOnly 'org.lwjgl:lwjgl-glfw'
+    compileOnly 'org.lwjgl:lwjgl-egl'
+    compileOnly 'org.lwjgl:lwjgl-opengl'
+    compileOnly 'org.apache.logging.log4j:log4j-api:2.26.1'
+    compileOnly 'com.google.code.gson:gson:2.15.0'
+    compileOnly 'com.google.guava:guava:33.8.0-jre'
+    compileOnly 'com.mojang:authlib:3.13.56'
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    doFirst {
+        if (!game.present) {
+            throw new GradleException('Where is the game? Pass -Pgame=<classes folder or JAR of your Minecraft 1.8.9>, see the README')
+        }
+    }
+}
+
+publishing {
+    publications {
+        library(MavenPublication) {
+            from components.java
+        }
+    }
+}
