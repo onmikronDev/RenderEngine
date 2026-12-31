@@ -5,6 +5,7 @@ import dev.onmikron.renderEngine.gl.ShaderProgram;
 import dev.onmikron.renderEngine.picture.Picture;
 import dev.onmikron.renderEngine.scene.Place;
 import dev.onmikron.renderEngine.shaderpack.PackBridge;
+import dev.onmikron.renderEngine.util.Numbers;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.OpenGlHelper;
 import org.lwjgl.opengl.GL11;
@@ -54,8 +55,8 @@ public final class Fade {
             return;
         }
         int[] view = place.view();
-        int left = part == null ? 0 : Math.clamp(part[0] - view[0], 0, view[2]);
-        int bottom = part == null ? 0 : Math.clamp(part[1] - view[1], 0, view[3]);
+        int left = part == null ? 0 : Numbers.clamp(part[0] - view[0], 0, view[2]);
+        int bottom = part == null ? 0 : Numbers.clamp(part[1] - view[1], 0, view[3]);
         int width = part == null ? view[2] : Math.min(part[2], view[2] - left);
         int height = part == null ? view[3] : Math.min(part[3], view[3] - bottom);
         if (width <= 0 || height <= 0) {

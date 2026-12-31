@@ -2,6 +2,7 @@ package dev.onmikron.renderEngine.screen;
 
 import dev.onmikron.renderEngine.gl.ShaderProgram;
 import dev.onmikron.renderEngine.text.FontManager;
+import dev.onmikron.renderEngine.util.Numbers;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.OpenGlHelper;
 import org.lwjgl.BufferUtils;
@@ -141,7 +142,7 @@ public final class Batch2D {
     public static void blurredPanel(float x, float y, float w, float h, float radius, int color, float tint, float borderWidth,
                              int borderColor) {
         blurred = true;
-        panel(x, y, w, h, radius, color, borderWidth, borderColor, 1 + Math.round(Math.clamp(tint, 0.0F, 1.0F) * 126.0F));
+        panel(x, y, w, h, radius, color, borderWidth, borderColor, 1 + Math.round(Numbers.clamp(tint, 0.0F, 1.0F) * 126.0F));
     }
 
     private static void panel(float x, float y, float w, float h, float radius, int color, float borderWidth,

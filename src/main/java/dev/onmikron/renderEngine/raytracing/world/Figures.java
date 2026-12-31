@@ -26,7 +26,14 @@ public final class Figures {
     private static final int[][] PARTS = {{4, 20, 8, 32}, {20, 20, 28, 32}, {8, 8, 16, 16}};
     private static final float[] GREY = {0.3F, 0.3F, 0.3F};
 
-    private record Known(long since, float[][] colors) {
+    private static final class Known {
+        private final long since;
+        private final float[][] colors;
+
+        private Known(long since, float[][] colors) {
+            this.since = since;
+            this.colors = colors;
+        }
     }
 
     private final Map<ResourceLocation, Known> known = new HashMap<>();
@@ -34,7 +41,7 @@ public final class Figures {
 
     /** @return red, green and blue from 0 to 1 for legs, chest and head; for mobs all three are the same */
     float[][] colorsOf(EntityLivingBase entity) {
-        ResourceLocation place = entity instanceof AbstractClientPlayer player ? player.getLocationSkin() : textureOf(entity);
+        ResourceLocation place = entity instanceof AbstractClientPlayer ? ((AbstractClientPlayer) entity).getLocationSkin() : textureOf(entity);
         if (place == null) {
             return new float[][]{GREY, GREY, GREY};
         }

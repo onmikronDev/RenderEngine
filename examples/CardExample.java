@@ -5,6 +5,7 @@ import dev.onmikron.renderEngine.anim.Smooth;
 import dev.onmikron.renderEngine.effect.RenderEffect;
 import dev.onmikron.renderEngine.screen.Screen;
 import net.minecraft.client.Minecraft;
+import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.item.ItemStack;
 
@@ -15,7 +16,8 @@ public final class CardExample extends RenderEffect {
 
     @Override
     public void draw2D(Screen screen) {
-        EntityLivingBase target = Minecraft.getMinecraft().pointedEntity instanceof EntityLivingBase living ? living : null;
+        Entity pointed = Minecraft.getMinecraft().pointedEntity;
+        EntityLivingBase target = pointed instanceof EntityLivingBase ? (EntityLivingBase) pointed : null;
         float x = screen.width() * 0.5F + 20.0F;
         float y = screen.height() * 0.5F + 20.0F;
         screen.animated(this.card, target, x, y, 120.0F, 32.0F, shown -> {

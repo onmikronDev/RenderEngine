@@ -18,7 +18,35 @@ import org.lwjgl.util.glu.Project;
  *
  * @param turn around the middle @param down from above @param far how far away @param height of the middle
  */
-public record StageView(float turn, float down, float far, float height) {
+public final class StageView {
+    private final float turn;
+    private final float down;
+    private final float far;
+    private final float height;
+
+    public StageView(float turn, float down, float far, float height) {
+        this.turn = turn;
+        this.down = down;
+        this.far = far;
+        this.height = height;
+    }
+
+    public float turn() {
+        return this.turn;
+    }
+
+    public float down() {
+        return this.down;
+    }
+
+    public float far() {
+        return this.far;
+    }
+
+    public float height() {
+        return this.height;
+    }
+
     private static final float FOV = 40.0F;
     private static final float PIXEL = 0.0625F;
 

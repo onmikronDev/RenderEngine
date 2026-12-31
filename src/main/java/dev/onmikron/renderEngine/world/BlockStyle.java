@@ -1,11 +1,13 @@
 package dev.onmikron.renderEngine.world;
 
+import com.google.common.collect.ImmutableList;
 import dev.onmikron.renderEngine.camera.CameraMatrices;
 import dev.onmikron.renderEngine.gl.ShaderProgram;
 import dev.onmikron.renderEngine.scene.light.Lamp;
 import dev.onmikron.renderEngine.setting.BooleanSetting;
 import dev.onmikron.renderEngine.setting.NumberSetting;
 import dev.onmikron.renderEngine.setting.Setting;
+import dev.onmikron.renderEngine.util.Buffers;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockBush;
 import net.minecraft.block.BlockDoublePlant;
@@ -24,6 +26,7 @@ import java.nio.ByteBuffer;
 import java.nio.FloatBuffer;
 import java.util.Comparator;
 import java.util.List;
+import java.util.stream.Collectors;
 
 /**
  * What the program of the blocks does without raytracing and without a shader pack: the light of {@link dev.onmikron.renderEngine.scene.Scene#lamp Scene#lamp}, and wind.
@@ -34,7 +37,7 @@ public final class BlockStyle {
     public static final NumberSetting LAMP_STRENGTH = new NumberSetting("Lamp strength", 100.0D, 25.0D, 200.0D, 5.0D);
     public static final BooleanSetting WIND = new BooleanSetting("Wind", false);
     public static final NumberSetting WIND_STRENGTH = new NumberSetting("Wind strength", 100.0D, 25.0D, 200.0D, 5.0D);
-    public static final List<Setting<?>> SETTINGS = List.of(LAMPS, LAMP_STRENGTH, WIND, WIND_STRENGTH);
+    public static final List<Setting<?>> SETTINGS = ImmutableList.of(LAMPS, LAMP_STRENGTH, WIND, WIND_STRENGTH);
 
     /** As many as the program has. */
     private static final int MOST = 16;
@@ -55,7 +58,7 @@ public final class BlockStyle {
     private static final float[] PROJECTION = new float[16];
 
     /** Of the last picture, as effects are drawn after the blocks. */
-    private static List<Lamp> lamps = List.of();
+    private static List<Lamp> lamps = ImmutableList.of();
     /** Whether the raytracing does all of this itself. */
     private static boolean traced;
 
@@ -95,7 +98,7 @@ public final class BlockStyle {
         CameraMatrices.read(VIEW, PROJECTION);
         RenderManager eye = Minecraft.getMinecraft().getRenderManager();
         if (windy) {
-            FROM_WORLD.put(0, VIEW);
+            Buffers.write(FROM_WORLD, VIEW);
             CameraMatrices.invert(VIEW, TO_WORLD);
             program.setUniformMatrix4("ToWorld", TO_WORLD);
             program.setUniformMatrix4("FromWorld", FROM_WORLD);
@@ -107,7 +110,7 @@ public final class BlockStyle {
             if (near.size() > MOST) {
                 Vec3 at = new Vec3(eye.viewerPosX, eye.viewerPosY, eye.viewerPosZ);
                 near = near.stream().sorted(Comparator.comparingDouble(lamp -> lamp.middle().squareDistanceTo(at) / Math.max(0.01F, lamp.strength())))
-                        .limit(MOST).toList();
+                        .limit(MOST).collect(Collectors.toList());
             }
             program.setUniform1i("Lamps", near.size());
             for (int i = 0; i < near.size(); i++) {

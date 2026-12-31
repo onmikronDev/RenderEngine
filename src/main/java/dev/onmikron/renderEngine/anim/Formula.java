@@ -7,6 +7,7 @@ import net.optifine.expr.IExpression;
 import net.optifine.expr.IExpressionFloat;
 import net.optifine.expr.ParseException;
 
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -37,7 +38,7 @@ public final class Formula {
 
     /** The same one for the same text, so it can be written where it is needed. */
     public static Formula of(String text) {
-        return KNOWN.computeIfAbsent(text, unknown -> new Formula(unknown, Map.of()));
+        return KNOWN.computeIfAbsent(text, unknown -> new Formula(unknown, Collections.emptyMap()));
     }
 
     /** One that also knows these by their names. They may change until it is asked, but no name may be added. */
@@ -51,10 +52,10 @@ public final class Formula {
     }
 
     private IExpression find(String name) {
-        return switch (name) {
-            case "seconds" -> variable(() -> (float) (RenderStyle.nanos() / 1.0E9D % ROUND));
-            default -> this.values.containsKey(name) ? variable(() -> this.values.get(name)) : null;
-        };
+        if (name.equals("seconds")) {
+            return variable(() -> (float) (RenderStyle.nanos() / 1.0E9D % ROUND));
+        }
+        return this.values.containsKey(name) ? variable(() -> this.values.get(name)) : null;
     }
 
     private interface Value {

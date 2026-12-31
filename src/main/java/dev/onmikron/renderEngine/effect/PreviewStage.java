@@ -1,8 +1,10 @@
 package dev.onmikron.renderEngine.effect;
 
+import com.google.common.collect.ImmutableList;
 import dev.onmikron.renderEngine.scene.Space;
 import dev.onmikron.renderEngine.scene.StageView;
 import dev.onmikron.renderEngine.style.RenderStyle;
+import dev.onmikron.renderEngine.util.Numbers;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.AbstractClientPlayer;
 import net.minecraft.client.model.ModelPlayer;
@@ -66,7 +68,7 @@ public final class PreviewStage {
     /** Within that rectangle, in interface units. */
     public void draw(float x, float y, float w, float h, Runnable scene) {
         long now = RenderStyle.nanos();
-        this.seconds = Math.clamp((now - this.last) / 1.0E9D, 0.0D, 0.05D);
+        this.seconds = Numbers.clamp((now - this.last) / 1.0E9D, 0.0D, 0.05D);
         this.last = now;
         this.time += this.seconds;
         this.sinceBeat += this.seconds;
@@ -87,7 +89,7 @@ public final class PreviewStage {
         ModelPlayer model = model(thin);
         pose(model, pose, part);
 
-        List<ModelRenderer> pieces = List.of(model.bipedHead, model.bipedBody, model.bipedRightArm, model.bipedLeftArm, model.bipedRightLeg, model.bipedLeftLeg,
+        List<ModelRenderer> pieces = ImmutableList.of(model.bipedHead, model.bipedBody, model.bipedRightArm, model.bipedLeftArm, model.bipedRightLeg, model.bipedLeftLeg,
                 model.bipedHeadwear, model.bipedBodyWear, model.bipedRightArmwear, model.bipedLeftArmwear, model.bipedRightLegwear, model.bipedLeftLegwear);
         StageView.model(() -> {
             Space.move(x, y, z);
@@ -124,22 +126,24 @@ public final class PreviewStage {
         float forward = 0.0F;
         float legs = 0.0F;
         switch (pose) {
-            case JUMP -> {
+            case JUMP:
                 forward = -0.5F;
                 legs = 0.35F;
-            }
-            case FLY -> {
+                break;
+            case FLY:
                 arms = 0.25F + breath;
                 forward = 0.15F;
                 legs = 0.12F;
-            }
-            case GLIDE -> forward = 0.1F;
-            case HURT -> {
+                break;
+            case GLIDE:
+                forward = 0.1F;
+                break;
+            case HURT:
                 arms = 0.35F;
                 legs = 0.25F;
-            }
-            default -> {
-            }
+                break;
+            default:
+                break;
         }
         angles(model.bipedHead, pose == Pose.GLIDE ? -0.9F : pose == Pose.HURT ? -0.15F : breath, 0.0F);
         angles(model.bipedBody, 0.0F, 0.0F);

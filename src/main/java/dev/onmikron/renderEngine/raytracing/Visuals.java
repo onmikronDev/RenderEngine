@@ -1,5 +1,6 @@
 package dev.onmikron.renderEngine.raytracing;
 
+import com.google.common.collect.ImmutableList;
 import dev.onmikron.renderEngine.raytracing.part.BlocksPart;
 import dev.onmikron.renderEngine.raytracing.part.BodiesPart;
 import dev.onmikron.renderEngine.raytracing.part.CloudsPart;
@@ -57,7 +58,7 @@ public final class Visuals {
     public static final CloudsPart CLOUDS = new CloudsPart();
     static final PicturePart PICTURE = new PicturePart();
     /** In the order of the menu. */
-    private static final List<VisualPart> PARTS = List.of(SUN, LIGHT, WATER, BODIES, GLASS, BLOCKS, WEATHER, FALLING, LAVA, CLOUDS, PICTURE, PLAIN);
+    private static final List<VisualPart> PARTS = ImmutableList.of(SUN, LIGHT, WATER, BODIES, GLASS, BLOCKS, WEATHER, FALLING, LAVA, CLOUDS, PICTURE, PLAIN);
 
     private static VisualRenderer renderer;
     /** Why it does not work here, or null. */
@@ -90,7 +91,7 @@ public final class Visuals {
 
     /** All that the file has. */
     public static List<Setting<?>> settings() {
-        List<Setting<?>> all = new ArrayList<>(List.of(ENABLED, CARDS, QUALITY, VisualLooks.LOOK, RAYS));
+        List<Setting<?>> all = new ArrayList<>(ImmutableList.of(ENABLED, CARDS, QUALITY, VisualLooks.LOOK, RAYS));
         PARTS.forEach(part -> part.options().forEach(option -> all.add(option.setting())));
         return all;
     }
@@ -178,5 +179,19 @@ public final class Visuals {
             return "Off while a shader pack is loaded";
         }
         return !ENABLED.get() ? "Off" : renderer == null ? "Starts in a world" : renderer.getStatus();
+    }
+
+    /** The value that belongs to the {@link #QUALITY} that is set. */
+    public static <T> T byQuality(T low, T medium, T high, T ultra) {
+        switch (QUALITY.getValue()) {
+            case "Low":
+                return low;
+            case "Medium":
+                return medium;
+            case "High":
+                return high;
+            default:
+                return ultra;
+        }
     }
 }

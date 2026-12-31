@@ -16,7 +16,24 @@ import java.util.List;
  * <pre>scene.band().to(x1, y1, z1, 0.1D, 0xFFFFFF, 0.0F).to(x2, y2, z2, 0.2D, 0xFFFFFF, 1.0F);</pre>
  */
 public final class Band {
-    private record Place(float x, float y, float z, double reach, int rgb, float alpha, boolean joined) {
+    private static final class Place {
+        private final float x;
+        private final float y;
+        private final float z;
+        private final double reach;
+        private final int rgb;
+        private final float alpha;
+        private final boolean joined;
+
+        private Place(float x, float y, float z, double reach, int rgb, float alpha, boolean joined) {
+            this.x = x;
+            this.y = y;
+            this.z = z;
+            this.reach = reach;
+            this.rgb = rgb;
+            this.alpha = alpha;
+            this.joined = joined;
+        }
     }
 
     private final Frame frame;

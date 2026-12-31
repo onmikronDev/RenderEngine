@@ -1,5 +1,6 @@
 package dev.onmikron.renderEngine.raytracing.world;
 
+import com.google.common.collect.ImmutableList;
 import dev.onmikron.renderEngine.RenderEngine;
 import dev.onmikron.renderEngine.camera.CameraMatrices;
 import dev.onmikron.renderEngine.entity.DrawnPosition;
@@ -8,6 +9,8 @@ import dev.onmikron.renderEngine.raytracing.part.VisualPart;
 import dev.onmikron.renderEngine.raytracing.pass.Pass;
 import dev.onmikron.renderEngine.raytracing.pass.Shot;
 import dev.onmikron.renderEngine.raytracing.pass.Target;
+import dev.onmikron.renderEngine.setting.NumberSetting;
+import dev.onmikron.renderEngine.util.Buffers;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.RenderHelper;
@@ -35,6 +38,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import java.util.stream.Collectors;
 
 /**
  * Reflections of entities and of what modules draw in the world. Rays only know blocks, so all of it is drawn a second time, mirrored
@@ -65,7 +69,7 @@ public final class Mirror {
     /** How often each was seen lately. */
     private final Map<Surface, Double> seen = new HashMap<>();
     /** Those that are drawn, and what is where on them. */
-    private List<Surface> chosen = List.of();
+    private List<Surface> chosen = ImmutableList.of();
     private final int[] maps = new int[MAX_SURFACES];
     private final int[][] corners = new int[MAX_SURFACES][2];
     private final ByteBuffer map = BufferUtils.createByteBuffer(Surface.ROW * Surface.ROW);
@@ -120,7 +124,7 @@ public final class Mirror {
         this.seen.values().removeIf(count -> count < 0.3D);
         // Glass last, as it is before what is seen through it.
         this.chosen = this.seen.entrySet().stream().sorted(Map.Entry.<Surface, Double>comparingByValue().reversed())
-                .limit(MAX_SURFACES).map(Map.Entry::getKey).sorted(Comparator.comparing(Surface::kind).thenComparingDouble(Surface::at)).toList();
+                .limit(MAX_SURFACES).map(Map.Entry::getKey).sorted(Comparator.comparing(Surface::kind).thenComparingDouble(Surface::at)).collect(Collectors.toList());
     }
 
     private void readMaps(World world, double[] viewer) {
@@ -134,7 +138,7 @@ public final class Mirror {
             int[] corner = this.corners[i];
             corner[0] = (int) Math.floor(viewer[surface.axis() == 0 ? 1 : 0]) - Surface.REACH;
             corner[1] = (int) Math.floor(viewer[surface.axis() == 2 ? 1 : 2]) - Surface.REACH;
-            this.map.put(0, surface.read(world, corner[0], corner[1]));
+            Buffers.write(this.map, surface.read(world, corner[0], corner[1]));
             GL45C.glTextureSubImage2D(this.maps[i], 0, 0, 0, Surface.ROW, Surface.ROW, GL30C.GL_RED_INTEGER, GL11C.GL_UNSIGNED_BYTE, this.map);
         }
     }
@@ -159,7 +163,64 @@ public final class Mirror {
     }
 
     /** What stays the same for all of them. @param worldDepth of the screen. @param oldDepth of the picture with the water */
-    public record View(Shot now, Shot shown, int water, int worldDepth, int oldDepth, float[] planes, float partialTicks, float time, float pool) {
+    public static final class View {
+        private final Shot now;
+        private final Shot shown;
+        private final int water;
+        private final int worldDepth;
+        private final int oldDepth;
+        private final float[] planes;
+        private final float partialTicks;
+        private final float time;
+        private final float pool;
+
+        public View(Shot now, Shot shown, int water, int worldDepth, int oldDepth, float[] planes, float partialTicks, float time, float pool) {
+            this.now = now;
+            this.shown = shown;
+            this.water = water;
+            this.worldDepth = worldDepth;
+            this.oldDepth = oldDepth;
+            this.planes = planes;
+            this.partialTicks = partialTicks;
+            this.time = time;
+            this.pool = pool;
+        }
+
+        public Shot now() {
+            return this.now;
+        }
+
+        public Shot shown() {
+            return this.shown;
+        }
+
+        public int water() {
+            return this.water;
+        }
+
+        public int worldDepth() {
+            return this.worldDepth;
+        }
+
+        public int oldDepth() {
+            return this.oldDepth;
+        }
+
+        public float[] planes() {
+            return this.planes;
+        }
+
+        public float partialTicks() {
+            return this.partialTicks;
+        }
+
+        public float time() {
+            return this.time;
+        }
+
+        public float pool() {
+            return this.pool;
+        }
     }
 
     /** While the matrices of the world are set. */
@@ -178,7 +239,7 @@ public final class Mirror {
         if (surface.before(eye) <= 0.0D) {
             return;
         }
-        List<Entity> entities = Visuals.BODIES.on.get() ? findEntities(now, eye, surface, view.partialTicks) : List.of();
+        List<Entity> entities = Visuals.BODIES.on.get() ? findEntities(now, eye, surface, view.partialTicks) : ImmutableList.of();
         boolean pets = Visuals.BODIES.visuals.get() && RenderEngine.hasSolid();
         if (entities.isEmpty() && !Visuals.BODIES.visuals.get()) {
             return;
@@ -242,11 +303,7 @@ public final class Mirror {
 
     private void show(Target from, boolean solid, Surface surface, int slot, View view) {
         Shot now = view.now;
-        float strength = Math.min(1.0F, VisualPart.share(switch (surface.kind()) {
-            case WATER -> Visuals.WATER.strength;
-            case PUDDLE -> Visuals.WEATHER.strength;
-            case GLASS -> Visuals.GLASS.strength;
-        })) * (solid ? 1.0F : VisualPart.share(Visuals.BODIES.strength));
+        float strength = Math.min(1.0F, VisualPart.share(strengthOf(surface.kind()))) * (solid ? 1.0F : VisualPart.share(Visuals.BODIES.strength));
         int[] block = new int[3];
         float[] inBlock = new float[3];
         for (int i = 0; i < 3; i++) {
@@ -276,7 +333,7 @@ public final class Mirror {
         Minecraft mc = Minecraft.getMinecraft();
         Entity viewer = mc.getRenderViewEntity();
         if (viewer == null) {
-            return List.of();
+            return ImmutableList.of();
         }
         Frustum view = new Frustum();
         view.setPosition(now.viewer[0], now.viewer[1], now.viewer[2]);
@@ -293,7 +350,7 @@ public final class Mirror {
                     Vec3 a = surface.mirror(low);
                     Vec3 b = surface.mirror(high);
                     return view.isBoundingBoxInFrustum(new AxisAlignedBB(a.x, a.y, a.z, b.x, b.y, b.z)) && isLit(mc.theWorld, eye, box, surface);
-                }).limit(MAX_ENTITIES).toList();
+                }).limit(MAX_ENTITIES).collect(Collectors.toList());
     }
 
     /** Whether nothing is between the surface and the top or the middle of it. */
@@ -380,5 +437,16 @@ public final class Mirror {
         this.pass.delete();
         GL11C.glDeleteTextures(this.maps);
         GL30C.glDeleteVertexArrays(this.vertices);
+    }
+
+    private static NumberSetting strengthOf(Surface.Kind kind) {
+        switch (kind) {
+            case WATER:
+                return Visuals.WATER.strength;
+            case PUDDLE:
+                return Visuals.WEATHER.strength;
+            default:
+                return Visuals.GLASS.strength;
+        }
     }
 }

@@ -1,8 +1,10 @@
 package dev.onmikron.renderEngine.setting;
 
+import com.google.common.collect.ImmutableList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 public class ModeSetting extends Setting<String> {
     private List<String> modes;
@@ -10,7 +12,7 @@ public class ModeSetting extends Setting<String> {
     private final Map<String, Access> access = new HashMap<>();
 
     public ModeSetting(String name, String defaultMode, String... modes) {
-        this(name, defaultMode, List.of(modes));
+        this(name, defaultMode, ImmutableList.copyOf(modes));
     }
 
     public ModeSetting(String name, String defaultMode, List<String> modes) {
@@ -18,7 +20,7 @@ public class ModeSetting extends Setting<String> {
         if (modes == null || modes.isEmpty()) {
             throw new IllegalArgumentException("ModeSetting requires at least one mode");
         }
-        this.modes = List.copyOf(modes);
+        this.modes = ImmutableList.copyOf(modes);
         this.value = coerce(defaultMode);
     }
 
@@ -28,7 +30,7 @@ public class ModeSetting extends Setting<String> {
         if (mode == null) {
             mode = find(getDefaultValue());
         }
-        return mode != null ? mode : this.modes.getFirst();
+        return mode != null ? mode : this.modes.get(0);
     }
 
     /** As it is spelled in the list, or null. */
@@ -43,7 +45,7 @@ public class ModeSetting extends Setting<String> {
 
     /** For a list that changes while the game runs. */
     protected final void replaceModes(List<String> modes) {
-        this.modes = List.copyOf(modes);
+        this.modes = ImmutableList.copyOf(modes);
     }
 
     public List<String> getModes() {
@@ -95,7 +97,7 @@ public class ModeSetting extends Setting<String> {
             return this.modes;
         }
         String used = getValue();
-        return this.modes.stream().filter(mode -> getAccess(mode) == Access.SHOWN || mode.equals(used)).toList();
+        return this.modes.stream().filter(mode -> getAccess(mode) == Access.SHOWN || mode.equals(used)).collect(Collectors.toList());
     }
 
     public boolean is(String mode) {

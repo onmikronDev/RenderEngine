@@ -1,6 +1,7 @@
 package dev.onmikron.renderEngine.anim;
 
 import dev.onmikron.renderEngine.style.RenderStyle;
+import dev.onmikron.renderEngine.util.Numbers;
 
 /** Seconds from picture to picture, as fast as the {@link RenderStyle} wants. For many parts that move together, such as particles. */
 public final class DeltaTime {
@@ -18,7 +19,7 @@ public final class DeltaTime {
         }
         float dt = (now - this.lastNanos) / 1_000_000_000.0F;
         this.lastNanos = now;
-        this.deltaSeconds = Math.clamp(dt, 0.0F, MAX_DELTA);
+        this.deltaSeconds = Numbers.clamp(dt, 0.0F, MAX_DELTA);
         return this.deltaSeconds;
     }
 

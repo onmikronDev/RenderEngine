@@ -6,6 +6,7 @@ import dev.onmikron.renderEngine.raytracing.part.VisualPart;
 import dev.onmikron.renderEngine.raytracing.pass.Pass;
 import dev.onmikron.renderEngine.raytracing.pass.Shot;
 import dev.onmikron.renderEngine.raytracing.pass.Target;
+import dev.onmikron.renderEngine.util.Numbers;
 import net.minecraft.block.Block;
 import net.minecraft.block.material.Material;
 import net.minecraft.client.Minecraft;
@@ -27,6 +28,7 @@ import org.lwjgl.opengl.GL45C;
 import java.nio.FloatBuffer;
 import java.util.Comparator;
 import java.util.List;
+import java.util.stream.Collectors;
 
 /** Rain around the viewer as single drops, instead of the game's pictures of it. The graphics card does all the moving. */
 public final class Rain {
@@ -99,7 +101,7 @@ public final class Rain {
         List<EntityLivingBase> near = world.loadedEntityList.stream().filter(EntityLivingBase.class::isInstance).map(EntityLivingBase.class::cast)
                 .filter(entity -> !entity.isInvisible() && (entity != viewer || mc.gameSettings.thirdPersonView != 0))
                 .filter(entity -> entity.getDistanceSq(shot.viewer[0], shot.viewer[1], shot.viewer[2]) < 16.0D * 16.0D)
-                .sorted(Comparator.comparingDouble(entity -> entity.getDistanceSq(shot.viewer[0], shot.viewer[1], shot.viewer[2]))).limit(MAX_BODIES).toList();
+                .sorted(Comparator.comparingDouble(entity -> entity.getDistanceSq(shot.viewer[0], shot.viewer[1], shot.viewer[2]))).limit(MAX_BODIES).collect(Collectors.toList());
         float[] bodies = new float[MAX_BODIES * 4];
         for (int i = 0; i < near.size(); i++) {
             EntityLivingBase entity = near.get(i);
@@ -127,7 +129,7 @@ public final class Rain {
             int z = fromZ + this.nextRow++ % SIZE;
             for (int x = fromX; x < fromX + SIZE; x++) {
                 pos.set(x, 0, z);
-                int height = Math.clamp(world.getPrecipitationHeight(pos).getY(), 0, 255);
+                int height = Numbers.clamp(world.getPrecipitationHeight(pos).getY(), 0, 255);
                 int kind = whatFalls(world, pos, height);
                 float top = height;
                 pos.set(x, height - 1, z);
@@ -137,7 +139,7 @@ public final class Rain {
                     top -= 1.0F / 9.0F;
                     kind |= WATER;
                 } else if (height > 0) {
-                    top -= 1.0F - (float) Math.clamp(block.getBlockBoundsMaxY(), 0.0D, 1.0D);
+                    top -= 1.0F - (float) Numbers.clamp(block.getBlockBoundsMaxY(), 0.0D, 1.0D);
                     kind |= isSoft(material) ? SOFT : 0;
                 }
                 this.row.put((x & SIZE - 1) * 2, top).put((x & SIZE - 1) * 2 + 1, kind);
@@ -174,9 +176,9 @@ public final class Rain {
             BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
             pos.set((int) Math.floor(shot.viewer[0] + shot.eye[0]), 0, (int) Math.floor(shot.viewer[2] + shot.eye[2]));
             int height = world.getPrecipitationHeight(pos).getY();
-            wet = shot.viewer[1] + shot.eye[1] > height && whatFalls(world, pos, Math.clamp(height, 0, 255)) == 1;
+            wet = shot.viewer[1] + shot.eye[1] > height && whatFalls(world, pos, Numbers.clamp(height, 0, 255)) == 1;
         }
-        this.lens = Visuals.FALLING.lens.get() ? Math.clamp(this.lens + (wet ? seconds / 2.5F : -seconds / 4.0F), 0.0F, 1.0F) : 0.0F;
+        this.lens = Visuals.FALLING.lens.get() ? Numbers.clamp(this.lens + (wet ? seconds / 2.5F : -seconds / 4.0F), 0.0F, 1.0F) : 0.0F;
     }
 
     public float getLens() {

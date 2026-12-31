@@ -1,5 +1,7 @@
 package dev.onmikron.renderEngine.anim;
 
+import dev.onmikron.renderEngine.util.Numbers;
+
 public enum Easing {
     /** Far beyond the goal and back, for what jumps out at the player. */
     POP {
@@ -72,6 +74,6 @@ public enum Easing {
     }
 
     private static float clamp01(float t) {
-        return Math.clamp(t, 0.0F, 1.0F);
+        return Numbers.clamp(t, 0.0F, 1.0F);
     }
 }

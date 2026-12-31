@@ -1,5 +1,6 @@
 package dev.onmikron.renderEngine.measure;
 
+import com.google.common.collect.ImmutableList;
 import dev.onmikron.renderEngine.RenderEngine;
 import org.lwjgl.opengl.GL;
 import org.lwjgl.opengl.GL15;
@@ -17,6 +18,7 @@ import java.util.Queue;
 import java.util.WeakHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.function.Consumer;
+import java.util.stream.Collectors;
 
 /**
  * How long everything of the client takes, by module: events, drawing in the world and on the screen, the HUD and raytracing. Time
@@ -33,7 +35,29 @@ public final class Costs {
     private static final int MAX_OPEN = 4096;
 
     /** Both in milliseconds a picture. */
-    public record Cost(String name, double processor, double card) {
+    public static final class Cost {
+        private final String name;
+        private final double processor;
+        private final double card;
+
+        public Cost(String name, double processor, double card) {
+            this.name = name;
+            this.processor = processor;
+            this.card = card;
+        }
+
+        public String name() {
+            return this.name;
+        }
+
+        public double processor() {
+            return this.processor;
+        }
+
+        public double card() {
+            return this.card;
+        }
+
         public double total() {
             return this.processor + this.card;
         }
@@ -43,7 +67,29 @@ public final class Costs {
      * @param picture how long one took from start to start, in milliseconds
      * @param second  what a second graphics card did meanwhile, for each of its own pictures; it does not hold up the game
      */
-    public record Result(double picture, List<Cost> costs, List<Cost> second) {
+    public static final class Result {
+        private final double picture;
+        private final List<Cost> costs;
+        private final List<Cost> second;
+
+        public Result(double picture, List<Cost> costs, List<Cost> second) {
+            this.picture = picture;
+            this.costs = costs;
+            this.second = second;
+        }
+
+        public double picture() {
+            return this.picture;
+        }
+
+        public List<Cost> costs() {
+            return this.costs;
+        }
+
+        public List<Cost> second() {
+            return this.second;
+        }
+
         /** All of the client's, in milliseconds a picture. */
         public double processor() {
             return this.costs.stream().mapToDouble(Cost::processor).sum();
@@ -71,7 +117,7 @@ public final class Costs {
             List<Cost> costs = new ArrayList<>();
             this.sums.forEach((name, nanos) -> costs.add(new Cost(name, nanos[0] / each, nanos[1] / each)));
             costs.sort(Comparator.comparingDouble(Cost::total).reversed());
-            return new Result((System.nanoTime() - this.started) / each, List.copyOf(costs), second());
+            return new Result((System.nanoTime() - this.started) / each, ImmutableList.copyOf(costs), second());
         }
 
         void addSecond(Map<String, Long> nanos) {
@@ -82,11 +128,20 @@ public final class Costs {
         private List<Cost> second() {
             double each = 1.0E6D * Math.max(1, this.secondPictures);
             return this.second.entrySet().stream().map(entry -> new Cost(entry.getKey(), 0.0D, entry.getValue() / each))
-                    .sorted(Comparator.comparingDouble(Cost::card).reversed()).toList();
+                    .sorted(Comparator.comparingDouble(Cost::card).reversed()).collect(Collectors.toList());
         }
     }
 
-    private record Question(String name, int begin, int end) {
+    private static final class Question {
+        private final String name;
+        private final int begin;
+        private final int end;
+
+        private Question(String name, int begin, int end) {
+            this.name = name;
+            this.begin = begin;
+            this.end = end;
+        }
     }
 
     private static final class Section {
@@ -113,7 +168,7 @@ public final class Costs {
     private static Thread game;
     private static long watchedUntil;
     private static Tally tally;
-    private static Result shown = new Result(0.0D, List.of(), List.of());
+    private static Result shown = new Result(0.0D, ImmutableList.of(), ImmutableList.of());
     private static Tally report;
     private static long reportUntil;
     private static Consumer<Result> reader;
@@ -266,8 +321,8 @@ public final class Costs {
     }
 
     private static String nameOf(Object owner) {
-        if (owner instanceof String name) {
-            return name;
+        if (owner instanceof String) {
+            return (String) owner;
         }
         String name = NAMES.get(owner);
         if (name == null) {

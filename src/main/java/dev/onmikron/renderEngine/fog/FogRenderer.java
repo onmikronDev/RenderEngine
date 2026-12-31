@@ -6,6 +6,7 @@ import dev.onmikron.renderEngine.gl.ShaderProgram;
 import dev.onmikron.renderEngine.setting.BooleanSetting;
 import dev.onmikron.renderEngine.setting.NumberSetting;
 import dev.onmikron.renderEngine.shaderpack.PackBridge;
+import dev.onmikron.renderEngine.util.Numbers;
 import dev.onmikron.renderEngine.world.BlockStyle;
 import net.minecraft.block.material.Material;
 import net.minecraft.client.Minecraft;
@@ -143,12 +144,12 @@ public final class FogRenderer {
 
     private void updateSurroundings(World world, Entity viewer, float partialTicks) {
         Material material = ActiveRenderInfo.getBlockAtEntityViewpoint(world, viewer, partialTicks).getMaterial();
-        EntityLivingBase living = viewer instanceof EntityLivingBase base ? base : null;
+        EntityLivingBase living = viewer instanceof EntityLivingBase ? (EntityLivingBase) viewer : null;
         if (material == Material.water) {
             boolean breathing = living != null && living.isPotionActive(Potion.waterBreathing);
             int respiration = EnchantmentHelper.getRespiration(viewer);
             this.waterDensity = breathing ? 0.01F
-                    : Math.clamp(0.1F - respiration * 0.03F, 0.0F, Config.isClearWater() ? 0.02F : 0.1F);
+                    : Numbers.clamp(0.1F - respiration * 0.03F, 0.0F, Config.isClearWater() ? 0.02F : 0.1F);
             this.waterBrightness = respiration * 0.2F;
             if (breathing) {
                 this.waterBrightness = this.waterBrightness * 0.3F + 0.6F;
@@ -165,7 +166,7 @@ public final class FogRenderer {
     /** Wears off during the last second. */
     private static float blindness(EntityLivingBase living, float partialTicks) {
         return living.isPotionActive(Potion.blindness)
-                ? Math.clamp((living.getActivePotionEffect(Potion.blindness).getDuration() + 1.0F - partialTicks) / 20.0F, 0.0F, 1.0F) : 0.0F;
+                ? Numbers.clamp((living.getActivePotionEffect(Potion.blindness).getDuration() + 1.0F - partialTicks) / 20.0F, 0.0F, 1.0F) : 0.0F;
     }
 
     private static float approach(Smooth value, float target, boolean atOnce) {
@@ -234,7 +235,7 @@ public final class FogRenderer {
         blend(0.6F, 0.1F, 0.0F, this.lava);
 
         double y = viewer.lastTickPosY + (viewer.posY - viewer.lastTickPosY) * partialTicks;
-        float depth = (float) Math.clamp(y * world.provider.getVoidFogYFactor(), 0.0D, 1.0D) * (1.0F - this.blindness);
+        float depth = (float) Numbers.clamp(y * world.provider.getVoidFogYFactor(), 0.0D, 1.0D) * (1.0F - this.blindness);
         float brightness = (this.lastLight + (this.light - this.lastLight) * partialTicks) * depth * depth;
         scale(brightness * (1.0F - boss * 0.3F), brightness * (1.0F - boss * 0.4F), brightness * (1.0F - boss * 0.4F));
 

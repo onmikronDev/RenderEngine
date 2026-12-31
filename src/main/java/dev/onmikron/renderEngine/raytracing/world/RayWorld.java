@@ -1,5 +1,6 @@
 package dev.onmikron.renderEngine.raytracing.world;
 
+import com.google.common.collect.ImmutableList;
 import dev.onmikron.renderEngine.RenderEngine;
 import dev.onmikron.renderEngine.fog.FogRenderer;
 import dev.onmikron.renderEngine.raytracing.Rays;
@@ -9,6 +10,7 @@ import dev.onmikron.renderEngine.raytracing.pass.Reflections;
 import dev.onmikron.renderEngine.raytracing.pass.Shot;
 import dev.onmikron.renderEngine.raytracing.pass.Uniforms;
 import dev.onmikron.renderEngine.scene.light.Lamp;
+import dev.onmikron.renderEngine.util.Numbers;
 import net.minecraft.block.material.Material;
 import net.minecraft.client.Minecraft;
 import net.minecraft.entity.Entity;
@@ -20,6 +22,7 @@ import net.minecraft.world.World;
 
 import java.util.Comparator;
 import java.util.List;
+import java.util.stream.Collectors;
 
 /** What the {@link dev.onmikron.renderEngine.raytracing.pass.Tracer Tracer} has to know of the game for shadows and reflections: blocks, light, weather and who is near. */
 public final class RayWorld {
@@ -51,7 +54,7 @@ public final class RayWorld {
     private int boxCount;
     private float flash;
     /** What modules let glow in the last picture. */
-    private List<Lamp> lamps = List.of();
+    private List<Lamp> lamps = ImmutableList.of();
     private long lastFrame = System.nanoTime();
 
     /** For a tracer that has nothing yet. */
@@ -107,7 +110,7 @@ public final class RayWorld {
         shot.reflections = null;
         shot.light = null;
         shot.seen = null;
-        shot.own = List.of();
+        shot.own = ImmutableList.of();
         if (!Visuals.RAYS.get()) {
             return;
         }
@@ -115,12 +118,7 @@ public final class RayWorld {
         Uniforms sun = new Uniforms();
         float power = light(sun, world, partialTicks);
         if (Visuals.SUN.on.get() && Visuals.SUN.strength.getInt() > 0 && power > 0.0F) {
-            shot.shadows = new Uniforms().set("uRays", switch (Visuals.QUALITY.getValue()) {
-                case "Low" -> 1;
-                case "Medium" -> 2;
-                case "High" -> 4;
-                default -> 8;
-            });
+            shot.shadows = new Uniforms().set("uRays", Visuals.byQuality(1, 2, 4, 8));
             sun.each(shot.shadows::set);
             shot.shadows.set("uBoxes", this.boxes).set("uBoxCount", this.boxCount);
         }
@@ -135,7 +133,7 @@ public final class RayWorld {
             sun.each(shot.seen::set);
             sky(shot.seen, world, partialTicks);
             shot.reflections = reflects ? shot.seen : null;
-            shot.own = own.stream().map(custom -> new Shot.Own(custom.shader(), valuesOf(custom, shot))).toList();
+            shot.own = own.stream().map(custom -> new Shot.Own(custom.shader(), valuesOf(custom, shot))).collect(Collectors.toList());
             shot.hasOwn |= !own.isEmpty();
         }
     }
@@ -143,8 +141,15 @@ public final class RayWorld {
     /** Places are counted from the block the viewer is in, as everything there. */
     private static Uniforms valuesOf(Rays.Custom custom, Shot shot) {
         Uniforms out = new Uniforms();
-        custom.each((name, value) -> out.set(name, value instanceof Vec3 at ? new float[]{(float) (at.x - Math.floor(shot.viewer[0])),
-                (float) (at.y - Math.floor(shot.viewer[1])), (float) (at.z - Math.floor(shot.viewer[2]))} : value));
+        custom.each((name, value) -> {
+            if (value instanceof Vec3) {
+                Vec3 at = (Vec3) value;
+                out.set(name, new float[]{(float) (at.x - Math.floor(shot.viewer[0])), (float) (at.y - Math.floor(shot.viewer[1])),
+                        (float) (at.z - Math.floor(shot.viewer[2]))});
+            } else {
+                out.set(name, value);
+            }
+        });
         return out;
     }
 
@@ -215,11 +220,7 @@ public final class RayWorld {
             sky[i] = hasSky ? (float) (0.6D * even[i] + 0.4D * Math.pow(tops[i], 2.2D) * day + 0.4D * even[i] * (1.0D - day)) : 0.7F;
             edge[i] = hasSky ? (float) (0.6D * even[i] + 0.4D * Math.pow(edges[i], 2.2D) * day + 0.4D * even[i] * (1.0D - day)) : 0.7F;
         }
-        int rays = switch (Visuals.QUALITY.getValue()) {
-            case "Low", "Medium" -> 1;
-            case "High" -> 2;
-            default -> 4;
-        };
+        int rays = Visuals.byQuality(1, 1, 2, 4);
         shot.light = light.set("uRays", bounce ? rays : 0).set("uBounce", VisualPart.share(Visuals.LIGHT.bounce)).set("uAir", beams)
                 .set("uSunLight", sun).set("uSkyLight", sky).set("uEdgeLight", edge)
                 .set("uLavaLight", Visuals.LAVA.on.get() ? VisualPart.share(Visuals.LAVA.glow) : 1.0F);
@@ -242,7 +243,7 @@ public final class RayWorld {
         float[] out = new float[MAX_GLOWS * 12];
         int count = 0;
         Vec3 viewer = new Vec3(shot.viewer[0], shot.viewer[1], shot.viewer[2]);
-        for (Lamp lamp : lamps.stream().sorted(Comparator.comparingDouble(lamp -> lamp.middle().squareDistanceTo(viewer))).limit(MAX_GLOWS).toList()) {
+        for (Lamp lamp : lamps.stream().sorted(Comparator.comparingDouble(lamp -> lamp.middle().squareDistanceTo(viewer))).limit(MAX_GLOWS).collect(Collectors.toList())) {
             int at = count++ * 12;
             double[] middle = {lamp.middle().x, lamp.middle().y, lamp.middle().z};
             for (int i = 0; i < 3; i++) {
@@ -275,7 +276,7 @@ public final class RayWorld {
     }
 
     private static float smooth(float from, float to, float value) {
-        float t = Math.clamp((value - from) / (to - from), 0.0F, 1.0F);
+        float t = Numbers.clamp((value - from) / (to - from), 0.0F, 1.0F);
         return t * t * (3.0F - 2.0F * t);
     }
 
@@ -288,7 +289,7 @@ public final class RayWorld {
         int count = 0;
         List<EntityLivingBase> near = world.loadedEntityList.stream().filter(EntityLivingBase.class::isInstance).map(EntityLivingBase.class::cast)
                 .filter(entity -> !entity.isInvisible() && distance(entity, shot) < SHADOW_RANGE * SHADOW_RANGE)
-                .sorted(Comparator.comparingDouble(entity -> distance(entity, shot))).limit(MAX_BODIES).toList();
+                .sorted(Comparator.comparingDouble(entity -> distance(entity, shot))).limit(MAX_BODIES).collect(Collectors.toList());
         for (EntityLivingBase entity : near) {
             float x = (float) (entity.lastTickPosX + (entity.posX - entity.lastTickPosX) * partialTicks - Math.floor(shot.viewer[0]));
             float y = (float) (entity.lastTickPosY + (entity.posY - entity.lastTickPosY) * partialTicks - Math.floor(shot.viewer[1]));
@@ -343,7 +344,7 @@ public final class RayWorld {
             byte[] values = new byte[16 * 16 * 2];
             for (int at = 0; at < 256; at++) {
                 pos.set(chunkX * 16 + (at & 15), 0, chunkZ * 16 + (at >> 4));
-                int height = Math.clamp(world.getPrecipitationHeight(pos).getY(), 0, 255);
+                int height = Numbers.clamp(world.getPrecipitationHeight(pos).getY(), 0, 255);
                 values[at * 2] = (byte) height;
                 values[at * 2 + 1] = (byte) Rain.whatFalls(world, pos, height);
             }

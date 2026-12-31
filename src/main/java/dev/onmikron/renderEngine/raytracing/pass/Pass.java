@@ -1,5 +1,6 @@
 package dev.onmikron.renderEngine.raytracing.pass;
 
+import com.google.common.io.ByteStreams;
 import org.lwjgl.opengl.GL11C;
 import org.lwjgl.opengl.GL20C;
 import org.lwjgl.opengl.GL30C;
@@ -45,7 +46,7 @@ public final class Pass {
             }
             // Only the first one says which version it is all written in.
             String text = read(part);
-            source.append(source.isEmpty() || !text.startsWith("#version") ? text : text.substring(text.indexOf('\n')));
+            source.append(source.length() == 0 || !text.startsWith("#version") ? text : text.substring(text.indexOf('\n')));
         }
         int vertex = compile(GL20C.GL_VERTEX_SHADER, read(vertexFile), vertexFile);
         int fragment = compile(GL20C.GL_FRAGMENT_SHADER, source.toString(), parts[parts.length - 1]);
@@ -75,7 +76,7 @@ public final class Pass {
             if (stream == null) {
                 throw new IllegalStateException("No shader " + name);
             }
-            return new String(stream.readAllBytes(), StandardCharsets.UTF_8);
+            return new String(ByteStreams.toByteArray(stream), StandardCharsets.UTF_8);
         } catch (IOException e) {
             throw new IllegalStateException(name, e);
         }
@@ -139,15 +140,25 @@ public final class Pass {
 
     Pass all(Uniforms values) {
         values.each((name, value) -> {
-            switch (value) {
-                case Float number -> set(name, number);
-                case Integer number -> set(name, number);
-                case Boolean flag -> set(name, flag);
-                case int[] xyz -> set(name, xyz);
-                case float[] v when v.length == 2 -> set(name, v[0], v[1]);
-                case float[] v when v.length == 3 -> set(name, v);
-                case float[] v -> vectors(name, v);
-                default -> throw new IllegalArgumentException(name);
+            if (value instanceof Float) {
+                set(name, (Float) value);
+            } else if (value instanceof Integer) {
+                set(name, (Integer) value);
+            } else if (value instanceof Boolean) {
+                set(name, (Boolean) value);
+            } else if (value instanceof int[]) {
+                set(name, (int[]) value);
+            } else if (value instanceof float[]) {
+                float[] v = (float[]) value;
+                if (v.length == 2) {
+                    set(name, v[0], v[1]);
+                } else if (v.length == 3) {
+                    set(name, v);
+                } else {
+                    vectors(name, v);
+                }
+            } else {
+                throw new IllegalArgumentException(name);
             }
         });
         return this;

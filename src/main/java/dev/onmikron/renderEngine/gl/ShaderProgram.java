@@ -1,5 +1,6 @@
 package dev.onmikron.renderEngine.gl;
 
+import com.google.common.io.ByteStreams;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.lwjgl.opengl.GL11;
@@ -146,7 +147,7 @@ public final class ShaderProgram {
                 LOGGER.error("Shader resource not found: {}", path);
                 return null;
             }
-            return new String(stream.readAllBytes(), StandardCharsets.UTF_8);
+            return new String(ByteStreams.toByteArray(stream), StandardCharsets.UTF_8);
         } catch (IOException e) {
             LOGGER.error("Failed to read shader resource: {}", path, e);
             return null;

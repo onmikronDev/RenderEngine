@@ -3,6 +3,7 @@ package dev.onmikron.renderEngine.raytracing.world;
 import dev.onmikron.renderEngine.raytracing.Visuals;
 import dev.onmikron.renderEngine.raytracing.part.VisualPart;
 import dev.onmikron.renderEngine.raytracing.pass.Uniforms;
+import dev.onmikron.renderEngine.util.Numbers;
 import net.minecraft.client.Minecraft;
 import net.minecraft.util.Vec3;
 import net.minecraft.world.World;
@@ -25,12 +26,7 @@ public final class Clouds {
     }
 
     private static int steps() {
-        return switch (Visuals.QUALITY.getValue()) {
-            case "Low" -> 24;
-            case "Medium" -> 40;
-            case "High" -> 64;
-            default -> 96;
-        };
+        return Visuals.byQuality(24, 40, 64, 96);
     }
 
     private void blow() {
@@ -84,7 +80,7 @@ public final class Clouds {
     }
 
     private static float smooth(float from, float to, float value) {
-        float t = Math.clamp((value - from) / (to - from), 0.0F, 1.0F);
+        float t = Numbers.clamp((value - from) / (to - from), 0.0F, 1.0F);
         return t * t * (3.0F - 2.0F * t);
     }
 

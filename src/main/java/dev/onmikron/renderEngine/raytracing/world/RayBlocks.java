@@ -173,7 +173,7 @@ final class RayBlocks extends BlockGrid {
         boolean hasModel = model != models.getModelManager().getMissingModel();
         for (EnumFacing side : EnumFacing.values()) {
             List<BakedQuad> quads = model.getFaceQuads(side);
-            BakedQuad quad = !hasModel ? null : !quads.isEmpty() ? quads.getFirst()
+            BakedQuad quad = !hasModel ? null : !quads.isEmpty() ? quads.get(0)
                     : model.getGeneralQuads().stream().filter(other -> other.getFace() == side).findFirst().orElse(null);
             TextureAtlasSprite sprite = quad != null ? quad.getSprite() : models.getTexture(state);
             if (sprite == null) {
@@ -229,7 +229,7 @@ final class RayBlocks extends BlockGrid {
         if (material == Material.carpet || material == Material.portal) {
             return 0;
         }
-        if (block instanceof BlockSlab slab && !slab.isDouble()) {
+        if (block instanceof BlockSlab && !((BlockSlab) block).isDouble()) {
             return state.getValue(BlockSlab.HALF) == BlockSlab.EnumBlockHalf.TOP ? TOP : BOTTOM;
         }
         if (block instanceof BlockStairs) {

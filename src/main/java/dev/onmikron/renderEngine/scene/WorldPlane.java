@@ -7,10 +7,82 @@ import org.lwjgl.opengl.GL11;
  * A flat surface in the world. The origin is relative to the render origin ({@code RenderManager.viewerPos}); the axes
  * point right, up and out of the surface.
  */
-public record WorldPlane(float x, float y, float z,
-                         float rightX, float rightY, float rightZ,
-                         float upX, float upY, float upZ,
-                         float normalX, float normalY, float normalZ) {
+public final class WorldPlane {
+    private final float x;
+    private final float y;
+    private final float z;
+    private final float rightX;
+    private final float rightY;
+    private final float rightZ;
+    private final float upX;
+    private final float upY;
+    private final float upZ;
+    private final float normalX;
+    private final float normalY;
+    private final float normalZ;
+
+    public WorldPlane(float x, float y, float z, float rightX, float rightY, float rightZ, float upX, float upY, float upZ, float normalX, float normalY, float normalZ) {
+        this.x = x;
+        this.y = y;
+        this.z = z;
+        this.rightX = rightX;
+        this.rightY = rightY;
+        this.rightZ = rightZ;
+        this.upX = upX;
+        this.upY = upY;
+        this.upZ = upZ;
+        this.normalX = normalX;
+        this.normalY = normalY;
+        this.normalZ = normalZ;
+    }
+
+    public float x() {
+        return this.x;
+    }
+
+    public float y() {
+        return this.y;
+    }
+
+    public float z() {
+        return this.z;
+    }
+
+    public float rightX() {
+        return this.rightX;
+    }
+
+    public float rightY() {
+        return this.rightY;
+    }
+
+    public float rightZ() {
+        return this.rightZ;
+    }
+
+    public float upX() {
+        return this.upX;
+    }
+
+    public float upY() {
+        return this.upY;
+    }
+
+    public float upZ() {
+        return this.upZ;
+    }
+
+    public float normalX() {
+        return this.normalX;
+    }
+
+    public float normalY() {
+        return this.normalY;
+    }
+
+    public float normalZ() {
+        return this.normalZ;
+    }
 
     /** Axes of something turned like a head, facing its yaw and pitch in degrees. */
     public static WorldPlane fromRotation(float yaw, float pitch) {

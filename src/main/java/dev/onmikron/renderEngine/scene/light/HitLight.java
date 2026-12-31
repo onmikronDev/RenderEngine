@@ -3,6 +3,7 @@ package dev.onmikron.renderEngine.scene.light;
 import dev.onmikron.renderEngine.gl.ShaderProgram;
 import dev.onmikron.renderEngine.scene.WorldState;
 import dev.onmikron.renderEngine.style.RenderStyle;
+import dev.onmikron.renderEngine.util.Numbers;
 import org.lwjgl.opengl.GL11;
 
 /** Draws the light of hits: quads whose texture coordinates tell impact.fsh the place, the shape and its age. */
@@ -43,6 +44,6 @@ public final class HitLight {
     }
 
     public static void color(int rgb, float alpha) {
-        GL11.glColor4f((rgb >> 16 & 0xFF) / 255.0F, (rgb >> 8 & 0xFF) / 255.0F, (rgb & 0xFF) / 255.0F, Math.clamp(alpha, 0.0F, 1.0F) * RenderStyle.light());
+        GL11.glColor4f((rgb >> 16 & 0xFF) / 255.0F, (rgb >> 8 & 0xFF) / 255.0F, (rgb & 0xFF) / 255.0F, Numbers.clamp(alpha, 0.0F, 1.0F) * RenderStyle.light());
     }
 }

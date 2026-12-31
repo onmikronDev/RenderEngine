@@ -22,7 +22,16 @@ public final class PlayerBody {
     private static final float SIZE = 0.9375F;
 
     /** What players of one model wear and hold. */
-    private record Worn(LayerRenderer<?> armor, LayerRenderer<?> head, LayerRenderer<?> item) {
+    private static final class Worn {
+        private final LayerRenderer<?> armor;
+        private final LayerRenderer<?> head;
+        private final LayerRenderer<?> item;
+
+        private Worn(LayerRenderer<?> armor, LayerRenderer<?> head, LayerRenderer<?> item) {
+            this.armor = armor;
+            this.head = head;
+            this.item = item;
+        }
     }
 
     private static final Map<RenderPlayer, Worn> WORN = new WeakHashMap<>();

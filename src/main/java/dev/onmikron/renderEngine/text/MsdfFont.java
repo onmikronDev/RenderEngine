@@ -310,17 +310,29 @@ public final class MsdfFont {
         return (((long) u1) << 32) | (u2 & 0xFFFFFFFFL);
     }
 
-    private record Glyph(
-            float advance,
-            boolean drawable,
-            float planeLeft,
-            float planeTop,
-            float planeRight,
-            float planeBottom,
-            float u0,
-            float vTop,
-            float u1,
-            float vBottom
-    ) {
+    private static final class Glyph {
+        private final float advance;
+        private final boolean drawable;
+        private final float planeLeft;
+        private final float planeTop;
+        private final float planeRight;
+        private final float planeBottom;
+        private final float u0;
+        private final float vTop;
+        private final float u1;
+        private final float vBottom;
+
+        private Glyph(float advance, boolean drawable, float planeLeft, float planeTop, float planeRight, float planeBottom, float u0, float vTop, float u1, float vBottom) {
+            this.advance = advance;
+            this.drawable = drawable;
+            this.planeLeft = planeLeft;
+            this.planeTop = planeTop;
+            this.planeRight = planeRight;
+            this.planeBottom = planeBottom;
+            this.u0 = u0;
+            this.vTop = vTop;
+            this.u1 = u1;
+            this.vBottom = vBottom;
+        }
     }
 }

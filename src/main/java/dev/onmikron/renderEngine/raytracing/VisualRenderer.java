@@ -16,6 +16,7 @@ import dev.onmikron.renderEngine.raytracing.world.Mirror;
 import dev.onmikron.renderEngine.raytracing.world.Rain;
 import dev.onmikron.renderEngine.raytracing.world.RayWorld;
 import dev.onmikron.renderEngine.scene.light.Lamp;
+import dev.onmikron.renderEngine.util.Numbers;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.entity.RenderManager;
@@ -136,17 +137,8 @@ final class VisualRenderer {
                 this.glows[i] = new Target(w >> i + 1, h >> i + 1, GL30C.GL_RGBA16F);
             }
         }
-        float share = switch (Visuals.QUALITY.getValue()) {
-            case "Low" -> 0.5F;
-            case "Medium" -> 0.75F;
-            default -> 1.0F;
-        };
-        float skyShare = switch (Visuals.QUALITY.getValue()) {
-            case "Low" -> 0.34F;
-            case "Medium" -> 0.5F;
-            case "High" -> 0.67F;
-            default -> 1.0F;
-        };
+        float share = Visuals.byQuality(0.5F, 0.75F, 1.0F, 1.0F);
+        float skyShare = Visuals.byQuality(0.34F, 0.5F, 0.67F, 1.0F);
         int width = Math.max(16, Math.round(w * share));
         int height = Math.max(16, Math.round(h * share));
         boolean isLate = this.second != null && this.second.getState() == SecondCard.State.READY;
@@ -331,7 +323,7 @@ final class VisualRenderer {
 
     /** @return how much of the border is to be on the side the camera turns to, from 0 to 1. Never all, as it may turn back */
     private static float ahead(float speed, float border) {
-        return Math.clamp(0.5F + speed * LATE_SECONDS / border * 0.5F, 0.1F, 0.9F);
+        return Numbers.clamp(0.5F + speed * LATE_SECONDS / border * 0.5F, 0.1F, 0.9F);
     }
 
     private Shot traceOnSecond(World world) {
@@ -374,12 +366,15 @@ final class VisualRenderer {
         if (this.second == null) {
             return "One card does everything";
         }
-        return switch (this.second.getState()) {
-            case READY -> String.format(Locale.ROOT, "Second card: %s, %.0f pictures a second, %.0f ms old", this.second.getName(),
-                    this.second.getPicturesPerSecond(), this.second.getAge());
-            case STARTING -> "Looking for a second card";
-            case FAILED -> "One card. " + this.second.getName();
-        };
+        switch (this.second.getState()) {
+            case READY:
+                return String.format(Locale.ROOT, "Second card: %s, %.0f pictures a second, %.0f ms old", this.second.getName(),
+                        this.second.getPicturesPerSecond(), this.second.getAge());
+            case STARTING:
+                return "Looking for a second card";
+            default:
+                return "One card. " + this.second.getName();
+        }
     }
 
     // ---------------------------------------------------------------- the picture

@@ -17,7 +17,20 @@ import net.minecraft.util.MathHelper;
  */
 public final class EspExample extends RenderEffect {
     /** Where a player is on the screen in this picture. */
-    private record Tag(EntityPlayer player, float left, float top, float right, float bottom) {
+    private static final class Tag {
+        private final EntityPlayer player;
+        private final float left;
+        private final float top;
+        private final float right;
+        private final float bottom;
+
+        private Tag(EntityPlayer player, float left, float top, float right, float bottom) {
+            this.player = player;
+            this.left = left;
+            this.top = top;
+            this.right = right;
+            this.bottom = bottom;
+        }
     }
 
     private final List<Tag> tags = new ArrayList<>();

@@ -12,6 +12,7 @@ import dev.onmikron.renderEngine.scene.shape.ShaderShape;
 import dev.onmikron.renderEngine.style.RenderStyle;
 import dev.onmikron.renderEngine.style.Theme;
 import dev.onmikron.renderEngine.text.FontManager;
+import dev.onmikron.renderEngine.util.Numbers;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.element.Gui;
 import net.minecraft.client.gui.inventory.GuiInventory;
@@ -47,7 +48,22 @@ public final class Screen {
     private static final float BLUR_TINT = 0.75F;
 
     /** A place on the screen. */
-    public record Spot(float x, float y) {
+    public static final class Spot {
+        private final float x;
+        private final float y;
+
+        public Spot(float x, float y) {
+            this.x = x;
+            this.y = y;
+        }
+
+        public float x() {
+            return this.x;
+        }
+
+        public float y() {
+            return this.y;
+        }
     }
 
     private static final Screen INSTANCE = new Screen();
@@ -229,13 +245,13 @@ public final class Screen {
     /** @param part how full it is, from 0 to 1 */
     public void bar(float x, float y, float w, float h, float part) {
         rect(x, y, w, h, theme().track);
-        rect(x, y, w * Math.clamp(part, 0.0F, 1.0F), h, RenderStyle.color());
+        rect(x, y, w * Numbers.clamp(part, 0.0F, 1.0F), h, RenderStyle.color());
     }
 
     /** In a color of its own. */
     public void bar(float x, float y, float w, float h, float part, int argb) {
         rect(x, y, w, h, theme().track);
-        rect(x, y, w * Math.clamp(part, 0.0F, 1.0F), h, argb);
+        rect(x, y, w * Numbers.clamp(part, 0.0F, 1.0F), h, argb);
     }
 
     public void text(String text, float x, float y) {
@@ -324,7 +340,7 @@ public final class Screen {
     public <T> float animatedList(Animation animation, List<T> rows, float x, float y, float w, float rowHeight, Consumer<T> drawing) {
         float high = 0.0F;
         for (Animation.Shown<T> each : animation.rows(rows)) {
-            high += Math.clamp(each.value(), 0.0F, 1.0F) * rowHeight;
+            high += Numbers.clamp(each.value(), 0.0F, 1.0F) * rowHeight;
             moved(UiScale.snap(x), UiScale.snap(y + each.place() * rowHeight),
                     () -> animated(each.look(), 0.0F, 0.0F, w, rowHeight, () -> drawing.accept(each.what())));
         }
@@ -333,7 +349,7 @@ public final class Screen {
 
     /** What is drawn in there is see-through as one, for what knows by itself how much. @param opacity from 0 to 1 */
     public void faded(float opacity, Runnable drawing) {
-        animated(new Animation.Look(Math.clamp(opacity, 0.0F, 1.0F), 0.0F, 0.0F, 0.0F, 1.0F, 1.0F), 0.0F, 0.0F, 0.0F, 0.0F, drawing);
+        animated(new Animation.Look(Numbers.clamp(opacity, 0.0F, 1.0F), 0.0F, 0.0F, 0.0F, 1.0F, 1.0F), 0.0F, 0.0F, 0.0F, 0.0F, drawing);
     }
 
     private void animated(Animation.Look look, float x, float y, float w, float h, Runnable drawing) {

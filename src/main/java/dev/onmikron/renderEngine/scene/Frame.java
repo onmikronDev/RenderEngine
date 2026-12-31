@@ -15,7 +15,41 @@ import net.minecraft.util.Vec3;
  * @param partialTicks how far the game is between two ticks, from 0 to 1
  * @param seconds      since the last picture, never more than a tenth; as fast as the {@link RenderStyle} wants
  */
-public record Frame(double originX, double originY, double originZ, float partialTicks, float seconds) {
+public final class Frame {
+    private final double originX;
+    private final double originY;
+    private final double originZ;
+    private final float partialTicks;
+    private final float seconds;
+
+    public Frame(double originX, double originY, double originZ, float partialTicks, float seconds) {
+        this.originX = originX;
+        this.originY = originY;
+        this.originZ = originZ;
+        this.partialTicks = partialTicks;
+        this.seconds = seconds;
+    }
+
+    public double originX() {
+        return this.originX;
+    }
+
+    public double originY() {
+        return this.originY;
+    }
+
+    public double originZ() {
+        return this.originZ;
+    }
+
+    public float partialTicks() {
+        return this.partialTicks;
+    }
+
+    public float seconds() {
+        return this.seconds;
+    }
+
     private static final float LONGEST = 0.1F;
     private static long last;
 

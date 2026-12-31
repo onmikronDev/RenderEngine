@@ -9,8 +9,7 @@ import net.minecraft.src.Config;
 import net.optifine.shaders.Program;
 import net.optifine.shaders.Shaders;
 
-import java.lang.invoke.MethodHandles;
-import java.lang.invoke.VarHandle;
+import java.lang.reflect.Field;
 import java.nio.IntBuffer;
 
 /**
@@ -19,14 +18,16 @@ import java.nio.IntBuffer;
  */
 public final class PackBridge {
     /** OptiFine keeps it to itself. */
-    private static final VarHandle DEPTHS = depths();
+    private static final Field DEPTHS = depths();
 
     private PackBridge() {
     }
 
-    private static VarHandle depths() {
+    private static Field depths() {
         try {
-            return MethodHandles.privateLookupIn(Shaders.class, MethodHandles.lookup()).findStaticVarHandle(Shaders.class, "dfbDepthTextures", IntBuffer.class);
+            Field field = Shaders.class.getDeclaredField("dfbDepthTextures");
+            field.setAccessible(true);
+            return field;
         } catch (ReflectiveOperationException e) {
             throw new ExceptionInInitializerError(e);
         }
@@ -66,7 +67,7 @@ public final class PackBridge {
     /** The texture with how far away everything in the finished picture is. */
     public static int depth() {
         try {
-            return ((IntBuffer) DEPTHS.get()).get(0);
+            return ((IntBuffer) DEPTHS.get(null)).get(0);
         } catch (Throwable e) {
             throw new IllegalStateException(e);
         }

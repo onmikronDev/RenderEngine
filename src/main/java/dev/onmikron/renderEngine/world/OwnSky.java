@@ -5,6 +5,7 @@ import dev.onmikron.renderEngine.gl.GlState;
 import dev.onmikron.renderEngine.gl.ShaderProgram;
 import dev.onmikron.renderEngine.shaderpack.PackBridge;
 import dev.onmikron.renderEngine.style.RenderStyle;
+import dev.onmikron.renderEngine.util.Numbers;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.Tessellator;
@@ -57,7 +58,7 @@ public final class OwnSky {
             program.bind();
             program.setUniform1i("Kind", kind);
             program.setUniform1f("Strength", shown * (1.0F - 0.8F * mc.theWorld.getRainStrength(partialTicks)));
-            program.setUniform1f("Night", 1.0F - Math.clamp((float) Math.cos(mc.theWorld.getCelestialAngleRadians(partialTicks)) * 2.0F + 0.5F, 0.0F, 1.0F));
+            program.setUniform1f("Night", 1.0F - Numbers.clamp((float) Math.cos(mc.theWorld.getCelestialAngleRadians(partialTicks)) * 2.0F + 0.5F, 0.0F, 1.0F));
             program.setUniform1f("Seconds", (float) (RenderStyle.nanos() / 1.0E9D % 3600.0D));
             program.color("First", RenderStyle.color());
             program.color("Second", RenderStyle.second());

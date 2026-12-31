@@ -51,7 +51,7 @@ public final class WorldText {
     }
 
     private static float width(MsdfFont font, int letter) {
-        return font.hasGlyph(letter) ? font.getAdvance(letter) : Minecraft.getMinecraft().fontRendererObj.getStringWidth(Character.toString(letter)) / GAME_PIXELS;
+        return font.hasGlyph(letter) ? font.getAdvance(letter) : Minecraft.getMinecraft().fontRendererObj.getStringWidth(new String(Character.toChars(letter))) / GAME_PIXELS;
     }
 
     public WorldText color(int argb) {
@@ -129,7 +129,7 @@ public final class WorldText {
             float pen = -width(this.text) * 0.5F;
             for (int letter : this.text.codePoints().toArray()) {
                 if (!font.hasGlyph(letter)) {
-                    game.drawString(Character.toString(letter), pen * GAME_PIXELS, GAME_MIDDLE, this.color, false);
+                    game.drawString(new String(Character.toChars(letter)), pen * GAME_PIXELS, GAME_MIDDLE, this.color, false);
                 }
                 pen += width(font, letter);
             }

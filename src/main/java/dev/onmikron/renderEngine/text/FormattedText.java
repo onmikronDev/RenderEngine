@@ -26,8 +26,26 @@ public final class FormattedText {
     private static final float BOLD_SHIFT = 0.045F;
 
     /** Laid out from 0; {@code color} is RGB or {@link #NO_COLOR}. */
-    private record Run(String text, float x, float width, int color, boolean vanilla, boolean bold, boolean underlined,
-                       boolean struck) {
+    private static final class Run {
+        private final String text;
+        private final float x;
+        private final float width;
+        private final int color;
+        private final boolean vanilla;
+        private final boolean bold;
+        private final boolean underlined;
+        private final boolean struck;
+
+        private Run(String text, float x, float width, int color, boolean vanilla, boolean bold, boolean underlined, boolean struck) {
+            this.text = text;
+            this.x = x;
+            this.width = width;
+            this.color = color;
+            this.vanilla = vanilla;
+            this.bold = bold;
+            this.underlined = underlined;
+            this.struck = struck;
+        }
     }
 
     private final List<Run> runs = new ArrayList<>();
@@ -54,13 +72,21 @@ public final class FormattedText {
         int tooLong = text.length();
         while (tooLong - fits > 1) {
             int middle = (fits + tooLong) >>> 1;
-            if (new FormattedText(text.substring(0, middle).stripTrailing() + "...", size).width <= maxWidth) {
+            if (new FormattedText(withoutEnd(text.substring(0, middle)) + "...", size).width <= maxWidth) {
                 fits = middle;
             } else {
                 tooLong = middle;
             }
         }
-        return new FormattedText(text.substring(0, fits).stripTrailing() + "...", size);
+        return new FormattedText(withoutEnd(text.substring(0, fits)) + "...", size);
+    }
+
+    private static String withoutEnd(String text) {
+        int end = text.length();
+        while (end > 0 && Character.isWhitespace(text.charAt(end - 1))) {
+            end--;
+        }
+        return text.substring(0, end);
     }
 
     private static float pixels() {
@@ -123,7 +149,7 @@ public final class FormattedText {
     }
 
     private void add(StringBuilder text, int color, boolean vanilla, boolean bold, boolean underlined, boolean struck) {
-        if (text.isEmpty()) {
+        if (text.length() == 0) {
             return;
         }
         String string = text.toString();

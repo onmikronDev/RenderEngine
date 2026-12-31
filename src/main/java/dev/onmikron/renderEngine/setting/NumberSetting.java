@@ -1,5 +1,6 @@
 package dev.onmikron.renderEngine.setting;
 
+import dev.onmikron.renderEngine.util.Numbers;
 import java.util.function.DoubleSupplier;
 
 public class NumberSetting extends Setting<Double> {
@@ -22,10 +23,10 @@ public class NumberSetting extends Setting<Double> {
         if (newValue == null || !Double.isFinite(newValue)) {
             return getDefaultValue();
         }
-        double clamped = Math.clamp(newValue, this.min, this.max);
+        double clamped = Numbers.clamp(newValue, this.min, this.max);
         if (this.increment > 0.0D) {
             double steps = Math.round((clamped - this.min) / this.increment);
-            clamped = Math.clamp(this.min + steps * this.increment, this.min, this.max);
+            clamped = Numbers.clamp(this.min + steps * this.increment, this.min, this.max);
         }
         return clamped;
     }

@@ -14,7 +14,29 @@ import java.nio.ByteBuffer;
 import java.nio.IntBuffer;
 
 /** What is in a picture that the graphics card has, such as a skin: reads and changes it. */
-public record Pixels(int wide, int high, ByteBuffer rgba) {
+public final class Pixels {
+    private final int wide;
+    private final int high;
+    private final ByteBuffer rgba;
+
+    public Pixels(int wide, int high, ByteBuffer rgba) {
+        this.wide = wide;
+        this.high = high;
+        this.rgba = rgba;
+    }
+
+    public int wide() {
+        return this.wide;
+    }
+
+    public int high() {
+        return this.high;
+    }
+
+    public ByteBuffer rgba() {
+        return this.rgba;
+    }
+
     /** Waits for the card, so not for every picture. */
     public static Pixels of(ResourceLocation picture) {
         Minecraft.getMinecraft().getTextureManager().bindTexture(picture);

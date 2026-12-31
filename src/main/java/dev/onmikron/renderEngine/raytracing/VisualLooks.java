@@ -1,5 +1,7 @@
 package dev.onmikron.renderEngine.raytracing;
 
+import com.google.common.collect.ImmutableList;
+import com.google.common.collect.ImmutableMap;
 import dev.onmikron.renderEngine.setting.ModeSetting;
 import dev.onmikron.renderEngine.setting.NumberSetting;
 import com.google.gson.JsonElement;
@@ -9,6 +11,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 /** Looks that set several sliders at once. Each keeps what the user changes in it. */
 public final class VisualLooks {
@@ -17,15 +20,15 @@ public final class VisualLooks {
     private static final String KEY = "Looks";
     /** Only changed by {@link #set}, which sets the sliders too. */
     static final ModeSetting LOOK = new ModeSetting("Look", OWN, OWN, "Soft", "Muted", "Cinematic", "Clean");
-    private static final List<NumberSetting> SLIDERS = List.of(Visuals.LAVA.glow, Visuals.CLOUDS.cover, Visuals.PICTURE.bloom, Visuals.PICTURE.film,
+    private static final List<NumberSetting> SLIDERS = ImmutableList.of(Visuals.LAVA.glow, Visuals.CLOUDS.cover, Visuals.PICTURE.bloom, Visuals.PICTURE.film,
             Visuals.PICTURE.exposure, Visuals.PICTURE.contrast, Visuals.PICTURE.saturation, Visuals.PICTURE.warmth, Visuals.PICTURE.sharpness,
             Visuals.PICTURE.vignette, Visuals.PICTURE.grain, Visuals.PICTURE.fringes);
     /** In that order. */
-    private static final Map<String, List<Integer>> PRESETS = Map.of(
-            "Soft", List.of(90, 45, 50, 55, 106, 92, 98, 14, 5, 8, 0, 0),
-            "Muted", List.of(65, 55, 15, 50, 100, 94, 62, -6, 15, 12, 6, 0),
-            "Cinematic", List.of(110, 65, 45, 80, 76, 118, 86, 10, 20, 50, 18, 12),
-            "Clean", List.of(70, 25, 8, 15, 110, 104, 112, 0, 45, 0, 0, 0));
+    private static final Map<String, List<Integer>> PRESETS = ImmutableMap.of(
+            "Soft", ImmutableList.of(90, 45, 50, 55, 106, 92, 98, 14, 5, 8, 0, 0),
+            "Muted", ImmutableList.of(65, 55, 15, 50, 100, 94, 62, -6, 15, 12, 6, 0),
+            "Cinematic", ImmutableList.of(110, 65, 45, 80, 76, 118, 86, 10, 20, 50, 18, 12),
+            "Clean", ImmutableList.of(70, 25, 8, 15, 110, 104, 112, 0, 45, 0, 0, 0));
     /** The sliders of the looks that are not chosen now, as the user left them. */
     private static final Map<String, List<Double>> LEFT = new LinkedHashMap<>();
 
@@ -46,7 +49,7 @@ public final class VisualLooks {
         if (LOOK.is(before)) {
             return;
         }
-        LEFT.put(before, SLIDERS.stream().map(NumberSetting::getValue).toList());
+        LEFT.put(before, SLIDERS.stream().map(NumberSetting::getValue).collect(Collectors.toList()));
         List<Double> left = LEFT.remove(LOOK.getValue());
         if (left != null) {
             setSliders(left);

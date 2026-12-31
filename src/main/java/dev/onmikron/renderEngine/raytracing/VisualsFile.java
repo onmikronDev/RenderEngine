@@ -13,6 +13,7 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
@@ -35,18 +36,19 @@ public final class VisualsFile {
             return;
         }
         try {
-            JsonObject json = JsonParser.parseString(Files.readString(file())).getAsJsonObject();
+            JsonObject json = new JsonParser().parse(new String(Files.readAllBytes(file()), StandardCharsets.UTF_8)).getAsJsonObject();
             read = json;
             for (Setting<?> setting : Visuals.settings()) {
                 JsonElement value = json.get(setting.getName());
                 if (value == null) {
                     continue;
                 }
-                switch (setting) {
-                    case BooleanSetting flag -> flag.setValue(value.getAsBoolean());
-                    case NumberSetting number -> number.setValue(value.getAsDouble());
-                    case ModeSetting mode -> mode.setValue(value.getAsString());
-                    default -> { }
+                if (setting instanceof BooleanSetting) {
+                    ((BooleanSetting) setting).setValue(value.getAsBoolean());
+                } else if (setting instanceof NumberSetting) {
+                    ((NumberSetting) setting).setValue(value.getAsDouble());
+                } else if (setting instanceof ModeSetting) {
+                    ((ModeSetting) setting).setValue(value.getAsString());
                 }
             }
             VisualLooks.load(json);
@@ -58,17 +60,18 @@ public final class VisualsFile {
     public static void save() {
         JsonObject json = read;
         for (Setting<?> setting : Visuals.settings()) {
-            switch (setting) {
-                case BooleanSetting flag -> json.addProperty(setting.getName(), flag.get());
-                case NumberSetting number -> json.addProperty(setting.getName(), number.getValue());
-                case ModeSetting mode -> json.addProperty(setting.getName(), mode.getValue());
-                default -> { }
+            if (setting instanceof BooleanSetting) {
+                json.addProperty(setting.getName(), ((BooleanSetting) setting).get());
+            } else if (setting instanceof NumberSetting) {
+                json.addProperty(setting.getName(), ((NumberSetting) setting).getValue());
+            } else if (setting instanceof ModeSetting) {
+                json.addProperty(setting.getName(), ((ModeSetting) setting).getValue());
             }
         }
         VisualLooks.save(json);
         try {
             Files.createDirectories(file().getParent());
-            Files.writeString(file(), new GsonBuilder().setPrettyPrinting().create().toJson(json));
+            Files.write(file(), new GsonBuilder().setPrettyPrinting().create().toJson(json).getBytes(StandardCharsets.UTF_8));
         } catch (IOException e) {
             LOGGER.warn("Cannot write {}", file(), e);
         }

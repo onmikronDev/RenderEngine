@@ -203,13 +203,18 @@ public final class SecondCard {
     }
 
     private static boolean isMade(Shot shot, int which) {
-        return switch (which) {
-            case Tracer.CLOUDS -> shot.clouds != null;
-            case Tracer.SHADOWS -> shot.shadows != null;
-            case Tracer.REFLECTIONS -> shot.reflections != null;
-            case Tracer.LIGHT -> shot.light != null;
-            default -> !shot.own.isEmpty();
-        };
+        switch (which) {
+            case Tracer.CLOUDS:
+                return shot.clouds != null;
+            case Tracer.SHADOWS:
+                return shot.shadows != null;
+            case Tracer.REFLECTIONS:
+                return shot.reflections != null;
+            case Tracer.LIGHT:
+                return shot.light != null;
+            default:
+                return !shot.own.isEmpty();
+        }
     }
 
     /** @return what to fill and {@link #send} for the next shot, in the size of this one, or null if it is not time for one */
@@ -432,7 +437,11 @@ public final class SecondCard {
     }
 
     private void run() throws InterruptedException, ExecutionException {
-        ExecutorService copier = Executors.newSingleThreadExecutor(Thread.ofPlatform().daemon().name("RenderEngine second graphics card, back").factory());
+        ExecutorService copier = Executors.newSingleThreadExecutor(task -> {
+            Thread thread = new Thread(task, "RenderEngine second graphics card, back");
+            thread.setDaemon(true);
+            return thread;
+        });
         try {
             work(copier);
         } finally {

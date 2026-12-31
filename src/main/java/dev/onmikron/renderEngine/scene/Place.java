@@ -10,7 +10,35 @@ import org.lwjgl.opengl.GL30;
  * @param clipped whether what is below the water is cut off, as in a reflection
  * @param within  whether only a part of the screen is drawn on, as in the menu
  */
-public record Place(int framebuffer, int[] view, boolean clipped, boolean within) {
+public final class Place {
+    private final int framebuffer;
+    private final int[] view;
+    private final boolean clipped;
+    private final boolean within;
+
+    public Place(int framebuffer, int[] view, boolean clipped, boolean within) {
+        this.framebuffer = framebuffer;
+        this.view = view;
+        this.clipped = clipped;
+        this.within = within;
+    }
+
+    public int framebuffer() {
+        return this.framebuffer;
+    }
+
+    public int[] view() {
+        return this.view;
+    }
+
+    public boolean clipped() {
+        return this.clipped;
+    }
+
+    public boolean within() {
+        return this.within;
+    }
+
     /** Asks OpenGL, which waits for the graphics card's driver; {@link dev.onmikron.renderEngine.RenderEngine#getPlace RenderEngine#getPlace} mostly knows it. */
     public static Place ask() {
         int[] view = new int[4];

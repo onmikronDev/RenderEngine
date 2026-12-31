@@ -1,6 +1,7 @@
 package dev.onmikron.renderEngine.camera;
 
 import dev.onmikron.renderEngine.shaderpack.PackBridge;
+import dev.onmikron.renderEngine.util.Buffers;
 import net.minecraft.client.renderer.GLAllocation;
 import net.minecraft.entity.Entity;
 import net.minecraft.util.Vec3;
@@ -43,8 +44,8 @@ public final class CameraMatrices {
 
     /** ActiveRenderInfo#updateRenderInfo, which has just asked for them. Shader packs change them in between. */
     public static void remember(FloatBuffer modelView, FloatBuffer projection) {
-        modelView.get(0, MODEL_VIEW);
-        projection.get(0, PROJECTION);
+        Buffers.read(modelView, MODEL_VIEW);
+        Buffers.read(projection, PROJECTION);
         set = !PackBridge.isOn();
     }
 
@@ -96,7 +97,7 @@ public final class CameraMatrices {
     /** The one of the model that is set right now. */
     public static void readModelView(FloatBuffer to) {
         if (set) {
-            to.put(0, MODEL_VIEW);
+            Buffers.write(to, MODEL_VIEW);
         } else {
             GL11.glGetFloatv(GL11.GL_MODELVIEW_MATRIX, to);
         }
@@ -105,8 +106,8 @@ public final class CameraMatrices {
     /** Asks OpenGL. */
     static void ask(float[] modelView, float[] projection) {
         GL11.glGetFloatv(GL11.GL_MODELVIEW_MATRIX, BUFFER);
-        BUFFER.get(0, modelView);
+        Buffers.read(BUFFER, modelView);
         GL11.glGetFloatv(GL11.GL_PROJECTION_MATRIX, BUFFER);
-        BUFFER.get(0, projection);
+        Buffers.read(BUFFER, projection);
     }
 }

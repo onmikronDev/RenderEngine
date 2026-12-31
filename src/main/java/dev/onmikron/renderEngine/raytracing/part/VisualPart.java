@@ -1,5 +1,6 @@
 package dev.onmikron.renderEngine.raytracing.part;
 
+import com.google.common.collect.ImmutableList;
 import dev.onmikron.renderEngine.raytracing.Visuals;
 import dev.onmikron.renderEngine.raytracing.pass.Reflections;
 import dev.onmikron.renderEngine.setting.BooleanSetting;
@@ -158,7 +159,7 @@ public abstract class VisualPart {
 
     /** Those can only be changed while that is so. */
     final void when(BooleanSupplier usable, String whyNot, Setting<?>... settings) {
-        List<Setting<?>> which = List.of(settings);
+        List<Setting<?>> which = ImmutableList.copyOf(settings);
         for (Option option : this.options) {
             if (which.contains(option.setting)) {
                 option.usable = usable;

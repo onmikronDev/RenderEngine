@@ -1,22 +1,39 @@
 package dev.onmikron.renderEngine.anim;
 
 import dev.onmikron.renderEngine.style.RenderStyle;
+import dev.onmikron.renderEngine.util.Numbers;
 
 /**
  * Something that is there for a while and then gone, such as a ring on the ground: how much of its time has passed, as fast as the
  * {@link RenderStyle} says. For what looks different all the time; what comes, stays and goes is an {@link Animation}.
  *
  * <pre>
- * record Ring(double x, double y, double z, Life life) { }
+ * final class Ring { final double x, y, z; final Life life; ... }
  *
  * rings.add(new Ring(x, y, z, Life.of(0.7D)));
- * rings.removeIf(ring -> ring.life().isOver());
- * scene.light(Light.RING, ring.x(), ring.y(), ring.z(), Easing.OUT_CUBIC.apply(ring.life().age())).alpha(ring.life().left());
+ * rings.removeIf(ring -> ring.life.isOver());
+ * scene.light(Light.RING, ring.x, ring.y, ring.z, Easing.OUT_CUBIC.apply(ring.life.age())).alpha(ring.life.left());
  * </pre>
  *
  * @param begun as {@link RenderStyle#nanos}
  */
-public record Life(long begun, double seconds) {
+public final class Life {
+    private final long begun;
+    private final double seconds;
+
+    public Life(long begun, double seconds) {
+        this.begun = begun;
+        this.seconds = seconds;
+    }
+
+    public long begun() {
+        return this.begun;
+    }
+
+    public double seconds() {
+        return this.seconds;
+    }
+
     /** From now on. */
     public static Life of(double seconds) {
         return new Life(RenderStyle.nanos(), seconds);
@@ -38,7 +55,7 @@ public record Life(long begun, double seconds) {
 
     /** From 0 to 1 when it is gone. */
     public float age() {
-        return (float) Math.clamp(passed() / this.seconds, 0.0D, 1.0D);
+        return (float) Numbers.clamp(passed() / this.seconds, 0.0D, 1.0D);
     }
 
     /** From 1 to 0 when it is gone. */

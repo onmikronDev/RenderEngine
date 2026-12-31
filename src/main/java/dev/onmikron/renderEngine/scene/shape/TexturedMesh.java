@@ -36,7 +36,14 @@ public final class TexturedMesh {
     private static final ArrayDeque<int[]> SPARE = new ArrayDeque<>();
     private static final int MOST_SPARE = 32;
 
-    private record Part(ResourceLocation texture, int from) {
+    private static final class Part {
+        private final ResourceLocation texture;
+        private final int from;
+
+        private Part(ResourceLocation texture, int from) {
+            this.texture = texture;
+            this.from = from;
+        }
     }
 
     private final Frame origin;
@@ -56,7 +63,7 @@ public final class TexturedMesh {
 
     /** Of the corners from now on. Comes before the first of them. */
     public TexturedMesh texture(ResourceLocation texture) {
-        if (this.parts.isEmpty() || !this.parts.getLast().texture.equals(texture)) {
+        if (this.parts.isEmpty() || !this.parts.get(this.parts.size() - 1).texture.equals(texture)) {
             this.parts.add(new Part(texture, this.size));
         }
         return this;

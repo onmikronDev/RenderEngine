@@ -1,7 +1,9 @@
 package dev.onmikron.renderEngine.raytracing.pass;
 
+import com.google.common.collect.ImmutableList;
 import dev.onmikron.renderEngine.measure.Costs;
 import dev.onmikron.renderEngine.raytracing.world.BlockGrid;
+import dev.onmikron.renderEngine.util.Buffers;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11C;
 import org.lwjgl.opengl.GL12C;
@@ -50,7 +52,7 @@ public final class Tracer {
     private final ReflectPass reflections = new ReflectPass();
     private final OwnPass own = new OwnPass();
     /** In the order they are drawn: reflections show clouds and shadows. */
-    private final List<TracePass> passes = List.of(this.clouds, this.shadows, this.lights, this.reflections, this.own);
+    private final List<TracePass> passes = ImmutableList.of(this.clouds, this.shadows, this.lights, this.reflections, this.own);
     private final Clock clock;
     /** The one before this. */
     final Shot last = new Shot();
@@ -119,13 +121,13 @@ public final class Tracer {
             int y = (slot >> 8) * 16;
             int z = (slot >> 4 & 15) * 16;
             int from = i * Shot.SECTION_BYTES;
-            GL45C.glTextureSubImage3D(this.voxels, 0, x, y, z, 16, 16, 16, GL11C.GL_RGBA, GL11C.GL_UNSIGNED_BYTE, shot.blocks.slice(from, Shot.COLORS));
+            GL45C.glTextureSubImage3D(this.voxels, 0, x, y, z, 16, 16, 16, GL11C.GL_RGBA, GL11C.GL_UNSIGNED_BYTE, Buffers.slice(shot.blocks, from, Shot.COLORS));
             from += Shot.COLORS;
-            GL45C.glTextureSubImage3D(this.ids, 0, x, y, z, 16, 16, 16, GL30C.GL_RED_INTEGER, GL11C.GL_UNSIGNED_SHORT, shot.blocks.slice(from, Shot.IDS));
+            GL45C.glTextureSubImage3D(this.ids, 0, x, y, z, 16, 16, 16, GL30C.GL_RED_INTEGER, GL11C.GL_UNSIGNED_SHORT, Buffers.slice(shot.blocks, from, Shot.IDS));
             from += Shot.IDS;
-            GL45C.glTextureSubImage3D(this.light, 0, x, y, z, 16, 16, 16, GL30C.GL_RED_INTEGER, GL11C.GL_UNSIGNED_BYTE, shot.blocks.slice(from, Shot.LIGHT));
+            GL45C.glTextureSubImage3D(this.light, 0, x, y, z, 16, 16, 16, GL30C.GL_RED_INTEGER, GL11C.GL_UNSIGNED_BYTE, Buffers.slice(shot.blocks, from, Shot.LIGHT));
             from += Shot.LIGHT;
-            GL45C.glTextureSubImage3D(this.bricks, 0, x / 4, y / 4, z / 4, 4, 4, 4, GL30C.GL_RED_INTEGER, GL11C.GL_UNSIGNED_BYTE, shot.blocks.slice(from, Shot.BRICKS));
+            GL45C.glTextureSubImage3D(this.bricks, 0, x / 4, y / 4, z / 4, 4, 4, 4, GL30C.GL_RED_INTEGER, GL11C.GL_UNSIGNED_BYTE, Buffers.slice(shot.blocks, from, Shot.BRICKS));
         }
         for (Shot.Skin skin : shot.skins) {
             GL45C.glTextureSubImage2D(this.skins, 0, skin.id() % SKINS_A_ROW * Shot.SKIN_TEXELS, skin.id() / SKINS_A_ROW, Shot.SKIN_TEXELS, 1,
@@ -134,7 +136,7 @@ public final class Tracer {
         if (!shot.falls.isEmpty()) {
             ByteBuffer values = BufferUtils.createByteBuffer(16 * 16 * 2);
             for (Shot.Falls chunk : shot.falls) {
-                values.put(0, chunk.values());
+                Buffers.write(values, chunk.values());
                 GL45C.glTextureSubImage2D(this.falls, 0, (chunk.chunkX() & 15) * 16, (chunk.chunkZ() & 15) * 16, 16, 16, GL30C.GL_RG_INTEGER,
                         GL11C.GL_UNSIGNED_BYTE, values);
             }
@@ -231,13 +233,18 @@ public final class Tracer {
 
     /** What the last {@link #run} made, one of {@link #CLOUDS}, {@link #SHADOWS}, {@link #REFLECTIONS}, {@link #LIGHT} and {@link #OWN}. */
     public int texture(int which) {
-        return (switch (which) {
-            case CLOUDS -> this.clouds;
-            case SHADOWS -> this.shadows;
-            case LIGHT -> this.lights;
-            case OWN -> this.own;
-            default -> this.reflections;
-        }).texture();
+        switch (which) {
+            case CLOUDS:
+                return this.clouds.texture();
+            case SHADOWS:
+                return this.shadows.texture();
+            case LIGHT:
+                return this.lights.texture();
+            case OWN:
+                return this.own.texture();
+            default:
+                return this.reflections.texture();
+        }
     }
 
     private void deleteTargets() {

@@ -121,6 +121,17 @@ public final class ScissorStack {
         return new Rect(x1, y1, Math.max(0, x2 - x1), Math.max(0, y2 - y1));
     }
 
-    private record Rect(int x, int y, int width, int height) {
+    private static final class Rect {
+        private final int x;
+        private final int y;
+        private final int width;
+        private final int height;
+
+        private Rect(int x, int y, int width, int height) {
+            this.x = x;
+            this.y = y;
+            this.width = width;
+            this.height = height;
+        }
     }
 }

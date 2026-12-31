@@ -1,5 +1,6 @@
 package dev.onmikron.renderEngine;
 
+import com.google.common.collect.ImmutableList;
 import dev.onmikron.renderEngine.camera.CameraMatrices;
 import dev.onmikron.renderEngine.camera.WorldProjection;
 import dev.onmikron.renderEngine.effect.EffectList;
@@ -189,7 +190,7 @@ public final class RenderEngine {
     /** What the new graphics need of the effects, when all of them are done. */
     private static void finish() {
         Costs.begin(Visuals.COSTS, true);
-        List<Lamp> lamps = List.copyOf(turn.scene.lamps());
+        List<Lamp> lamps = ImmutableList.copyOf(turn.scene.lamps());
         BlockStyle.next(lamps, Visuals.isTracing());
         boolean done = EffectList.call(visuals, bridge -> bridge.afterEffects(frame, lamps));
         turn.end(visuals, !done);

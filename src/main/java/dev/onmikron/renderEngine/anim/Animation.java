@@ -1,12 +1,15 @@
 package dev.onmikron.renderEngine.anim;
 
+import com.google.common.collect.ImmutableList;
 import dev.onmikron.renderEngine.style.RenderStyle;
+import dev.onmikron.renderEngine.util.Numbers;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * How something comes and goes. What is drawn stays as if it did not move, {@code screen.animated} does the rest:
@@ -22,13 +25,53 @@ import java.util.Map;
  */
 public final class Animation {
     /** How something looks at one moment. @param opacity from 0 to 1. @param size 1 as designed. @param unfolded the part of its height that shows */
-    public record Look(float opacity, float x, float y, float z, float size, float unfolded) {
+    public static final class Look {
+        private final float opacity;
+        private final float x;
+        private final float y;
+        private final float z;
+        private final float size;
+        private final float unfolded;
+
+        public Look(float opacity, float x, float y, float z, float size, float unfolded) {
+            this.opacity = opacity;
+            this.x = x;
+            this.y = y;
+            this.z = z;
+            this.size = size;
+            this.unfolded = unfolded;
+        }
+
+        public float opacity() {
+            return this.opacity;
+        }
+
+        public float x() {
+            return this.x;
+        }
+
+        public float y() {
+            return this.y;
+        }
+
+        public float z() {
+            return this.z;
+        }
+
+        public float size() {
+            return this.size;
+        }
+
+        public float unfolded() {
+            return this.unfolded;
+        }
+
         static final Look REST = new Look(1.0F, 0.0F, 0.0F, 0.0F, 1.0F, 1.0F);
 
         /** That much of the way to the other one, also a little further. */
         Look to(Look other, float part) {
-            return new Look(Math.clamp(mix(this.opacity, other.opacity, part), 0.0F, 1.0F), mix(this.x, other.x, part), mix(this.y, other.y, part),
-                    mix(this.z, other.z, part), Math.max(0.0F, mix(this.size, other.size, part)), Math.clamp(mix(this.unfolded, other.unfolded, part), 0.0F, 1.0F));
+            return new Look(Numbers.clamp(mix(this.opacity, other.opacity, part), 0.0F, 1.0F), mix(this.x, other.x, part), mix(this.y, other.y, part),
+                    mix(this.z, other.z, part), Math.max(0.0F, mix(this.size, other.size, part)), Numbers.clamp(mix(this.unfolded, other.unfolded, part), 0.0F, 1.0F));
         }
     }
 
@@ -48,14 +91,71 @@ public final class Animation {
     }
 
     /** One of several. @param place which row it is in, also in between two */
-    public record Shown<T>(T what, Look look, float value, float place) {
+    public static final class Shown<T> {
+        private final T what;
+        private final Look look;
+        private final float value;
+        private final float place;
+
+        public Shown(T what, Look look, float value, float place) {
+            this.what = what;
+            this.look = look;
+            this.value = value;
+            this.place = place;
+        }
+
+        public T what() {
+            return this.what;
+        }
+
+        public Look look() {
+            return this.look;
+        }
+
+        public float value() {
+            return this.value;
+        }
+
+        public float place() {
+            return this.place;
+        }
     }
 
-    private record Played(Object what, Animation animation, long begun) {
+    private static final class Played {
+        private final Object what;
+        private final Animation animation;
+        private final long begun;
+
+        private Played(Object what, Animation animation, long begun) {
+            this.what = what;
+            this.animation = animation;
+            this.begun = begun;
+        }
     }
 
     /** @param nth of those that are equal */
-    private record Key(Object what, int nth) {
+    private static final class Key {
+        private final Object what;
+        private final int nth;
+
+        private Key(Object what, int nth) {
+            this.what = what;
+            this.nth = nth;
+        }
+
+        @Override
+        public boolean equals(Object other) {
+            if (!(other instanceof Key)) {
+                return false;
+            }
+            Key that = (Key) other;
+            return Objects.equals(this.what, that.what) && this.nth == that.nth;
+        }
+
+        @Override
+        public int hashCode() {
+            return Objects.hash(this.what, this.nth);
+        }
     }
 
     private static final class Row {
@@ -194,7 +294,7 @@ public final class Animation {
     public void play(Object what) {
         played();
         if (this.played.size() >= MOST_PLAYED) {
-            this.played.removeFirst();
+            this.played.remove(0);
         }
         Animation one = new Animation(this.in, this.out);
         one.show(true);
@@ -205,7 +305,7 @@ public final class Animation {
     @SuppressWarnings("unchecked")
     public <T> List<Shown<T>> played() {
         if (this.played.isEmpty()) {
-            return List.of();
+            return ImmutableList.of();
         }
         long until = Math.round((this.in.delay + this.in.seconds + this.hold) * 1.0E9D);
         List<Shown<T>> shown = new ArrayList<>(this.played.size());
@@ -259,7 +359,7 @@ public final class Animation {
         if (this.shown == show) {
             return;
         }
-        float value = Math.clamp(value(), 0.0F, 1.0F);
+        float value = Numbers.clamp(value(), 0.0F, 1.0F);
         this.from = isVisible() ? look() : this.in.hidden;
         this.fromValue = value;
         this.since = RenderStyle.nanos();
@@ -342,7 +442,7 @@ public final class Animation {
             return 1.0F;
         }
         float delay = (this.shown ? this.in : this.out).delay + later;
-        return Math.clamp(((RenderStyle.nanos() - this.since) / 1.0E9F - delay) / this.seconds, 0.0F, 1.0F);
+        return Numbers.clamp(((RenderStyle.nanos() - this.since) / 1.0E9F - delay) / this.seconds, 0.0F, 1.0F);
     }
 
     /** How much of the way it has gone. */

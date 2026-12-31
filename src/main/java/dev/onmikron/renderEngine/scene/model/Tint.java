@@ -1,5 +1,6 @@
 package dev.onmikron.renderEngine.scene.model;
 
+import dev.onmikron.renderEngine.util.Numbers;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.texture.TextureUtil;
@@ -18,7 +19,7 @@ public final class Tint {
     }
 
     public static int of(int argb, float opacity) {
-        return Math.round((argb >>> 24) * Math.clamp(opacity, 0.0F, 1.0F)) << 24 | argb & 0xFFFFFF;
+        return Math.round((argb >>> 24) * Numbers.clamp(opacity, 0.0F, 1.0F)) << 24 | argb & 0xFFFFFF;
     }
 
     /** A flat thing, which has nothing behind itself. */

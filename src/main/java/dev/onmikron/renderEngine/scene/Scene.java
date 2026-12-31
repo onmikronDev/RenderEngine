@@ -1,5 +1,6 @@
 package dev.onmikron.renderEngine.scene;
 
+import com.google.common.collect.ImmutableList;
 import dev.onmikron.renderEngine.RenderEngine;
 import dev.onmikron.renderEngine.anim.Animation;
 import dev.onmikron.renderEngine.camera.WorldProjection;
@@ -27,6 +28,7 @@ import dev.onmikron.renderEngine.scene.shape.Trace;
 import dev.onmikron.renderEngine.text.FontManager;
 import dev.onmikron.renderEngine.text.MsdfFont;
 import dev.onmikron.renderEngine.text.WorldText;
+import dev.onmikron.renderEngine.util.Numbers;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.AbstractClientPlayer;
@@ -119,7 +121,7 @@ public final class Scene {
     }
 
     public Shape line(double x1, double y1, double z1, double x2, double y2, double z2) {
-        return path(List.of(new Vec3(x1, y1, z1), new Vec3(x2, y2, z2)));
+        return path(ImmutableList.of(new Vec3(x1, y1, z1), new Vec3(x2, y2, z2)));
     }
 
     /** A line through all of the points. */
@@ -148,7 +150,7 @@ public final class Scene {
 
     /** A circle that lies flat, filled or only its line. */
     public Shape ring(double x, double y, double z, double radius) {
-        int parts = Math.clamp(Math.round(2.0D * Math.PI * radius / SEGMENT), 16, 96);
+        int parts = Numbers.clamp(Math.round(2.0D * Math.PI * radius / SEGMENT), 16, 96);
         double[] sin = new double[parts + 1];
         double[] cos = new double[parts + 1];
         for (int i = 0; i <= parts; i++) {
@@ -246,9 +248,10 @@ public final class Scene {
     /** The model of a player in one color, which may be see-through. */
     public void player(AbstractClientPlayer player, double x, double y, double z, float yaw, float pitch, int argb) {
         Render<?> render = Minecraft.getMinecraft().getRenderManager().getEntityRenderObject(player);
-        if (!(render instanceof RenderPlayer renderer)) {
+        if (!(render instanceof RenderPlayer)) {
             return;
         }
+        RenderPlayer renderer = (RenderPlayer) render;
         custom(() -> {
             Batch.setUp();
             Material.PAINT.apply();
@@ -492,7 +495,7 @@ public final class Scene {
     public boolean part(Object owner, Runnable drawing) {
         close();
         endRow();
-        List<Runnable> before = List.copyOf(this.steps);
+        List<Runnable> before = ImmutableList.copyOf(this.steps);
         int lampsBefore = this.lamps.size();
         Map<Float, List<Batch>> glowingBefore = this.glowing;
         this.steps.clear();
@@ -501,7 +504,7 @@ public final class Scene {
             drawing.run();
             close();
         });
-        List<Runnable> own = List.copyOf(this.steps);
+        List<Runnable> own = ImmutableList.copyOf(this.steps);
         Map<Float, List<Batch>> glowingOwn = this.glowing;
         clear();
         this.steps.addAll(before);
@@ -562,7 +565,7 @@ public final class Scene {
         }
         close();
         endRow();
-        List<Runnable> before = List.copyOf(this.steps);
+        List<Runnable> before = ImmutableList.copyOf(this.steps);
         int lampsBefore = this.lamps.size();
         Map<Float, List<Batch>> glowingBefore = this.glowing;
         this.steps.clear();
@@ -572,7 +575,7 @@ public final class Scene {
         try {
             drawing.run();
             close();
-            own = List.copyOf(this.steps);
+            own = ImmutableList.copyOf(this.steps);
         } finally {
             clear();
             this.steps.addAll(before);
@@ -610,7 +613,7 @@ public final class Scene {
         if (this.steps.isEmpty()) {
             return;
         }
-        List<Runnable> now = List.copyOf(this.steps);
+        List<Runnable> now = ImmutableList.copyOf(this.steps);
         this.steps.clear();
         GlState.guard(() -> now.forEach(Runnable::run));
     }
@@ -674,7 +677,7 @@ public final class Scene {
         this.texts = null;
         this.models = null;
         this.meshes = null;
-        if (this.lights == null || this.lights.getFirst().light.aura != glow.light.aura) {
+        if (this.lights == null || this.lights.get(0).light.aura != glow.light.aura) {
             List<Glow> next = new ArrayList<>();
             this.lights = next;
             this.steps.add(() -> drawLights(next));
@@ -715,10 +718,10 @@ public final class Scene {
             return;
         }
         List<Batch> same = this.glowing.computeIfAbsent(shape.glow, size -> new ArrayList<>());
-        if (same.isEmpty() || !same.getLast().fits(shape, width)) {
+        if (same.isEmpty() || !same.get(same.size() - 1).fits(shape, width)) {
             same.add(new Batch(shape, this.frame, width));
         }
-        Batch to = same.getLast();
+        Batch to = same.get(same.size() - 1);
         to.color(color);
         if (width > 0.0F) {
             shape.addLines(to);
@@ -744,7 +747,7 @@ public final class Scene {
     }
 
     private static void drawLights(List<Glow> lights) {
-        boolean aura = lights.getFirst().light.aura;
+        boolean aura = lights.get(0).light.aura;
         if (!(aura ? AuraLight.begin() : HitLight.begin())) {
             return;
         }

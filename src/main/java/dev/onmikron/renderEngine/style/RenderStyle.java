@@ -1,5 +1,6 @@
 package dev.onmikron.renderEngine.style;
 
+import com.google.common.collect.ImmutableList;
 import dev.onmikron.renderEngine.RenderEngine;
 import dev.onmikron.renderEngine.setting.NumberSetting;
 import dev.onmikron.renderEngine.setting.Setting;
@@ -17,7 +18,7 @@ public final class RenderStyle {
     /** In percent; how fast menus, HUD and effects move. */
     public static final NumberSetting SPEED = new NumberSetting("animationSpeed", 100.0D, 25.0D, 300.0D, 5.0D);
 
-    public static final List<Setting<?>> SETTINGS = List.of(GLOW, BLUR, SPEED);
+    public static final List<Setting<?>> SETTINGS = ImmutableList.of(GLOW, BLUR, SPEED);
 
     private static long real = System.nanoTime();
     private static long shown = real;

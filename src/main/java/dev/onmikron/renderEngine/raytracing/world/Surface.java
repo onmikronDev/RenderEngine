@@ -13,6 +13,8 @@ import net.minecraft.util.MovingObjectPosition;
 import net.minecraft.util.Vec3;
 import net.minecraft.world.World;
 
+import java.util.Objects;
+
 /**
  * A flat place that shows a mirrored world, as far as it reaches.
  *
@@ -20,7 +22,49 @@ import net.minecraft.world.World;
  * @param side 1 if it looks towards larger numbers, else -1
  * @param at   where it is on that axis
  */
-record Surface(Kind kind, int axis, int side, double at) {
+final class Surface {
+    private final Kind kind;
+    private final int axis;
+    private final int side;
+    private final double at;
+
+    Surface(Kind kind, int axis, int side, double at) {
+        this.kind = kind;
+        this.axis = axis;
+        this.side = side;
+        this.at = at;
+    }
+
+    public Kind kind() {
+        return this.kind;
+    }
+
+    public int axis() {
+        return this.axis;
+    }
+
+    public int side() {
+        return this.side;
+    }
+
+    public double at() {
+        return this.at;
+    }
+
+    @Override
+    public boolean equals(Object other) {
+        if (!(other instanceof Surface)) {
+            return false;
+        }
+        Surface that = (Surface) other;
+        return this.kind == that.kind && this.axis == that.axis && this.side == that.side && Double.compare(this.at, that.at) == 0;
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(this.kind, this.axis, this.side, this.at);
+    }
+
     enum Kind {
         WATER, PUDDLE, GLASS
     }

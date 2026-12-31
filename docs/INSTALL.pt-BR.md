@@ -6,7 +6,8 @@ Referência: [unleg1t/stripped-1.8.9](https://github.com/unleg1t/stripped-1.8.9)
 
 Você precisa de:
 
-- JDK 25, com `JAVA_HOME` apontando para ele
+- Para a sua base em Java 8: JDK 8 para o jogo, e JDK 17 ou mais novo só se for gerar a library como JAR (o Gradle precisa dele)
+- Para o `stripped-1.8.9`, cujo próprio código precisa disso: JDK 25, com `JAVA_HOME` apontando para ele
 - os assets do Minecraft 1.8 (abra a versão 1.8.9 uma vez no launcher oficial)
 - OpenGL 4.5, só para o raytracing
 
@@ -63,7 +64,7 @@ sh gradlew compileJava
 cd ../RenderEngine
 ./gradlew build -Pgame=../stripped-1.8.9/build/classes/java/main
 mkdir -p ../stripped-1.8.9/libs
-cp build/libs/RenderEngine-1.0.0.jar ../stripped-1.8.9/libs/
+cp build/libs/RenderEngine-1.0.0-java8.jar ../stripped-1.8.9/libs/
 cd ../stripped-1.8.9
 git apply --exclude=build.gradle ../RenderEngine/install/stripped-1.8.9.patch
 ```
@@ -71,7 +72,7 @@ git apply --exclude=build.gradle ../RenderEngine/install/stripped-1.8.9.patch
 E nas `dependencies` do MCP:
 
 ```groovy
-implementation files('libs/RenderEngine-1.0.0.jar')
+implementation files('libs/RenderEngine-1.0.0-java8.jar')
 ```
 
 ## 2. LWJGL EGL
@@ -155,7 +156,8 @@ RenderEngine.fog().tick(this.mc.theWorld, this.mc.getRenderViewEntity());
 // EntityRenderer#updateFogColor, no começo
 if (RenderEngine.fog().isOn()) {
     float boss = this.bossColorModifierPrev + (this.bossColorModifier - this.bossColorModifierPrev) * partialTicks;
-    boolean night = this.mc.getRenderViewEntity() instanceof EntityLivingBase viewer && viewer.isPotionActive(Potion.nightVision);
+    boolean night = this.mc.getRenderViewEntity() instanceof EntityLivingBase
+            && ((EntityLivingBase)this.mc.getRenderViewEntity()).isPotionActive(Potion.nightVision);
     RenderEngine.fog().update(partialTicks, boss, night ? this.getNightVisionBrightness((EntityLivingBase)this.mc.getRenderViewEntity(), partialTicks) : 0.0F);
     return;
 }

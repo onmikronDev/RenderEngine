@@ -1,5 +1,7 @@
 package dev.onmikron.renderEngine.style;
 
+import dev.onmikron.renderEngine.util.Numbers;
+
 public final class Theme {
     public final String name;
     public final int panel;
@@ -49,7 +51,7 @@ public final class Theme {
     }
 
     public static int withAlpha(int argb, int alpha) {
-        return Math.clamp(alpha, 0, 255) << 24 | argb & 0x00FFFFFF;
+        return Numbers.clamp(alpha, 0, 255) << 24 | argb & 0x00FFFFFF;
     }
 
     /** With {@code amount} of the opacity it has. */

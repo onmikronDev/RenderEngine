@@ -1,12 +1,11 @@
 package dev.onmikron.renderEngine.raytracing.card;
 
 import org.apache.logging.log4j.LogManager;
+import org.lwjgl.system.JNI;
+import org.lwjgl.system.MemoryStack;
+import org.lwjgl.system.MemoryUtil;
+import org.lwjgl.system.linux.DynamicLinkLoader;
 
-import java.lang.foreign.Arena;
-import java.lang.foreign.FunctionDescriptor;
-import java.lang.foreign.Linker;
-import java.lang.foreign.ValueLayout;
-import java.lang.invoke.MethodHandle;
 import java.util.Locale;
 
 /**
@@ -23,12 +22,10 @@ public final class CardLibrary {
         if (!System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("linux")) {
             return;
         }
-        try (Arena arena = Arena.ofConfined()) {
-            Linker linker = Linker.nativeLinker();
-            MethodHandle setenv = linker.downcallHandle(linker.defaultLookup().find("setenv").orElseThrow(),
-                    FunctionDescriptor.of(ValueLayout.JAVA_INT, ValueLayout.ADDRESS, ValueLayout.ADDRESS, ValueLayout.JAVA_INT));
-            int failed = (int) setenv.invokeExact(arena.allocateFrom("__GLVND_DISALLOW_PATCHING"), arena.allocateFrom("1"), 1);
-            if (failed != 0) {
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            long setenv = DynamicLinkLoader.dlsym(DynamicLinkLoader.dlopen((CharSequence) null, DynamicLinkLoader.RTLD_LAZY), "setenv");
+            if (setenv == 0L || JNI.invokePPI(MemoryUtil.memAddress(stack.ASCII("__GLVND_DISALLOW_PATCHING")),
+                    MemoryUtil.memAddress(stack.ASCII("1")), 1, setenv) != 0) {
                 LogManager.getLogger("RenderEngine/Visuals").info("Only one graphics card can be used");
             }
         } catch (Throwable e) {

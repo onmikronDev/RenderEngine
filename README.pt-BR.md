@@ -49,11 +49,15 @@ RenderEngine.add(new ChamsExample());
 RenderEngine.add(new TargetHudExample());
 ```
 
+> Esta é a branch `java-8`: a mesma library, escrita para Java 8. A branch `main` precisa do Java 25.
+
 ## Requisitos
 
-- Java 25
+- Java 8 ou mais novo
 - Uma base de código do Minecraft 1.8.9 (MCP) com OptiFine e LWJGL 3, como o [stripped-1.8.9](https://github.com/unleg1t/stripped-1.8.9)
 - OpenGL 4.5, só para o raytracing
+
+O LWJGL 2, que vem no MCP original de Java 8, não basta: o jogo precisa ser migrado antes para o LWJGL 3.
 
 Não é um mod de Forge nem de Fabric, e o jogo não está incluído.
 

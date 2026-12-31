@@ -191,6 +191,33 @@ public final class WorldProjection {
         return new ProjectedPoint(sx, sy, ndcZ, visible);
     }
 
-    public record ProjectedPoint(float x, float y, float z, boolean visible) {
+    public static final class ProjectedPoint {
+        private final float x;
+        private final float y;
+        private final float z;
+        private final boolean visible;
+
+        public ProjectedPoint(float x, float y, float z, boolean visible) {
+            this.x = x;
+            this.y = y;
+            this.z = z;
+            this.visible = visible;
+        }
+
+        public float x() {
+            return this.x;
+        }
+
+        public float y() {
+            return this.y;
+        }
+
+        public float z() {
+            return this.z;
+        }
+
+        public boolean visible() {
+            return this.visible;
+        }
     }
 }

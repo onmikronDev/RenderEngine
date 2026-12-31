@@ -27,7 +27,7 @@ public final class NameTagCache {
 
     private static FontRenderer font;
     private static int shaders;
-    private static final Map<String, Integer> LISTS = new LinkedHashMap<>(256, 0.75F, true) {
+    private static final Map<String, Integer> LISTS = new LinkedHashMap<String, Integer>(256, 0.75F, true) {
         @Override
         protected boolean removeEldestEntry(Map.Entry<String, Integer> eldest) {
             if (size() <= LIMIT) {

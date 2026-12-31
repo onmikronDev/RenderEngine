@@ -1,5 +1,6 @@
 package dev.onmikron.renderEngine.raytracing.pass;
 
+import com.google.common.collect.ImmutableList;
 import org.lwjgl.BufferUtils;
 
 import java.nio.ByteBuffer;
@@ -19,19 +20,91 @@ public final class Shot {
     public static final int SKIN_TEXELS = 7;
 
     /** What a state of a block looks like. */
-    public record Skin(int id, float[] values) {
+    public static final class Skin {
+        private final int id;
+        private final float[] values;
+
+        public Skin(int id, float[] values) {
+            this.id = id;
+            this.values = values;
+        }
+
+        public int id() {
+            return this.id;
+        }
+
+        public float[] values() {
+            return this.values;
+        }
     }
 
     /** From which height on it rains or snows in a chunk, and which of them. */
-    public record Falls(int chunkX, int chunkZ, byte[] values) {
+    public static final class Falls {
+        private final int chunkX;
+        private final int chunkZ;
+        private final byte[] values;
+
+        public Falls(int chunkX, int chunkZ, byte[] values) {
+            this.chunkX = chunkX;
+            this.chunkZ = chunkZ;
+            this.values = values;
+        }
+
+        public int chunkX() {
+            return this.chunkX;
+        }
+
+        public int chunkZ() {
+            return this.chunkZ;
+        }
+
+        public byte[] values() {
+            return this.values;
+        }
     }
 
     /** The pictures of all blocks, when a resource pack has made new ones. */
-    public record Atlas(ByteBuffer pixels, int width, int height) {
+    public static final class Atlas {
+        private final ByteBuffer pixels;
+        private final int width;
+        private final int height;
+
+        public Atlas(ByteBuffer pixels, int width, int height) {
+            this.pixels = pixels;
+            this.width = width;
+            this.height = height;
+        }
+
+        public ByteBuffer pixels() {
+            return this.pixels;
+        }
+
+        public int width() {
+            return this.width;
+        }
+
+        public int height() {
+            return this.height;
+        }
     }
 
     /** A shader of an effect. */
-    public record Own(String shader, Uniforms values) {
+    public static final class Own {
+        private final String shader;
+        private final Uniforms values;
+
+        public Own(String shader, Uniforms values) {
+            this.shader = shader;
+            this.values = values;
+        }
+
+        public String shader() {
+            return this.shader;
+        }
+
+        public Uniforms values() {
+            return this.values;
+        }
     }
 
     /** Of the pictures that are made, with their border. */
@@ -65,7 +138,7 @@ public final class Shot {
     /** What rays need to know of the world to see it. Null while nothing needs it. */
     public Uniforms seen;
     /** Shaders of effects. */
-    public List<Own> own = List.of();
+    public List<Own> own = ImmutableList.of();
     /** Whether there were any since the start, so that there is a picture for them. Coming and going would make all of them anew. */
     public boolean hasOwn;
 

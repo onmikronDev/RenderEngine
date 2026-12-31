@@ -1,5 +1,6 @@
 package dev.onmikron.renderEngine.scene;
 
+import dev.onmikron.renderEngine.util.Buffers;
 import net.minecraft.client.renderer.GlStateManager;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
@@ -82,7 +83,7 @@ public final class Space {
         float[] matrix = new float[16];
         MATRIX.clear();
         GL11.glGetFloat(GL11.GL_MODELVIEW_MATRIX, MATRIX);
-        MATRIX.get(0, matrix);
+        Buffers.read(MATRIX, matrix);
         return matrix;
     }
 }

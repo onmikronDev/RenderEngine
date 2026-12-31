@@ -23,7 +23,8 @@ public final class TargetHudExample extends RenderEffect {
 
     @Override
     public void tick() {
-        if (mc.pointedEntity instanceof EntityLivingBase living && living.isEntityAlive()) {
+        if (mc.pointedEntity instanceof EntityLivingBase && mc.pointedEntity.isEntityAlive()) {
+            EntityLivingBase living = (EntityLivingBase) mc.pointedEntity;
             if (living != this.target) {
                 this.health.jump(part(living));
                 this.lost.jump(part(living));
