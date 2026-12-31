@@ -21,10 +21,10 @@ import net.minecraft.util.EnumFacing;
 import net.minecraft.world.chunk.NibbleArray;
 import net.minecraft.world.chunk.storage.ExtendedBlockStorage;
 import org.lwjgl.BufferUtils;
-import org.lwjgl.opengl.GL11C;
-import org.lwjgl.opengl.GL15C;
-import org.lwjgl.opengl.GL21C;
-import org.lwjgl.opengl.GL45C;
+import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL15;
+import org.lwjgl.opengl.GL21;
+import org.lwjgl.opengl.GL45;
 
 import java.nio.ByteBuffer;
 import java.util.Arrays;
@@ -306,8 +306,8 @@ final class RayBlocks extends BlockGrid {
             return;
         }
         int texture = map.getGlTextureId();
-        int width = GL45C.glGetTextureLevelParameteri(texture, 0, GL11C.GL_TEXTURE_WIDTH);
-        int height = GL45C.glGetTextureLevelParameteri(texture, 0, GL11C.GL_TEXTURE_HEIGHT);
+        int width = GL45.glGetTextureLevelParameteri(texture, 0, GL11.GL_TEXTURE_WIDTH);
+        int height = GL45.glGetTextureLevelParameteri(texture, 0, GL11.GL_TEXTURE_HEIGHT);
         if (width <= 0 || height <= 0) {
             return;
         }
@@ -315,9 +315,9 @@ final class RayBlocks extends BlockGrid {
         this.atlasWidth = width;
         this.atlasHeight = height;
         this.atlas = BufferUtils.createByteBuffer(width * height * 4);
-        GL15C.glBindBuffer(GL21C.GL_PIXEL_PACK_BUFFER, 0);
-        GL11C.glPixelStorei(GL11C.GL_PACK_ROW_LENGTH, 0);
-        GL45C.glGetTextureImage(texture, 0, GL11C.GL_RGBA, GL11C.GL_UNSIGNED_BYTE, this.atlas);
+        GL15.glBindBuffer(GL21.GL_PIXEL_PACK_BUFFER, 0);
+        GL11.glPixelStorei(GL11.GL_PACK_ROW_LENGTH, 0);
+        GL45.glGetTextureImage(texture, 0, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, this.atlas);
         sendAll();
     }
 }

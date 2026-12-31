@@ -4,7 +4,7 @@ import dev.onmikron.renderEngine.effect.RenderEffect;
 import dev.onmikron.renderEngine.scene.Frame;
 import dev.onmikron.renderEngine.scene.WorldPlane;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.util.ScaledResolution;
+import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.renderer.ActiveRenderInfo;
 import net.minecraft.client.renderer.entity.RenderManager;
 import net.minecraft.util.Vec3;

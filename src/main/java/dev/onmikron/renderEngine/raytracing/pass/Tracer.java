@@ -1,17 +1,18 @@
 package dev.onmikron.renderEngine.raytracing.pass;
 
 import com.google.common.collect.ImmutableList;
+import dev.onmikron.renderEngine.gl.GlArrays;
 import dev.onmikron.renderEngine.measure.Costs;
 import dev.onmikron.renderEngine.raytracing.world.BlockGrid;
 import dev.onmikron.renderEngine.util.Buffers;
 import org.lwjgl.BufferUtils;
-import org.lwjgl.opengl.GL11C;
-import org.lwjgl.opengl.GL12C;
-import org.lwjgl.opengl.GL15C;
-import org.lwjgl.opengl.GL21C;
-import org.lwjgl.opengl.GL30C;
-import org.lwjgl.opengl.GL44C;
-import org.lwjgl.opengl.GL45C;
+import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL12;
+import org.lwjgl.opengl.GL15;
+import org.lwjgl.opengl.GL21;
+import org.lwjgl.opengl.GL30;
+import org.lwjgl.opengl.GL44;
+import org.lwjgl.opengl.GL45;
 
 import java.nio.ByteBuffer;
 import java.util.List;
@@ -34,14 +35,14 @@ public final class Tracer {
     /** Full light of the sky, which has the upper four bits, for where there is nothing. */
     private static final ByteBuffer OPEN_SKY = BufferUtils.createByteBuffer(4).put(0, (byte) 0xF0);
 
-    private final int vertices = GL45C.glCreateVertexArrays();
-    private final int voxels = volume(BlockGrid.SIZE, GL11C.GL_RGBA8, GL11C.GL_NEAREST);
-    private final int ids = volume(BlockGrid.SIZE, GL30C.GL_R16UI, GL11C.GL_NEAREST);
-    private final int light = volume(BlockGrid.SIZE, GL30C.GL_R8UI, GL11C.GL_NEAREST);
-    private final int bricks = volume(BlockGrid.SIZE / 4, GL30C.GL_R8UI, GL11C.GL_NEAREST);
-    final int noise = volume(NOISE, GL11C.GL_RGBA8, GL11C.GL_LINEAR);
-    private final int skins = Target.picture(SKINS_A_ROW * Shot.SKIN_TEXELS, 65536 / SKINS_A_ROW + 1, GL30C.GL_RGBA32F, GL11C.GL_NEAREST);
-    private final int falls = Target.picture(BlockGrid.SIZE, BlockGrid.SIZE, GL30C.GL_RG8UI, GL11C.GL_NEAREST);
+    private final int vertices = GL45.glCreateVertexArrays();
+    private final int voxels = volume(BlockGrid.SIZE, GL11.GL_RGBA8, GL11.GL_NEAREST);
+    private final int ids = volume(BlockGrid.SIZE, GL30.GL_R16UI, GL11.GL_NEAREST);
+    private final int light = volume(BlockGrid.SIZE, GL30.GL_R8UI, GL11.GL_NEAREST);
+    private final int bricks = volume(BlockGrid.SIZE / 4, GL30.GL_R8UI, GL11.GL_NEAREST);
+    final int noise = volume(NOISE, GL11.GL_RGBA8, GL11.GL_LINEAR);
+    private final int skins = Target.picture(SKINS_A_ROW * Shot.SKIN_TEXELS, 65536 / SKINS_A_ROW + 1, GL30.GL_RGBA32F, GL11.GL_NEAREST);
+    private final int falls = Target.picture(BlockGrid.SIZE, BlockGrid.SIZE, GL30.GL_RG8UI, GL11.GL_NEAREST);
     private int atlas;
     private final Pass widen = new Pass("trace.glsl", "place.glsl", "widen.fsh");
     /** Null without a border. */
@@ -73,47 +74,47 @@ public final class Tracer {
     /** @param clock null for none */
     public Tracer(Clock clock) {
         this.clock = clock;
-        GL45C.glClearTexImage(this.voxels, 0, GL11C.GL_RGBA, GL11C.GL_UNSIGNED_BYTE, (ByteBuffer) null);
-        GL45C.glClearTexImage(this.light, 0, GL30C.GL_RED_INTEGER, GL11C.GL_UNSIGNED_BYTE, OPEN_SKY);
-        GL45C.glClearTexImage(this.bricks, 0, GL30C.GL_RED_INTEGER, GL11C.GL_UNSIGNED_BYTE, (ByteBuffer) null);
-        GL45C.glClearTexImage(this.falls, 0, GL30C.GL_RG_INTEGER, GL11C.GL_UNSIGNED_BYTE, (ByteBuffer) null);
-        GL45C.glClearTexImage(this.skins, 0, GL11C.GL_RGBA, GL11C.GL_FLOAT, (ByteBuffer) null);
-        GL30C.glBindVertexArray(this.vertices);
+        GL44.glClearTexImage(this.voxels, 0, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, (ByteBuffer) null);
+        GL44.glClearTexImage(this.light, 0, GL30.GL_RED_INTEGER, GL11.GL_UNSIGNED_BYTE, OPEN_SKY);
+        GL44.glClearTexImage(this.bricks, 0, GL30.GL_RED_INTEGER, GL11.GL_UNSIGNED_BYTE, (ByteBuffer) null);
+        GL44.glClearTexImage(this.falls, 0, GL30.GL_RG_INTEGER, GL11.GL_UNSIGNED_BYTE, (ByteBuffer) null);
+        GL44.glClearTexImage(this.skins, 0, GL11.GL_RGBA, GL11.GL_FLOAT, (ByteBuffer) null);
+        GL30.glBindVertexArray(this.vertices);
         Pass pass = new Pass("noise.fsh");
-        int framebuffer = GL45C.glCreateFramebuffers();
-        GL30C.glBindFramebuffer(GL30C.GL_FRAMEBUFFER, framebuffer);
-        GL11C.glViewport(0, 0, NOISE, NOISE);
+        int framebuffer = GL45.glCreateFramebuffers();
+        GL30.glBindFramebuffer(GL30.GL_FRAMEBUFFER, framebuffer);
+        GL11.glViewport(0, 0, NOISE, NOISE);
         for (int layer = 0; layer < NOISE; layer++) {
-            GL45C.glNamedFramebufferTextureLayer(framebuffer, GL30C.GL_COLOR_ATTACHMENT0, this.noise, 0, layer);
+            GL45.glNamedFramebufferTextureLayer(framebuffer, GL30.GL_COLOR_ATTACHMENT0, this.noise, 0, layer);
             pass.begin().set("uLayer", (layer + 0.5F) / NOISE).fill();
         }
-        GL30C.glDeleteFramebuffers(framebuffer);
+        GL30.glDeleteFramebuffers(framebuffer);
         pass.delete();
     }
 
     private static int volume(int size, int format, int filter) {
-        int texture = GL45C.glCreateTextures(GL12C.GL_TEXTURE_3D);
-        GL45C.glTextureStorage3D(texture, 1, format, size, size, size);
-        GL45C.glTextureParameteri(texture, GL11C.GL_TEXTURE_MIN_FILTER, filter);
-        GL45C.glTextureParameteri(texture, GL11C.GL_TEXTURE_MAG_FILTER, filter);
+        int texture = GL45.glCreateTextures(GL12.GL_TEXTURE_3D);
+        GL45.glTextureStorage3D(texture, 1, format, size, size, size);
+        GL45.glTextureParameteri(texture, GL11.GL_TEXTURE_MIN_FILTER, filter);
+        GL45.glTextureParameteri(texture, GL11.GL_TEXTURE_MAG_FILTER, filter);
         return texture;
     }
 
     // ---------------------------------------------------------------- blocks
 
     private void upload(Shot shot) {
-        GL15C.glBindBuffer(GL21C.GL_PIXEL_UNPACK_BUFFER, 0);
-        GL11C.glPixelStorei(GL11C.GL_UNPACK_ROW_LENGTH, 0);
-        GL11C.glPixelStorei(GL12C.GL_UNPACK_IMAGE_HEIGHT, 0);
-        GL11C.glPixelStorei(GL11C.GL_UNPACK_ALIGNMENT, 4);
+        GL15.glBindBuffer(GL21.GL_PIXEL_UNPACK_BUFFER, 0);
+        GL11.glPixelStorei(GL11.GL_UNPACK_ROW_LENGTH, 0);
+        GL11.glPixelStorei(GL12.GL_UNPACK_IMAGE_HEIGHT, 0);
+        GL11.glPixelStorei(GL11.GL_UNPACK_ALIGNMENT, 4);
         for (int i = 0; i < shot.emptiedCount; i++) {
             int slot = shot.emptied[i];
             int x = (slot & 15) * 16;
             int y = (slot >> 8) * 16;
             int z = (slot >> 4 & 15) * 16;
-            GL44C.glClearTexSubImage(this.voxels, 0, x, y, z, 16, 16, 16, GL11C.GL_RGBA, GL11C.GL_UNSIGNED_BYTE, (ByteBuffer) null);
-            GL44C.glClearTexSubImage(this.light, 0, x, y, z, 16, 16, 16, GL30C.GL_RED_INTEGER, GL11C.GL_UNSIGNED_BYTE, OPEN_SKY);
-            GL44C.glClearTexSubImage(this.bricks, 0, x / 4, y / 4, z / 4, 4, 4, 4, GL30C.GL_RED_INTEGER, GL11C.GL_UNSIGNED_BYTE, (ByteBuffer) null);
+            GL44.glClearTexSubImage(this.voxels, 0, x, y, z, 16, 16, 16, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, (ByteBuffer) null);
+            GL44.glClearTexSubImage(this.light, 0, x, y, z, 16, 16, 16, GL30.GL_RED_INTEGER, GL11.GL_UNSIGNED_BYTE, OPEN_SKY);
+            GL44.glClearTexSubImage(this.bricks, 0, x / 4, y / 4, z / 4, 4, 4, 4, GL30.GL_RED_INTEGER, GL11.GL_UNSIGNED_BYTE, (ByteBuffer) null);
         }
         for (int i = 0; i < shot.filledCount; i++) {
             int slot = shot.filled[i];
@@ -121,24 +122,24 @@ public final class Tracer {
             int y = (slot >> 8) * 16;
             int z = (slot >> 4 & 15) * 16;
             int from = i * Shot.SECTION_BYTES;
-            GL45C.glTextureSubImage3D(this.voxels, 0, x, y, z, 16, 16, 16, GL11C.GL_RGBA, GL11C.GL_UNSIGNED_BYTE, Buffers.slice(shot.blocks, from, Shot.COLORS));
+            GL45.glTextureSubImage3D(this.voxels, 0, x, y, z, 16, 16, 16, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, Buffers.slice(shot.blocks, from, Shot.COLORS));
             from += Shot.COLORS;
-            GL45C.glTextureSubImage3D(this.ids, 0, x, y, z, 16, 16, 16, GL30C.GL_RED_INTEGER, GL11C.GL_UNSIGNED_SHORT, Buffers.slice(shot.blocks, from, Shot.IDS));
+            GL45.glTextureSubImage3D(this.ids, 0, x, y, z, 16, 16, 16, GL30.GL_RED_INTEGER, GL11.GL_UNSIGNED_SHORT, Buffers.slice(shot.blocks, from, Shot.IDS));
             from += Shot.IDS;
-            GL45C.glTextureSubImage3D(this.light, 0, x, y, z, 16, 16, 16, GL30C.GL_RED_INTEGER, GL11C.GL_UNSIGNED_BYTE, Buffers.slice(shot.blocks, from, Shot.LIGHT));
+            GL45.glTextureSubImage3D(this.light, 0, x, y, z, 16, 16, 16, GL30.GL_RED_INTEGER, GL11.GL_UNSIGNED_BYTE, Buffers.slice(shot.blocks, from, Shot.LIGHT));
             from += Shot.LIGHT;
-            GL45C.glTextureSubImage3D(this.bricks, 0, x / 4, y / 4, z / 4, 4, 4, 4, GL30C.GL_RED_INTEGER, GL11C.GL_UNSIGNED_BYTE, Buffers.slice(shot.blocks, from, Shot.BRICKS));
+            GL45.glTextureSubImage3D(this.bricks, 0, x / 4, y / 4, z / 4, 4, 4, 4, GL30.GL_RED_INTEGER, GL11.GL_UNSIGNED_BYTE, Buffers.slice(shot.blocks, from, Shot.BRICKS));
         }
         for (Shot.Skin skin : shot.skins) {
-            GL45C.glTextureSubImage2D(this.skins, 0, skin.id() % SKINS_A_ROW * Shot.SKIN_TEXELS, skin.id() / SKINS_A_ROW, Shot.SKIN_TEXELS, 1,
-                    GL11C.GL_RGBA, GL11C.GL_FLOAT, skin.values());
+            GL45.glTextureSubImage2D(this.skins, 0, skin.id() % SKINS_A_ROW * Shot.SKIN_TEXELS, skin.id() / SKINS_A_ROW, Shot.SKIN_TEXELS, 1,
+                    GL11.GL_RGBA, GL11.GL_FLOAT, GlArrays.floats(skin.values()));
         }
         if (!shot.falls.isEmpty()) {
             ByteBuffer values = BufferUtils.createByteBuffer(16 * 16 * 2);
             for (Shot.Falls chunk : shot.falls) {
                 Buffers.write(values, chunk.values());
-                GL45C.glTextureSubImage2D(this.falls, 0, (chunk.chunkX() & 15) * 16, (chunk.chunkZ() & 15) * 16, 16, 16, GL30C.GL_RG_INTEGER,
-                        GL11C.GL_UNSIGNED_BYTE, values);
+                GL45.glTextureSubImage2D(this.falls, 0, (chunk.chunkX() & 15) * 16, (chunk.chunkZ() & 15) * 16, 16, 16, GL30.GL_RG_INTEGER,
+                        GL11.GL_UNSIGNED_BYTE, values);
             }
         }
         if (shot.atlas != null) {
@@ -147,14 +148,14 @@ public final class Tracer {
     }
 
     private void uploadAtlas(Shot.Atlas from) {
-        GL11C.glDeleteTextures(this.atlas);
-        this.atlas = GL45C.glCreateTextures(GL11C.GL_TEXTURE_2D);
+        GL11.glDeleteTextures(this.atlas);
+        this.atlas = GL45.glCreateTextures(GL11.GL_TEXTURE_2D);
         // Smaller than that one block runs into the next.
-        GL45C.glTextureStorage2D(this.atlas, 5, GL11C.GL_RGBA8, from.width(), from.height());
-        GL45C.glTextureParameteri(this.atlas, GL11C.GL_TEXTURE_MIN_FILTER, GL11C.GL_NEAREST_MIPMAP_LINEAR);
-        GL45C.glTextureParameteri(this.atlas, GL11C.GL_TEXTURE_MAG_FILTER, GL11C.GL_NEAREST);
-        GL45C.glTextureSubImage2D(this.atlas, 0, 0, 0, from.width(), from.height(), GL11C.GL_RGBA, GL11C.GL_UNSIGNED_BYTE, from.pixels());
-        GL45C.glGenerateTextureMipmap(this.atlas);
+        GL45.glTextureStorage2D(this.atlas, 5, GL11.GL_RGBA8, from.width(), from.height());
+        GL45.glTextureParameteri(this.atlas, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_NEAREST_MIPMAP_LINEAR);
+        GL45.glTextureParameteri(this.atlas, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST);
+        GL45.glTextureSubImage2D(this.atlas, 0, 0, 0, from.width(), from.height(), GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, from.pixels());
+        GL45.glGenerateTextureMipmap(this.atlas);
     }
 
     // ---------------------------------------------------------------- pictures
@@ -165,7 +166,7 @@ public final class Tracer {
         }
         deleteTargets();
         this.passes.forEach(pass -> pass.resize(shot));
-        this.wide = shot.borderX + shot.borderY == 0 ? null : new Target(shot.width, shot.height, GL30C.GL_R32F);
+        this.wide = shot.borderX + shot.borderY == 0 ? null : new Target(shot.width, shot.height, GL30.GL_R32F);
         this.hasTargets = true;
     }
 
@@ -174,7 +175,7 @@ public final class Tracer {
      * @param picture its colors, in any size
      */
     public void run(Shot shot, int screen, int picture) {
-        GL30C.glBindVertexArray(this.vertices);
+        GL30.glBindVertexArray(this.vertices);
         resize(shot);
         this.frame++;
         this.picture = picture;
@@ -263,7 +264,7 @@ public final class Tracer {
         deleteTargets();
         this.passes.forEach(TracePass::delete);
         this.widen.delete();
-        GL11C.glDeleteTextures(new int[]{this.voxels, this.ids, this.light, this.bricks, this.noise, this.skins, this.falls, this.atlas});
-        GL30C.glDeleteVertexArrays(this.vertices);
+        GlArrays.deleteTextures(this.voxels, this.ids, this.light, this.bricks, this.noise, this.skins, this.falls, this.atlas);
+        GL30.glDeleteVertexArrays(this.vertices);
     }
 }

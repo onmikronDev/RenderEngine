@@ -17,7 +17,7 @@ import java.util.function.BiConsumer;
  *
  * <pre>vec4 ray(vec3 hit, vec3 n, vec3 way, float dist)</pre>
  *
- * What it can use is in docs/RENDER.md. It runs where the user's raytracing does, also on a second graphics card, and shows
+ * What it can use is in docs/RENDER.md. It runs where the user's raytracing does, and shows
  * nothing while that is off. An error in it is in the log and turns off that shader alone.
  */
 public final class Rays {

@@ -5,9 +5,10 @@ import dev.onmikron.renderEngine.anim.Easing;
 import dev.onmikron.renderEngine.anim.Smooth;
 import dev.onmikron.renderEngine.effect.RenderEffect;
 import dev.onmikron.renderEngine.screen.Screen;
-import java.util.Locale;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.item.ItemStack;
+
+import java.util.Locale;
 
 /** A panel about whom you fight: model, name, health, distance, armor and what they hold. It stays a moment after you look away. */
 public final class TargetHudExample extends RenderEffect {

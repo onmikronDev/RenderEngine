@@ -2,9 +2,9 @@ package dev.onmikron.renderEngine.measure;
 
 import com.google.common.collect.ImmutableList;
 import dev.onmikron.renderEngine.RenderEngine;
-import org.lwjgl.opengl.GL;
 import org.lwjgl.opengl.GL15;
 import org.lwjgl.opengl.GL33;
+import org.lwjgl.opengl.GLContext;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -242,7 +242,7 @@ public final class Costs {
     }
 
     private static void resume(Section section) {
-        section.asked = section.draws && OPEN.size() < MAX_OPEN && GL.getCapabilities().OpenGL33 ? ask() : 0;
+        section.asked = section.draws && OPEN.size() < MAX_OPEN && GLContext.getCapabilities().OpenGL33 ? ask() : 0;
         section.since = System.nanoTime();
     }
 

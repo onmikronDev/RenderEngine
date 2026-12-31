@@ -8,7 +8,6 @@ import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL12;
 import org.lwjgl.opengl.GL14;
 import org.lwjgl.opengl.GL30;
-import org.lwjgl.system.MemoryUtil;
 
 import java.nio.ByteBuffer;
 import java.nio.IntBuffer;
@@ -51,18 +50,14 @@ public final class Pixels {
 
     /** Puts these colors, as ARGB row by row, there in a texture and makes its smaller copies anew. */
     public static void write(int texture, int x, int y, int wide, int high, int[] argb) {
-        IntBuffer pixels = MemoryUtil.memAllocInt(wide * high);
-        try {
-            pixels.put(argb, 0, wide * high).flip();
-            GlStateManager.bindTexture(texture);
-            GL11.glPixelStorei(GL11.GL_UNPACK_ROW_LENGTH, 0);
-            GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_ROWS, 0);
-            GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_PIXELS, 0);
-            GL11.glPixelStorei(GL11.GL_UNPACK_ALIGNMENT, 4);
-            GL11.glTexSubImage2D(GL11.GL_TEXTURE_2D, 0, x, y, wide, high, GL12.GL_BGRA, GL12.GL_UNSIGNED_INT_8_8_8_8_REV, pixels);
-        } finally {
-            MemoryUtil.memFree(pixels);
-        }
+        IntBuffer pixels = BufferUtils.createIntBuffer(wide * high);
+        pixels.put(argb, 0, wide * high).flip();
+        GlStateManager.bindTexture(texture);
+        GL11.glPixelStorei(GL11.GL_UNPACK_ROW_LENGTH, 0);
+        GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_ROWS, 0);
+        GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_PIXELS, 0);
+        GL11.glPixelStorei(GL11.GL_UNPACK_ALIGNMENT, 4);
+        GL11.glTexSubImage2D(GL11.GL_TEXTURE_2D, 0, x, y, wide, high, GL12.GL_BGRA, GL12.GL_UNSIGNED_INT_8_8_8_8_REV, pixels);
         GL30.glGenerateMipmap(GL11.GL_TEXTURE_2D);
     }
 

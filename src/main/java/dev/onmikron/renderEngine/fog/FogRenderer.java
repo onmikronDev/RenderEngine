@@ -2,6 +2,7 @@ package dev.onmikron.renderEngine.fog;
 
 import dev.onmikron.renderEngine.RenderEngine;
 import dev.onmikron.renderEngine.anim.Smooth;
+import dev.onmikron.renderEngine.gl.GlArrays;
 import dev.onmikron.renderEngine.gl.ShaderProgram;
 import dev.onmikron.renderEngine.setting.BooleanSetting;
 import dev.onmikron.renderEngine.setting.NumberSetting;
@@ -11,7 +12,7 @@ import dev.onmikron.renderEngine.world.BlockStyle;
 import net.minecraft.block.material.Material;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.ActiveRenderInfo;
-import net.minecraft.enchantment.util.EnchantmentHelper;
+import net.minecraft.enchantment.EnchantmentHelper;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.potion.Potion;
@@ -380,7 +381,7 @@ public final class FogRenderer {
     public float[] getColor() {
         if (!this.used) {
             float[] color = new float[4];
-            GL11.glGetFloatv(GL11.GL_FOG_COLOR, color);
+            GlArrays.getFloats(GL11.GL_FOG_COLOR, color);
             return new float[]{color[0], color[1], color[2]};
         }
         return new float[]{this.red, this.green, this.blue};

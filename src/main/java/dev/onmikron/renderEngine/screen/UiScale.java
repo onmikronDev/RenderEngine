@@ -2,7 +2,7 @@ package dev.onmikron.renderEngine.screen;
 
 import dev.onmikron.renderEngine.RenderEngine;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.util.ScaledResolution;
+import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.renderer.GlStateManager;
 
 /** Size of the client's own interface relative to Minecraft's GUI scale. */

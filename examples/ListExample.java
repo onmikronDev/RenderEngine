@@ -3,6 +3,7 @@ package dev.onmikron.example;
 import dev.onmikron.renderEngine.anim.Animation;
 import dev.onmikron.renderEngine.effect.RenderEffect;
 import dev.onmikron.renderEngine.screen.Screen;
+
 import java.util.ArrayList;
 import java.util.List;
 

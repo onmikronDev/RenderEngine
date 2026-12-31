@@ -4,7 +4,6 @@ import dev.onmikron.renderEngine.RenderEngine;
 import dev.onmikron.renderEngine.camera.CameraMatrices;
 import dev.onmikron.renderEngine.fog.FogRenderer;
 import dev.onmikron.renderEngine.measure.Costs;
-import dev.onmikron.renderEngine.raytracing.card.SecondCard;
 import dev.onmikron.renderEngine.raytracing.part.VisualPart;
 import dev.onmikron.renderEngine.raytracing.pass.Pass;
 import dev.onmikron.renderEngine.raytracing.pass.Shot;
@@ -16,36 +15,29 @@ import dev.onmikron.renderEngine.raytracing.world.Mirror;
 import dev.onmikron.renderEngine.raytracing.world.Rain;
 import dev.onmikron.renderEngine.raytracing.world.RayWorld;
 import dev.onmikron.renderEngine.scene.light.Lamp;
-import dev.onmikron.renderEngine.util.Numbers;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.entity.RenderManager;
 import net.minecraft.client.shader.Framebuffer;
 import net.minecraft.world.World;
-import org.lwjgl.opengl.GL11C;
-import org.lwjgl.opengl.GL14C;
-import org.lwjgl.opengl.GL20C;
-import org.lwjgl.opengl.GL30C;
-import org.lwjgl.opengl.GL45C;
+import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL14;
+import org.lwjgl.opengl.GL20;
+import org.lwjgl.opengl.GL30;
+import org.lwjgl.opengl.GL45;
 
 import java.util.List;
-
-import java.util.Locale;
 
 /** Puts shadows, reflections, clouds, lava, glow and other colors on the picture of the world. */
 final class VisualRenderer {
     private static final int GLOWS = 6;
 
     private final long started = System.nanoTime();
-    private final int vertices = GL45C.glCreateVertexArrays();
+    private final int vertices = GL45.glCreateVertexArrays();
     private final Pass shrink = new Pass("small.fsh");
     private final Pass compose = new Pass("lava.glsl", "compose.fsh");
     private final Pass bloom = new Pass("bloom.fsh");
     private final Pass finish = new Pass("finish.fsh");
-    /** What pictures of the second card, which are some frames old, have beyond the screen, as a share of it. */
-    private static final float BORDER_X = 0.24F;
-    private static final float BORDER_Y = 0.10F;
-
     /** The camera of this frame, and what is to be drawn. */
     private final Shot shot = new Shot();
     /** How large a pixel is one block away. */
@@ -53,12 +45,6 @@ final class VisualRenderer {
     /** Of the camera. */
     private final float[] planes = new float[2];
     private final float[] airColor = new float[3];
-    /** About how old a picture of the second card gets before the next one is there. */
-    private static final float LATE_SECONDS = 0.06F;
-    private static final float TURN_SECONDS = 0.03F;
-    private final float[] lastView = new float[16];
-    private final float[] turning = new float[2];
-    private long turnedNanos;
     private final Mirror mirror = new Mirror();
     private final Rain rain = new Rain();
     /** Whose pictures were used last, or null. */
@@ -67,14 +53,12 @@ final class VisualRenderer {
     private final RayWorld rays = new RayWorld();
     /** Null while lava looks as the game has it. */
     private LavaBlocks lava;
-    /** On the game's card. Null while the other one does it, or nothing is wanted. */
+    /** Null while nothing is wanted. */
     private Tracer tracer;
-    /** Null if only one card is to be used. */
-    private SecondCard second;
-    /** Which of the two has the blocks. */
+    /** Which one has the blocks. */
     private Object fed;
-    /** Depth and colors in the size of the shot, one for each that is under way or shown. */
-    private final Target[] small = new Target[SecondCard.JOBS];
+    /** Depth and colors in the size of the shot. */
+    private final Target[] small = new Target[1];
     private int shownSmall;
 
     private int picture;
@@ -92,14 +76,14 @@ final class VisualRenderer {
         GlStateManager.disableAlpha();
         GlStateManager.disableCull();
         try {
-            GL30C.glBindVertexArray(this.vertices);
+            GL30.glBindVertexArray(this.vertices);
             resize(screen);
             fillView(mc.getRenderManager());
             updateLava(mc.theWorld);
             describe(mc.theWorld, partialTicks, own);
             Shot shown = trace(mc.theWorld);
             this.shown = shown;
-            GL30C.glBindVertexArray(this.vertices);
+            GL30.glBindVertexArray(this.vertices);
             compose(shown);
             this.rain.draw(mc.theWorld, this.shot, this.composed, this.picture, this.depth, this.pixel, partialTicks,
                     Visuals.RAYS.get() ? this.rays.getPool() : 0.0F, this.rays.getFlash());
@@ -107,8 +91,8 @@ final class VisualRenderer {
             finish(screen);
         } finally {
             // This never runs with a shader pack, so there was nothing before it.
-            GL20C.glUseProgram(0);
-            GL30C.glBindVertexArray(0);
+            GL20.glUseProgram(0);
+            GL30.glBindVertexArray(0);
             screen.bindFramebuffer(true);
             GlStateManager.enableCull();
             GlStateManager.enableAlpha();
@@ -130,33 +114,30 @@ final class VisualRenderer {
             deletePictures();
             this.shot.fullWidth = w;
             this.shot.fullHeight = h;
-            this.picture = Target.picture(w, h, GL11C.GL_RGBA8, GL11C.GL_LINEAR);
-            this.depth = Target.picture(w, h, GL14C.GL_DEPTH_COMPONENT24, GL11C.GL_NEAREST);
-            this.composed = new Target(w, h, GL30C.GL_RGBA16F);
+            this.picture = Target.picture(w, h, GL11.GL_RGBA8, GL11.GL_LINEAR);
+            this.depth = Target.picture(w, h, GL14.GL_DEPTH_COMPONENT24, GL11.GL_NEAREST);
+            this.composed = new Target(w, h, GL30.GL_RGBA16F);
             for (int i = 0; i < GLOWS; i++) {
-                this.glows[i] = new Target(w >> i + 1, h >> i + 1, GL30C.GL_RGBA16F);
+                this.glows[i] = new Target(w >> i + 1, h >> i + 1, GL30.GL_RGBA16F);
             }
         }
         float share = Visuals.byQuality(0.5F, 0.75F, 1.0F, 1.0F);
         float skyShare = Visuals.byQuality(0.34F, 0.5F, 0.67F, 1.0F);
         int width = Math.max(16, Math.round(w * share));
         int height = Math.max(16, Math.round(h * share));
-        boolean isLate = this.second != null && this.second.getState() == SecondCard.State.READY;
-        this.shot.borderX = isLate ? Math.round(width * BORDER_X) : 0;
-        this.shot.borderY = isLate ? Math.round(height * BORDER_Y) : 0;
-        this.shot.width = width + this.shot.borderX;
-        this.shot.height = height + this.shot.borderY;
+        this.shot.width = width;
+        this.shot.height = height;
         this.shot.skyWidth = Math.max(16, Math.round(w * skyShare * this.shot.width / width));
         this.shot.skyHeight = Math.max(16, Math.round(h * skyShare * this.shot.height / height));
         if (this.small[0] == null || this.small[0].width != width || this.small[0].height != height) {
             deleteSmall();
             for (int i = 0; i < this.small.length; i++) {
-                this.small[i] = new Target(width, height, GL30C.GL_R32F, GL11C.GL_RGBA8);
+                this.small[i] = new Target(width, height, GL30.GL_R32F, GL11.GL_RGBA8);
             }
         }
         screen.bindFramebuffer(false);
-        GL45C.glCopyTextureSubImage2D(this.picture, 0, 0, 0, 0, 0, w, h);
-        GL45C.glCopyTextureSubImage2D(this.depth, 0, 0, 0, 0, 0, w, h);
+        GL45.glCopyTextureSubImage2D(this.picture, 0, 0, 0, 0, 0, w, h);
+        GL45.glCopyTextureSubImage2D(this.depth, 0, 0, 0, 0, 0, w, h);
     }
 
     private void deleteSmall() {
@@ -172,8 +153,8 @@ final class VisualRenderer {
         if (this.composed == null) {
             return;
         }
-        GL11C.glDeleteTextures(this.picture);
-        GL11C.glDeleteTextures(this.depth);
+        GL11.glDeleteTextures(this.picture);
+        GL11.glDeleteTextures(this.depth);
         this.composed.delete();
         this.composed = null;
         for (Target glow : this.glows) {
@@ -248,7 +229,7 @@ final class VisualRenderer {
         if (this.mirror.count() > 0 && RenderEngine.hasSolid()) {
             // With the pets in it, which stand before their reflections.
             Minecraft.getMinecraft().getFramebuffer().bindFramebuffer(false);
-            GL45C.glCopyTextureSubImage2D(this.depth, 0, 0, 0, 0, 0, this.shot.fullWidth, this.shot.fullHeight);
+            GL45.glCopyTextureSubImage2D(this.depth, 0, 0, 0, 0, 0, this.shot.fullWidth, this.shot.fullHeight);
         }
         this.mirror.draw(new Mirror.View(this.shot, this.shown, texture(Tracer.REFLECTIONS), this.depth, this.small[this.shownSmall].texture(),
                 this.planes, partialTicks, time(), pool));
@@ -258,25 +239,10 @@ final class VisualRenderer {
 
     /** @return the shot whose pictures are there to be used, or null */
     private Shot trace(World world) {
-        boolean mayBeTwo = !Visuals.CARDS.is(Visuals.CARD_ONE);
-        if (mayBeTwo && this.second == null) {
-            this.second = new SecondCard();
-        } else if (!mayBeTwo && this.second != null) {
-            this.second.stop();
-            this.second = null;
-        }
         // Rays need their blocks even while there is nothing for them to draw yet.
         if (!Visuals.RAYS.get() && this.shot.clouds == null) {
             return null;
         }
-        if (this.second != null && this.second.getState() == SecondCard.State.READY) {
-            if (this.tracer != null) {
-                this.tracer.delete();
-                this.tracer = null;
-            }
-            return traceOnSecond(world);
-        }
-        // Also until the second card has started, so that nothing is missing meanwhile.
         if (this.tracer == null) {
             this.tracer = new Tracer(new Tracer.Clock() {
                 @Override
@@ -298,56 +264,6 @@ final class VisualRenderer {
         return this.shot;
     }
 
-    /** Where the picture goes to on the screen as the camera turns: screens a second to the right and up. */
-    private void followTurning() {
-        long now = System.nanoTime();
-        float seconds = (now - this.turnedNanos) / 1.0E9F;
-        this.turnedNanos = now;
-        float[] middle = new float[4];
-        float[] before = new float[4];
-        for (int i = 0; i < 4; i++) {
-            middle[i] = this.shot.toWorld[8 + i] * 0.9F + this.shot.toWorld[12 + i];
-        }
-        for (int i = 0; i < 4; i++) {
-            for (int j = 0; j < 4; j++) {
-                before[i] += this.lastView[j * 4 + i] * middle[j];
-            }
-        }
-        System.arraycopy(this.shot.view, 0, this.lastView, 0, 16);
-        float share = Math.min(1.0F, seconds / TURN_SECONDS);
-        for (int i = 0; i < 2; i++) {
-            float speed = before[3] * middle[3] <= 0.0F || seconds <= 0.0F || seconds > 0.25F ? 0.0F : before[i] / before[3] * 0.5F / seconds;
-            this.turning[i] += (speed - this.turning[i]) * share;
-        }
-    }
-
-    /** @return how much of the border is to be on the side the camera turns to, from 0 to 1. Never all, as it may turn back */
-    private static float ahead(float speed, float border) {
-        return Numbers.clamp(0.5F + speed * LATE_SECONDS / border * 0.5F, 0.1F, 0.9F);
-    }
-
-    private Shot traceOnSecond(World world) {
-        followTurning();
-        SecondCard card = this.second;
-        card.update();
-        SecondCard.Job next = card.next(this.shot);
-        if (next != null) {
-            feed(card);
-            next.shot.copyFrame(this.shot);
-            next.shot.widen(ahead(this.turning[0], BORDER_X), ahead(this.turning[1], BORDER_Y));
-            this.rays.collect(next.shot, world);
-            GL30C.glBindVertexArray(this.vertices);
-            shrink(this.small[next.index]);
-            card.send(next, this.small[next.index]);
-        }
-        SecondCard.Job shown = card.shown();
-        if (shown == null || shown.shot.world != this.shot.world || !shown.shot.hasSizeOf(this.shot)) {
-            return null;
-        }
-        this.shownSmall = shown.index;
-        return shown.shot;
-    }
-
     /** One that is new has no blocks yet. */
     private void feed(Object to) {
         if (this.fed != to) {
@@ -363,18 +279,7 @@ final class VisualRenderer {
 
     /** For the menu. */
     String getStatus() {
-        if (this.second == null) {
-            return "One card does everything";
-        }
-        switch (this.second.getState()) {
-            case READY:
-                return String.format(Locale.ROOT, "Second card: %s, %.0f pictures a second, %.0f ms old", this.second.getName(),
-                        this.second.getPicturesPerSecond(), this.second.getAge());
-            case STARTING:
-                return "Looking for a second card";
-            default:
-                return "One card. " + this.second.getName();
-        }
+        return "On";
     }
 
     // ---------------------------------------------------------------- the picture
@@ -410,7 +315,7 @@ final class VisualRenderer {
     }
 
     private int texture(int which) {
-        return this.tracer != null ? this.tracer.texture(which) : this.second.texture(which);
+        return this.tracer.texture(which);
     }
 
     private void composeLava() {
@@ -440,7 +345,7 @@ final class VisualRenderer {
                     .set("uFirst", i == 0).set("uUp", false).draw(this.glows[i]);
         }
         GlStateManager.enableBlend();
-        GL14C.glBlendFuncSeparate(GL11C.GL_ONE, GL11C.GL_ONE, GL11C.GL_ONE, GL11C.GL_ONE);
+        GL14.glBlendFuncSeparate(GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ONE);
         for (int i = GLOWS - 1; i > 0; i--) {
             this.bloom.begin().texture("uPicture", this.glows[i].texture()).set("uFirst", false).set("uUp", true).draw(this.glows[i - 1]);
         }
@@ -470,9 +375,6 @@ final class VisualRenderer {
         this.mirror.delete();
         this.rain.delete();
         this.rays.delete();
-        if (this.second != null) {
-            this.second.stop();
-        }
         if (this.tracer != null) {
             this.tracer.delete();
         }
@@ -482,7 +384,7 @@ final class VisualRenderer {
         this.compose.delete();
         this.bloom.delete();
         this.finish.delete();
-        GL30C.glDeleteVertexArrays(this.vertices);
+        GL30.glDeleteVertexArrays(this.vertices);
     }
 
     // ---------------------------------------------------------------- numbers

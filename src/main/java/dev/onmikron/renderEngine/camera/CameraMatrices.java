@@ -99,15 +99,15 @@ public final class CameraMatrices {
         if (set) {
             Buffers.write(to, MODEL_VIEW);
         } else {
-            GL11.glGetFloatv(GL11.GL_MODELVIEW_MATRIX, to);
+            GL11.glGetFloat(GL11.GL_MODELVIEW_MATRIX, to);
         }
     }
 
     /** Asks OpenGL. */
     static void ask(float[] modelView, float[] projection) {
-        GL11.glGetFloatv(GL11.GL_MODELVIEW_MATRIX, BUFFER);
+        GL11.glGetFloat(GL11.GL_MODELVIEW_MATRIX, BUFFER);
         Buffers.read(BUFFER, modelView);
-        GL11.glGetFloatv(GL11.GL_PROJECTION_MATRIX, BUFFER);
+        GL11.glGetFloat(GL11.GL_PROJECTION_MATRIX, BUFFER);
         Buffers.read(BUFFER, projection);
     }
 }

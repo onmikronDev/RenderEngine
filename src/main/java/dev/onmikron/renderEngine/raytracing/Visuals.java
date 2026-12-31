@@ -24,7 +24,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.OpenGlHelper;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import org.lwjgl.opengl.GL;
+import org.lwjgl.opengl.GLContext;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -41,8 +41,6 @@ public final class Visuals {
 
     public static final BooleanSetting ENABLED = new BooleanSetting("Visuals", false);
     public static final ModeSetting QUALITY = new ModeSetting("Quality", "Medium", "Low", "Medium", "High", "Ultra");
-    static final String CARD_ONE = "One card";
-    public static final ModeSetting CARDS = new ModeSetting("Graphics cards", "Auto", "Auto", CARD_ONE);
     public static final BooleanSetting RAYS = new BooleanSetting("Raytracing", true);
 
     public static final SunPart SUN = new SunPart();
@@ -91,7 +89,7 @@ public final class Visuals {
 
     /** All that the file has. */
     public static List<Setting<?>> settings() {
-        List<Setting<?>> all = new ArrayList<>(ImmutableList.of(ENABLED, CARDS, QUALITY, VisualLooks.LOOK, RAYS));
+        List<Setting<?>> all = new ArrayList<>(ImmutableList.of(ENABLED, QUALITY, VisualLooks.LOOK, RAYS));
         PARTS.forEach(part -> part.options().forEach(option -> all.add(option.setting())));
         return all;
     }
@@ -148,7 +146,7 @@ public final class Visuals {
         }
         try {
             if (renderer == null) {
-                if (!GL.getCapabilities().OpenGL45 || !OpenGlHelper.isFramebufferEnabled()) {
+                if (!GLContext.getCapabilities().OpenGL45 || !OpenGlHelper.isFramebufferEnabled()) {
                     problem = "This needs OpenGL 4.5, which this card or driver does not have";
                     return;
                 }

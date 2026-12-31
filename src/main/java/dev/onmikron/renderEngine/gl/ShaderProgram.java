@@ -116,7 +116,7 @@ public final class ShaderProgram {
     public void setUniformMatrix4(String name, FloatBuffer matrix) {
         int loc = getUniformLocation(name);
         if (loc >= 0) {
-            GL20.glUniformMatrix4fv(loc, false, matrix);
+            GL20.glUniformMatrix4(loc, false, matrix);
         }
     }
 

@@ -10,7 +10,7 @@ A render engine with raytracing for Minecraft 1.8.9 clients. You say what to dra
 
 - **World:** boxes, rings, lines, lights, text, items, blocks, models, chams and outlines, with glow and through walls
 - **Screen:** panels with blur, sharp text at any size, bars, gradients, items and 3D players
-- **Raytracing:** shadows, lamps, reflections in water, glass and puddles, clouds, rain and lava, also on a second graphics card
+- **Raytracing:** shadows, lamps, reflections in water, glass and puddles, clouds, rain and lava
 - **Animations:** fade, slide, grow, and lists that come and go
 - **Your own shaders:** in the world, on the screen, over the whole picture, or with rays
 
@@ -49,30 +49,19 @@ RenderEngine.add(new ChamsExample());
 RenderEngine.add(new TargetHudExample());
 ```
 
-> This is the `java-8` branch: the same library, written for Java 8. The `main` branch needs Java 25.
+> This is the `java-8-lwjgl2` branch, for the classic MCP. `main` is for Java 25 with LWJGL 3, and only that one can do the raytracing on a second graphics card.
 
 ## Requirements
 
 - Java 8 or newer
-- A Minecraft 1.8.9 source base (MCP) with OptiFine and LWJGL 3, such as [stripped-1.8.9](https://github.com/unleg1t/stripped-1.8.9)
+- A Minecraft 1.8.9 source base (MCP) with OptiFine and the LWJGL 2 that comes with the game
 - OpenGL 4.5, for the raytracing only
-
-LWJGL 2, which the original MCP for Java 8 has, is not enough: the game has to be moved to LWJGL 3 first.
 
 It is not a Forge or Fabric mod, and the game is not included.
 
 ## Installation
 
-With `RenderEngine` and `stripped-1.8.9` next to each other:
-
-```sh
-cd stripped-1.8.9
-git checkout 740c260
-git apply ../RenderEngine/install/stripped-1.8.9.patch
-sh gradlew run
-```
-
-For the steps by hand, as a JAR, or for another base, see the [installation guide](docs/INSTALL.md).
+Copy `src/main/java/dev` and `src/main/resources/assets/renderengine` into your MCP and add the hooks to the game. The [installation guide](docs/INSTALL.md) shows each of them.
 
 ## Documentation
 
@@ -97,7 +86,7 @@ Everything is in `dev.onmikron.renderEngine`:
 
 ## Not tested yet
 
-OptiFine shader packs, and systems other than Linux.
+OptiFine shader packs, systems other than Linux, and an original MCP on Java 8. What was tested is in the [installation guide](docs/INSTALL.md).
 
 ## License
 

@@ -1,6 +1,7 @@
 package dev.onmikron.renderEngine.scene.shape;
 
 import dev.onmikron.renderEngine.anim.Animation;
+import dev.onmikron.renderEngine.gl.GlArrays;
 import dev.onmikron.renderEngine.scene.Frame;
 import dev.onmikron.renderEngine.scene.model.Tint;
 import net.minecraft.client.renderer.GlStateManager;
@@ -103,7 +104,7 @@ public final class Batch {
             double height = this.cut - this.originY;
             // Reflections use the first plane.
             GL11.glEnable(GL11.GL_CLIP_PLANE1);
-            GL11.glClipPlane(GL11.GL_CLIP_PLANE1, new double[]{0.0D, this.below ? -1.0D : 1.0D, 0.0D, this.below ? height : -height});
+            GlArrays.clipPlane(GL11.GL_CLIP_PLANE1, 0.0D, this.below ? -1.0D : 1.0D, 0.0D, this.below ? height : -height);
         }
         if (this.solid) {
             GlStateManager.depthMask(true);

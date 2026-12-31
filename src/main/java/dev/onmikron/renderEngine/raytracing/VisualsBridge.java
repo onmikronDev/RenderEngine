@@ -2,6 +2,7 @@ package dev.onmikron.renderEngine.raytracing;
 
 import dev.onmikron.renderEngine.scene.Frame;
 import dev.onmikron.renderEngine.scene.light.Lamp;
+
 import java.util.List;
 
 /**

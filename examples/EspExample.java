@@ -5,11 +5,12 @@ import dev.onmikron.renderEngine.effect.RenderEffect;
 import dev.onmikron.renderEngine.scene.Frame;
 import dev.onmikron.renderEngine.scene.Scene;
 import dev.onmikron.renderEngine.screen.Screen;
-import java.util.ArrayList;
-import java.util.List;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.MathHelper;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Boxes in the world around other players, seen through walls, and a frame on the screen with name, health and distance.

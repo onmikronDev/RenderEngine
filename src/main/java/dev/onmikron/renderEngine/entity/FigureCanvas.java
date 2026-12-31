@@ -1,6 +1,7 @@
 package dev.onmikron.renderEngine.entity;
 
 import dev.onmikron.renderEngine.RenderEngine;
+import dev.onmikron.renderEngine.gl.GlArrays;
 import dev.onmikron.renderEngine.gl.ShaderProgram;
 import dev.onmikron.renderEngine.picture.Picture;
 import dev.onmikron.renderEngine.post.Blur;
@@ -106,8 +107,8 @@ final class FigureCanvas {
 
     /** Where the next model begins and ends, for its heights. OpenGL turns the places of lights the way the models are, also in a reflection. */
     void reach(double x, double y, double z, double tall) {
-        GL11.glLightfv(FEET, GL11.GL_POSITION, new float[]{(float) x, (float) y, (float) z, 1.0F});
-        GL11.glLightfv(TOP, GL11.GL_POSITION, new float[]{(float) x, (float) (y + tall), (float) z, 1.0F});
+        GlArrays.light(FEET, GL11.GL_POSITION, (float) x, (float) y, (float) z, 1.0F);
+        GlArrays.light(TOP, GL11.GL_POSITION, (float) x, (float) (y + tall), (float) z, 1.0F);
     }
 
     /** Whether models drawn from now on have holes where their texture is see-through, as armor and items do. */

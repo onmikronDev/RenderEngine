@@ -4,7 +4,7 @@ import dev.onmikron.renderEngine.RenderEngine;
 import dev.onmikron.renderEngine.gl.ShaderProgram;
 import dev.onmikron.renderEngine.screen.Batch2D;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.util.FontRenderer;
+import net.minecraft.client.gui.FontRenderer;
 import net.minecraft.client.renderer.GlStateManager;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;

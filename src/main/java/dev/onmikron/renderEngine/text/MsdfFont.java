@@ -1,12 +1,12 @@
 package dev.onmikron.renderEngine.text;
 
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import dev.onmikron.renderEngine.gl.ShaderProgram;
 import dev.onmikron.renderEngine.scene.WorldPlane;
 import dev.onmikron.renderEngine.scene.WorldState;
 import dev.onmikron.renderEngine.screen.Batch2D;
-import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GlStateManager;
 import org.apache.logging.log4j.LogManager;
@@ -15,7 +15,6 @@ import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL12;
 
-import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -23,6 +22,7 @@ import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
+import javax.imageio.ImageIO;
 
 public final class MsdfFont {
     private static final Logger LOGGER = LogManager.getLogger("RenderEngine/MsdfFont");
@@ -66,7 +66,7 @@ public final class MsdfFont {
                 return null;
             }
 
-            JsonObject root = JsonParser.parseReader(new InputStreamReader(jsonStream, StandardCharsets.UTF_8)).getAsJsonObject();
+            JsonObject root = new JsonParser().parse(new InputStreamReader(jsonStream, StandardCharsets.UTF_8)).getAsJsonObject();
             JsonObject atlas = root.getAsJsonObject("atlas");
             float atlasWidth = atlas.get("width").getAsFloat();
             float atlasHeight = atlas.get("height").getAsFloat();

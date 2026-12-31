@@ -1,6 +1,6 @@
 package dev.onmikron.renderEngine.raytracing.pass;
 
-import org.lwjgl.opengl.GL30C;
+import org.lwjgl.opengl.GL30;
 
 /** Light from around, gathered with a few rays and what the last picture had, and then softened. */
 final class LightPass extends TracePass {
@@ -26,8 +26,8 @@ final class LightPass extends TracePass {
     @Override
     void resize(Shot shot) {
         for (int i = 0; i < 2; i++) {
-            this.lights[i] = new Target(shot.skyWidth, shot.skyHeight, GL30C.GL_RGBA16F, GL30C.GL_RGBA16F);
-            this.soft[i] = new Target(shot.skyWidth, shot.skyHeight, GL30C.GL_RGBA16F);
+            this.lights[i] = new Target(shot.skyWidth, shot.skyHeight, GL30.GL_RGBA16F, GL30.GL_RGBA16F);
+            this.soft[i] = new Target(shot.skyWidth, shot.skyHeight, GL30.GL_RGBA16F);
         }
         this.hadAny = false;
     }

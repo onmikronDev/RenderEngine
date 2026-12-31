@@ -8,10 +8,10 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.util.ResourceLocation;
 import org.lwjgl.BufferUtils;
-import org.lwjgl.opengl.GL11C;
-import org.lwjgl.opengl.GL15C;
-import org.lwjgl.opengl.GL21C;
-import org.lwjgl.opengl.GL45C;
+import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL15;
+import org.lwjgl.opengl.GL21;
+import org.lwjgl.opengl.GL45;
 
 import java.lang.reflect.Method;
 import java.nio.ByteBuffer;
@@ -70,16 +70,16 @@ public final class Figures {
     private static float[][] read(ResourceLocation place, boolean isPlayer) {
         ITextureObject texture = Minecraft.getMinecraft().getTextureManager().getTexture(place);
         int id = texture == null ? 0 : texture.getGlTextureId();
-        int width = id == 0 ? 0 : GL45C.glGetTextureLevelParameteri(id, 0, GL11C.GL_TEXTURE_WIDTH);
-        int height = id == 0 ? 0 : GL45C.glGetTextureLevelParameteri(id, 0, GL11C.GL_TEXTURE_HEIGHT);
+        int width = id == 0 ? 0 : GL45.glGetTextureLevelParameteri(id, 0, GL11.GL_TEXTURE_WIDTH);
+        int height = id == 0 ? 0 : GL45.glGetTextureLevelParameteri(id, 0, GL11.GL_TEXTURE_HEIGHT);
         if (width <= 0 || height <= 0 || width > LARGEST || height > LARGEST) {
             return new float[][]{GREY, GREY, GREY};
         }
         ByteBuffer pixels = BufferUtils.createByteBuffer(width * height * 4);
-        GL15C.glBindBuffer(GL21C.GL_PIXEL_PACK_BUFFER, 0);
-        GL11C.glPixelStorei(GL11C.GL_PACK_ROW_LENGTH, 0);
-        GL11C.glPixelStorei(GL11C.GL_PACK_ALIGNMENT, 4);
-        GL45C.glGetTextureImage(id, 0, GL11C.GL_RGBA, GL11C.GL_UNSIGNED_BYTE, pixels);
+        GL15.glBindBuffer(GL21.GL_PIXEL_PACK_BUFFER, 0);
+        GL11.glPixelStorei(GL11.GL_PACK_ROW_LENGTH, 0);
+        GL11.glPixelStorei(GL11.GL_PACK_ALIGNMENT, 4);
+        GL45.glGetTextureImage(id, 0, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, pixels);
         if (!isPlayer) {
             float[] all = average(pixels, width, 0, 0, width, height);
             return new float[][]{all, all, all};

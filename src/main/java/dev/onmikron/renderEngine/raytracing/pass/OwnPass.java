@@ -1,9 +1,9 @@
 package dev.onmikron.renderEngine.raytracing.pass;
 
 import org.apache.logging.log4j.LogManager;
-import org.lwjgl.opengl.GL11C;
-import org.lwjgl.opengl.GL30C;
-import org.lwjgl.opengl.GL44C;
+import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL30;
+import org.lwjgl.opengl.GL44;
 
 import java.nio.ByteBuffer;
 import java.util.HashMap;
@@ -35,7 +35,7 @@ final class OwnPass extends TracePass {
     void resize(Shot shot) {
         if (shot.hasOwn) {
             for (int i = 0; i < 2; i++) {
-                this.targets[i] = new Target(shot.width, shot.height, GL30C.GL_RGBA16F);
+                this.targets[i] = new Target(shot.width, shot.height, GL30.GL_RGBA16F);
             }
         }
     }
@@ -62,7 +62,7 @@ final class OwnPass extends TracePass {
             hasBelow = true;
         }
         if (!hasBelow) {
-            GL44C.glClearTexImage(texture(), 0, GL11C.GL_RGBA, GL11C.GL_FLOAT, (ByteBuffer) null);
+            GL44.glClearTexImage(texture(), 0, GL11.GL_RGBA, GL11.GL_FLOAT, (ByteBuffer) null);
         }
     }
 

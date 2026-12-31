@@ -250,13 +250,13 @@ vec4 ray(vec3 hit, vec3 n, vec3 way, float dist)
 | `hash(vec2)`, `noise(vec2)` | acaso que continua igual |
 
 - Nomes já usados (`uPower`, `uTime`, ...) não compilam nos seus uniforms, então comece os seus com o nome do efeito.
-- Roda onde o raytracing do usuário roda, também na segunda placa de vídeo, e não mostra nada enquanto ele está desligado, sem OpenGL 4.5 ou com um shader pack. Em uma segunda placa, está alguns quadros atrasado e é movido para onde as coisas estão agora.
+- Roda onde o raytracing do usuário roda, e não mostra nada enquanto ele está desligado, sem OpenGL 4.5 ou com um shader pack.
 - Um erro no shader aparece no log com a linha do seu arquivo, e só ele fica de fora. Depois de uma mudança, desligue e ligue o Visuals. `Costs` tem o tempo de cada um com o nome do arquivo.
 - Ele conhece blocos, não os modelos dos mobs, e roda para cada pixel: retorne cedo e use raios curtos.
 
 ## Raytracing: o da própria engine
 
-Os gráficos novos (`raytracing`) são um renderizador à parte, em parte em outra placa de vídeo. A engine só fala com eles por `VisualsBridge`: `beforeEffects(frame, rays)` e `afterEffects(frame, lamps)`. Quem escreve um efeito nunca precisa disso: pede `scene.lamp` ou `rays.custom`. Mantenha OpenGL fora da ponte.
+Os gráficos novos (`raytracing`) são um renderizador à parte. A engine só fala com eles por `VisualsBridge`: `beforeEffects(frame, rays)` e `afterEffects(frame, lamps)`. Quem escreve um efeito nunca precisa disso: pede `scene.lamp` ou `rays.custom`. Mantenha OpenGL fora da ponte.
 
 Uma **opção** é uma linha em um `VisualPart`, como `WaterPart`: o nome no arquivo, o padrão e a linha no menu. O menu, o `visuals.json` e o Reset saem disso.
 
@@ -277,7 +277,7 @@ final class WaterPart extends VisualPart {
 }
 ```
 
-Uma parte nova também entra na lista em `Visuals`. Uma **etapa** do raytracing com imagens próprias é um `TracePass` e entra na lista em `Tracer`; uma de que outras precisam na primeira placa também precisa de um número ali. `RayWorld` diz o que deve ser desenhado, `VisualRenderer` coloca na tela.
+Uma parte nova também entra na lista em `Visuals`. Uma **etapa** do raytracing com imagens próprias é um `TracePass` e entra na lista em `Tracer`. `RayWorld` diz o que deve ser desenhado, `VisualRenderer` coloca na tela.
 
 ## No meio do desenho do jogo
 
@@ -304,4 +304,4 @@ Capas, skins em 3D e membros dobrados são desenhados dentro dos modelos do pró
 - Nada de OpenGL fora de `custom`, e ali só o que as formas não fazem: modelos, itens, milhares de partículas.
 - Um erro em um efeito aparece no log uma vez; os outros continuam. Um com várias partes usa `scene.part` e `screen.part`.
 - O Ghost Mode esconde efeitos. Um que o jogador precisa ver devolve true em `showsInGhostMode()`; um que só desenha é `RenderEffect.needed(this::draw)`.
-- O custo de um efeito está em `Costs`: chame `Costs.watch()` enquanto é mostrado e leia `Costs.getShown()`, ou `Costs.report(seconds, reader)`. As etapas do raytracing também estão ali, as da segunda placa de vídeo à parte, pois não atrasam o jogo.
+- O custo de um efeito está em `Costs`: chame `Costs.watch()` enquanto é mostrado e leia `Costs.getShown()`, ou `Costs.report(seconds, reader)`. As etapas do raytracing também estão ali.

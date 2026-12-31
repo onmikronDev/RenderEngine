@@ -1,5 +1,6 @@
 package dev.onmikron.renderEngine.scene.model;
 
+import dev.onmikron.renderEngine.gl.GlArrays;
 import dev.onmikron.renderEngine.util.Numbers;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.OpenGlHelper;
@@ -73,8 +74,8 @@ public final class Tint {
         set(GL13.GL_OPERAND0_ALPHA, GL11.GL_SRC_ALPHA);
         set(GL13.GL_SOURCE1_ALPHA, GL13.GL_CONSTANT);
         set(GL13.GL_OPERAND1_ALPHA, GL11.GL_SRC_ALPHA);
-        GL11.glTexEnvfv(GL11.GL_TEXTURE_ENV, GL11.GL_TEXTURE_ENV_COLOR, new float[]{(argb >> 16 & 0xFF) / 255.0F,
-                (argb >> 8 & 0xFF) / 255.0F, (argb & 0xFF) / 255.0F, (argb >>> 24) / 255.0F});
+        GL11.glTexEnv(GL11.GL_TEXTURE_ENV, GL11.GL_TEXTURE_ENV_COLOR, GlArrays.floats((argb >> 16 & 0xFF) / 255.0F,
+                (argb >> 8 & 0xFF) / 255.0F, (argb & 0xFF) / 255.0F, (argb >>> 24) / 255.0F));
         GlStateManager.setActiveTexture(OpenGlHelper.defaultTexUnit);
     }
 

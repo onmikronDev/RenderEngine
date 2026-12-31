@@ -1,7 +1,7 @@
 package dev.onmikron.renderEngine.screen;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.util.ScaledResolution;
+import net.minecraft.client.gui.ScaledResolution;
 import org.lwjgl.opengl.GL11;
 
 import java.util.ArrayDeque;

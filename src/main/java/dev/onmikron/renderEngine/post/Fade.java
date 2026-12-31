@@ -1,5 +1,6 @@
 package dev.onmikron.renderEngine.post;
 
+import dev.onmikron.renderEngine.gl.GlArrays;
 import dev.onmikron.renderEngine.gl.GlState;
 import dev.onmikron.renderEngine.gl.ShaderProgram;
 import dev.onmikron.renderEngine.picture.Picture;
@@ -8,6 +9,7 @@ import dev.onmikron.renderEngine.shaderpack.PackBridge;
 import dev.onmikron.renderEngine.util.Numbers;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.OpenGlHelper;
+import org.lwjgl.opengl.EXTBlendColor;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL14;
 import org.lwjgl.opengl.GL20;
@@ -98,7 +100,7 @@ public final class Fade {
             }
             GL20.glDrawBuffers(COLORS);
             GlState.guard(() -> cover(before, 1.0F - opacity, place));
-            GL20.glDrawBuffers(draws);
+            GL20.glDrawBuffers(GlArrays.ints(draws));
         } else {
             GlState.guard(() -> cover(before, 1.0F - opacity, place));
         }
@@ -116,7 +118,7 @@ public final class Fade {
         GlStateManager.enableBlend();
         GL14.glBlendColor(0.0F, 0.0F, 0.0F, strength);
         // The alpha of the picture stays as it is.
-        GlStateManager.tryBlendFuncSeparate(GL14.GL_CONSTANT_ALPHA, GL14.GL_ONE_MINUS_CONSTANT_ALPHA, GL11.GL_ZERO, GL11.GL_ONE);
+        GlStateManager.tryBlendFuncSeparate(EXTBlendColor.GL_CONSTANT_ALPHA_EXT, EXTBlendColor.GL_ONE_MINUS_CONSTANT_ALPHA_EXT, GL11.GL_ZERO, GL11.GL_ONE);
         before.bind();
         shader.bind();
         shader.setUniform1i("uPicture", 0);

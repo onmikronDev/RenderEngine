@@ -7,6 +7,7 @@ import dev.onmikron.renderEngine.setting.BooleanSetting;
 import dev.onmikron.renderEngine.setting.ModeSetting;
 import dev.onmikron.renderEngine.setting.NumberSetting;
 import dev.onmikron.renderEngine.setting.Setting;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BooleanSupplier;

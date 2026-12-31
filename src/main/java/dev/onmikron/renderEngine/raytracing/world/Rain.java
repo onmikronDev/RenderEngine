@@ -16,14 +16,14 @@ import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.util.BlockPos;
 import net.minecraft.util.Vec3;
 import net.minecraft.world.World;
-import net.minecraft.world.biome.gen.BiomeGenBase;
+import net.minecraft.world.biome.BiomeGenBase;
 import org.lwjgl.BufferUtils;
-import org.lwjgl.opengl.GL11C;
-import org.lwjgl.opengl.GL12C;
-import org.lwjgl.opengl.GL15C;
-import org.lwjgl.opengl.GL21C;
-import org.lwjgl.opengl.GL30C;
-import org.lwjgl.opengl.GL45C;
+import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL12;
+import org.lwjgl.opengl.GL15;
+import org.lwjgl.opengl.GL21;
+import org.lwjgl.opengl.GL30;
+import org.lwjgl.opengl.GL45;
 
 import java.nio.FloatBuffer;
 import java.util.Comparator;
@@ -46,7 +46,7 @@ public final class Rain {
     private static final int SOFT = 8;
 
     private final Pass pass = Pass.of("rain.vsh", "rain.fsh");
-    private final int tops = Target.picture(SIZE, SIZE, GL30C.GL_RG32F, GL11C.GL_NEAREST);
+    private final int tops = Target.picture(SIZE, SIZE, GL30.GL_RG32F, GL11.GL_NEAREST);
     private final FloatBuffer row = BufferUtils.createFloatBuffer(SIZE * 2);
     private World world;
     private int nextRow;
@@ -66,7 +66,7 @@ public final class Rain {
         }
         read(world, shot);
         GlStateManager.enableBlend();
-        GlStateManager.tryBlendFuncSeparate(GL11C.GL_ONE, GL11C.GL_ONE_MINUS_SRC_ALPHA, GL11C.GL_ZERO, GL11C.GL_ONE);
+        GlStateManager.tryBlendFuncSeparate(GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ZERO, GL11.GL_ONE);
         int[] block = new int[3];
         float[] inBlock = new float[3];
         for (int i = 0; i < 3; i++) {
@@ -121,9 +121,9 @@ public final class Rain {
         int fromZ = (int) Math.floor(shot.viewer[2]) - SIZE / 2;
         int rows = world == this.world ? ROWS_A_FRAME : SIZE;
         this.world = world;
-        GL15C.glBindBuffer(GL21C.GL_PIXEL_UNPACK_BUFFER, 0);
-        GL11C.glPixelStorei(GL11C.GL_UNPACK_ROW_LENGTH, 0);
-        GL11C.glPixelStorei(GL12C.GL_UNPACK_IMAGE_HEIGHT, 0);
+        GL15.glBindBuffer(GL21.GL_PIXEL_UNPACK_BUFFER, 0);
+        GL11.glPixelStorei(GL11.GL_UNPACK_ROW_LENGTH, 0);
+        GL11.glPixelStorei(GL12.GL_UNPACK_IMAGE_HEIGHT, 0);
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         for (int i = 0; i < rows; i++) {
             int z = fromZ + this.nextRow++ % SIZE;
@@ -144,7 +144,7 @@ public final class Rain {
                 }
                 this.row.put((x & SIZE - 1) * 2, top).put((x & SIZE - 1) * 2 + 1, kind);
             }
-            GL45C.glTextureSubImage2D(this.tops, 0, 0, z & SIZE - 1, SIZE, 1, GL30C.GL_RG, GL11C.GL_FLOAT, this.row);
+            GL45.glTextureSubImage2D(this.tops, 0, 0, z & SIZE - 1, SIZE, 1, GL30.GL_RG, GL11.GL_FLOAT, this.row);
         }
         this.nextRow %= SIZE;
     }
@@ -187,6 +187,6 @@ public final class Rain {
 
     public void delete() {
         this.pass.delete();
-        GL11C.glDeleteTextures(this.tops);
+        GL11.glDeleteTextures(this.tops);
     }
 }

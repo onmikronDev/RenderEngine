@@ -2,10 +2,10 @@ package dev.onmikron.renderEngine.raytracing;
 
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
-import dev.onmikron.renderEngine.setting.ModeSetting;
-import dev.onmikron.renderEngine.setting.NumberSetting;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import dev.onmikron.renderEngine.setting.ModeSetting;
+import dev.onmikron.renderEngine.setting.NumberSetting;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;

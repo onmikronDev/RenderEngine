@@ -4,6 +4,7 @@ import com.google.common.collect.ImmutableList;
 import dev.onmikron.renderEngine.RenderEngine;
 import dev.onmikron.renderEngine.camera.CameraMatrices;
 import dev.onmikron.renderEngine.entity.DrawnPosition;
+import dev.onmikron.renderEngine.gl.GlArrays;
 import dev.onmikron.renderEngine.raytracing.Visuals;
 import dev.onmikron.renderEngine.raytracing.part.VisualPart;
 import dev.onmikron.renderEngine.raytracing.pass.Pass;
@@ -24,13 +25,12 @@ import net.minecraft.util.Vec3;
 import net.minecraft.world.World;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL11C;
-import org.lwjgl.opengl.GL14C;
-import org.lwjgl.opengl.GL15C;
-import org.lwjgl.opengl.GL20C;
-import org.lwjgl.opengl.GL21C;
-import org.lwjgl.opengl.GL30C;
-import org.lwjgl.opengl.GL45C;
+import org.lwjgl.opengl.GL14;
+import org.lwjgl.opengl.GL15;
+import org.lwjgl.opengl.GL20;
+import org.lwjgl.opengl.GL21;
+import org.lwjgl.opengl.GL30;
+import org.lwjgl.opengl.GL45;
 
 import java.nio.ByteBuffer;
 import java.util.Comparator;
@@ -56,7 +56,7 @@ public final class Mirror {
     /** Of a puddle, above the ground. */
     private static final double WATER_LEVEL = 0.03D;
 
-    private final int vertices = GL45C.glCreateVertexArrays();
+    private final int vertices = GL45.glCreateVertexArrays();
     private final Pass pass = new Pass("random.glsl", "puddle.glsl", "mirror.fsh");
     /** What modules draw. */
     private Target picture;
@@ -76,7 +76,7 @@ public final class Mirror {
 
     public Mirror() {
         for (int i = 0; i < MAX_SURFACES; i++) {
-            this.maps[i] = Target.picture(Surface.ROW, Surface.ROW, GL30C.GL_R8UI, GL11C.GL_NEAREST);
+            this.maps[i] = Target.picture(Surface.ROW, Surface.ROW, GL30.GL_R8UI, GL11.GL_NEAREST);
         }
     }
 
@@ -128,18 +128,18 @@ public final class Mirror {
     }
 
     private void readMaps(World world, double[] viewer) {
-        GL15C.glBindBuffer(GL21C.GL_PIXEL_UNPACK_BUFFER, 0);
-        GL11C.glPixelStorei(GL11C.GL_UNPACK_ROW_LENGTH, 0);
-        GL11C.glPixelStorei(GL11C.GL_UNPACK_SKIP_ROWS, 0);
-        GL11C.glPixelStorei(GL11C.GL_UNPACK_SKIP_PIXELS, 0);
-        GL11C.glPixelStorei(GL11C.GL_UNPACK_ALIGNMENT, 4);
+        GL15.glBindBuffer(GL21.GL_PIXEL_UNPACK_BUFFER, 0);
+        GL11.glPixelStorei(GL11.GL_UNPACK_ROW_LENGTH, 0);
+        GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_ROWS, 0);
+        GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_PIXELS, 0);
+        GL11.glPixelStorei(GL11.GL_UNPACK_ALIGNMENT, 4);
         for (int i = 0; i < this.chosen.size(); i++) {
             Surface surface = this.chosen.get(i);
             int[] corner = this.corners[i];
             corner[0] = (int) Math.floor(viewer[surface.axis() == 0 ? 1 : 0]) - Surface.REACH;
             corner[1] = (int) Math.floor(viewer[surface.axis() == 2 ? 1 : 2]) - Surface.REACH;
             Buffers.write(this.map, surface.read(world, corner[0], corner[1]));
-            GL45C.glTextureSubImage2D(this.maps[i], 0, 0, 0, Surface.ROW, Surface.ROW, GL30C.GL_RED_INTEGER, GL11C.GL_UNSIGNED_BYTE, this.map);
+            GL45.glTextureSubImage2D(this.maps[i], 0, 0, 0, Surface.ROW, Surface.ROW, GL30.GL_RED_INTEGER, GL11.GL_UNSIGNED_BYTE, this.map);
         }
     }
 
@@ -255,8 +255,8 @@ public final class Mirror {
             // Not what is behind it. Feet in a puddle are, but without their soles one would look into them.
             double[] plane = {0.0D, 0.0D, 0.0D, -at * surface.side() + (surface.kind() == Surface.Kind.PUDDLE ? 0.2D : 0.0D)};
             plane[axis] = surface.side();
-            GL11.glClipPlane(GL11.GL_CLIP_PLANE0, plane);
-            GL11C.glEnable(GL11.GL_CLIP_PLANE0);
+            GlArrays.clipPlane(GL11.GL_CLIP_PLANE0, plane);
+            GL11.glEnable(GL11.GL_CLIP_PLANE0);
             CameraMatrices.without(() -> {
                 if (!entities.isEmpty() || pets) {
                     clear(this.models);
@@ -271,28 +271,28 @@ public final class Mirror {
                 }
             });
         } finally {
-            GL11C.glDisable(GL11.GL_CLIP_PLANE0);
+            GL11.glDisable(GL11.GL_CLIP_PLANE0);
             GlStateManager.popMatrix();
             screen.bindFramebuffer(true);
         }
 
-        GL30C.glBindVertexArray(this.vertices);
+        GL30.glBindVertexArray(this.vertices);
         GlStateManager.disableDepth();
         GlStateManager.depthMask(false);
         GlStateManager.disableAlpha();
         GlStateManager.disableCull();
         GlStateManager.enableBlend();
         if (!entities.isEmpty() || pets) {
-            GlStateManager.tryBlendFuncSeparate(GL11C.GL_ONE, GL11C.GL_ONE_MINUS_SRC_ALPHA, GL11C.GL_ZERO, GL11C.GL_ONE);
+            GlStateManager.tryBlendFuncSeparate(GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ZERO, GL11.GL_ONE);
             show(this.models, true, surface, slot, view);
         }
         if (Visuals.BODIES.visuals.get()) {
-            GlStateManager.tryBlendFuncSeparate(GL11C.GL_ONE, GL11C.GL_ONE_MINUS_SRC_ALPHA, GL11C.GL_ZERO, GL11C.GL_ONE);
+            GlStateManager.tryBlendFuncSeparate(GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ZERO, GL11.GL_ONE);
             show(this.picture, false, surface, slot, view);
         }
         // This never runs with a shader pack, so there was nothing before it.
-        GL20C.glUseProgram(0);
-        GL30C.glBindVertexArray(0);
+        GL20.glUseProgram(0);
+        GL30.glBindVertexArray(0);
         GlStateManager.tryBlendFuncSeparate(770, 771, 1, 0);
         GlStateManager.disableBlend();
         GlStateManager.enableCull();
@@ -323,9 +323,9 @@ public final class Mirror {
     }
 
     private static void clear(Target target) {
-        GL45C.glClearNamedFramebufferfv(target.framebuffer, GL11C.GL_COLOR, 0, new float[4]);
-        GL45C.glClearNamedFramebufferfv(target.framebuffer, GL11C.GL_DEPTH, 0, new float[]{1.0F});
-        GL30C.glBindFramebuffer(GL30C.GL_FRAMEBUFFER, target.framebuffer);
+        GlArrays.clearFramebuffer(target.framebuffer, GL11.GL_COLOR, 0.0F, 0.0F, 0.0F, 0.0F);
+        GlArrays.clearFramebuffer(target.framebuffer, GL11.GL_DEPTH, 1.0F);
+        GL30.glBindFramebuffer(GL30.GL_FRAMEBUFFER, target.framebuffer);
     }
 
     /** The nearest ones whose reflection is on the screen, the viewer included. */
@@ -382,7 +382,7 @@ public final class Mirror {
         // Without name tags.
         mc.gameSettings.hideGUI = true;
         // What is mirrored also turns the other way.
-        GL11C.glFrontFace(GL11C.GL_CW);
+        GL11.glFrontFace(GL11.GL_CW);
         GlStateManager.enableCull();
         GlStateManager.enableDepth();
         GlStateManager.depthMask(true);
@@ -399,7 +399,7 @@ public final class Mirror {
         } finally {
             mc.entityRenderer.disableLightmap();
             RenderHelper.disableStandardItemLighting();
-            GL11C.glFrontFace(GL11C.GL_CCW);
+            GL11.glFrontFace(GL11.GL_CCW);
             mc.gameSettings.hideGUI = noGui;
             manager.setRenderShadow(shadows);
             GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
@@ -416,18 +416,18 @@ public final class Mirror {
             return;
         }
         deletePicture();
-        this.picture = new Target(width, height, GL11C.GL_RGBA8);
-        this.depth = Target.picture(width, height, GL14C.GL_DEPTH_COMPONENT24, GL11C.GL_NEAREST);
-        this.models = new Target(width, height, GL11C.GL_RGBA8);
-        GL45C.glNamedFramebufferTexture(this.picture.framebuffer, GL30C.GL_DEPTH_ATTACHMENT, this.depth, 0);
-        GL45C.glNamedFramebufferTexture(this.models.framebuffer, GL30C.GL_DEPTH_ATTACHMENT, this.depth, 0);
+        this.picture = new Target(width, height, GL11.GL_RGBA8);
+        this.depth = Target.picture(width, height, GL14.GL_DEPTH_COMPONENT24, GL11.GL_NEAREST);
+        this.models = new Target(width, height, GL11.GL_RGBA8);
+        GL45.glNamedFramebufferTexture(this.picture.framebuffer, GL30.GL_DEPTH_ATTACHMENT, this.depth, 0);
+        GL45.glNamedFramebufferTexture(this.models.framebuffer, GL30.GL_DEPTH_ATTACHMENT, this.depth, 0);
     }
 
     private void deletePicture() {
         if (this.picture != null) {
             this.picture.delete();
             this.models.delete();
-            GL11C.glDeleteTextures(this.depth);
+            GL11.glDeleteTextures(this.depth);
             this.picture = null;
         }
     }
@@ -435,8 +435,8 @@ public final class Mirror {
     public void delete() {
         deletePicture();
         this.pass.delete();
-        GL11C.glDeleteTextures(this.maps);
-        GL30C.glDeleteVertexArrays(this.vertices);
+        GlArrays.deleteTextures(this.maps);
+        GL30.glDeleteVertexArrays(this.vertices);
     }
 
     private static NumberSetting strengthOf(Surface.Kind kind) {

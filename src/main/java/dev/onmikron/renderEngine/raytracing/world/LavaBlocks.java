@@ -4,13 +4,13 @@ import net.minecraft.block.Block;
 import net.minecraft.init.Blocks;
 import net.minecraft.world.chunk.storage.ExtendedBlockStorage;
 import org.lwjgl.BufferUtils;
-import org.lwjgl.opengl.GL11C;
-import org.lwjgl.opengl.GL12C;
-import org.lwjgl.opengl.GL15C;
-import org.lwjgl.opengl.GL21C;
-import org.lwjgl.opengl.GL30C;
-import org.lwjgl.opengl.GL44C;
-import org.lwjgl.opengl.GL45C;
+import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL12;
+import org.lwjgl.opengl.GL15;
+import org.lwjgl.opengl.GL21;
+import org.lwjgl.opengl.GL30;
+import org.lwjgl.opengl.GL44;
+import org.lwjgl.opengl.GL45;
 
 import java.nio.ByteBuffer;
 
@@ -19,7 +19,7 @@ public final class LavaBlocks extends BlockGrid {
     private static final int FLOWING = Block.getIdFromBlock(Blocks.flowing_lava);
     private static final int STILL = Block.getIdFromBlock(Blocks.lava);
 
-    private final int texture = GL45C.glCreateTextures(GL12C.GL_TEXTURE_3D);
+    private final int texture = GL45.glCreateTextures(GL12.GL_TEXTURE_3D);
     /** Of each part of the grid, whether there is any, so that all others need no work. */
     private final boolean[] has = new boolean[COLUMNS * 16];
     private int count;
@@ -27,10 +27,10 @@ public final class LavaBlocks extends BlockGrid {
 
     public LavaBlocks() {
         super(false);
-        GL45C.glTextureStorage3D(this.texture, 1, GL30C.GL_R8UI, SIZE, SIZE, SIZE);
-        GL45C.glTextureParameteri(this.texture, GL11C.GL_TEXTURE_MIN_FILTER, GL11C.GL_NEAREST);
-        GL45C.glTextureParameteri(this.texture, GL11C.GL_TEXTURE_MAG_FILTER, GL11C.GL_NEAREST);
-        GL45C.glClearTexImage(this.texture, 0, GL30C.GL_RED_INTEGER, GL11C.GL_UNSIGNED_BYTE, (ByteBuffer) null);
+        GL45.glTextureStorage3D(this.texture, 1, GL30.GL_R8UI, SIZE, SIZE, SIZE);
+        GL45.glTextureParameteri(this.texture, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_NEAREST);
+        GL45.glTextureParameteri(this.texture, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST);
+        GL44.glClearTexImage(this.texture, 0, GL30.GL_RED_INTEGER, GL11.GL_UNSIGNED_BYTE, (ByteBuffer) null);
     }
 
     /** Whether there is any lava. */
@@ -66,11 +66,11 @@ public final class LavaBlocks extends BlockGrid {
     }
 
     private void upload(int slot) {
-        GL15C.glBindBuffer(GL21C.GL_PIXEL_UNPACK_BUFFER, 0);
-        GL11C.glPixelStorei(GL11C.GL_UNPACK_ROW_LENGTH, 0);
-        GL11C.glPixelStorei(GL12C.GL_UNPACK_IMAGE_HEIGHT, 0);
-        GL45C.glTextureSubImage3D(this.texture, 0, (slot & 15) * 16, (slot >> 8) * 16, (slot >> 4 & 15) * 16, 16, 16, 16,
-                GL30C.GL_RED_INTEGER, GL11C.GL_UNSIGNED_BYTE, this.section);
+        GL15.glBindBuffer(GL21.GL_PIXEL_UNPACK_BUFFER, 0);
+        GL11.glPixelStorei(GL11.GL_UNPACK_ROW_LENGTH, 0);
+        GL11.glPixelStorei(GL12.GL_UNPACK_IMAGE_HEIGHT, 0);
+        GL45.glTextureSubImage3D(this.texture, 0, (slot & 15) * 16, (slot >> 8) * 16, (slot >> 4 & 15) * 16, 16, 16, 16,
+                GL30.GL_RED_INTEGER, GL11.GL_UNSIGNED_BYTE, this.section);
         this.count += this.has[slot] ? 0 : 1;
         this.has[slot] = true;
     }
@@ -79,13 +79,13 @@ public final class LavaBlocks extends BlockGrid {
         if (this.has[slot]) {
             this.has[slot] = false;
             this.count--;
-            GL44C.glClearTexSubImage(this.texture, 0, (slot & 15) * 16, (slot >> 8) * 16, (slot >> 4 & 15) * 16, 16, 16, 16,
-                    GL30C.GL_RED_INTEGER, GL11C.GL_UNSIGNED_BYTE, (ByteBuffer) null);
+            GL44.glClearTexSubImage(this.texture, 0, (slot & 15) * 16, (slot >> 8) * 16, (slot >> 4 & 15) * 16, 16, 16, 16,
+                    GL30.GL_RED_INTEGER, GL11.GL_UNSIGNED_BYTE, (ByteBuffer) null);
         }
     }
 
     public void delete() {
         setWorld(null);
-        GL11C.glDeleteTextures(this.texture);
+        GL11.glDeleteTextures(this.texture);
     }
 }

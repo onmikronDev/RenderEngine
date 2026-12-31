@@ -1,5 +1,6 @@
 package dev.onmikron.renderEngine.scene;
 
+import dev.onmikron.renderEngine.gl.GlArrays;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL30;
 
@@ -42,7 +43,7 @@ public final class Place {
     /** Asks OpenGL, which waits for the graphics card's driver; {@link dev.onmikron.renderEngine.RenderEngine#getPlace RenderEngine#getPlace} mostly knows it. */
     public static Place ask() {
         int[] view = new int[4];
-        GL11.glGetIntegerv(GL11.GL_VIEWPORT, view);
+        GlArrays.getInts(GL11.GL_VIEWPORT, view);
         return new Place(GL11.glGetInteger(GL30.GL_FRAMEBUFFER_BINDING), view, GL11.glIsEnabled(GL11.GL_CLIP_PLANE0), GL11.glIsEnabled(GL11.GL_SCISSOR_TEST));
     }
 }

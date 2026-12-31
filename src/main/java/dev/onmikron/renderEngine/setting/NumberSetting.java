@@ -1,6 +1,7 @@
 package dev.onmikron.renderEngine.setting;
 
 import dev.onmikron.renderEngine.util.Numbers;
+
 import java.util.function.DoubleSupplier;
 
 public class NumberSetting extends Setting<Double> {

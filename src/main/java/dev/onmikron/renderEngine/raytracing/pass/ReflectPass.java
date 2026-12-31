@@ -1,6 +1,6 @@
 package dev.onmikron.renderEngine.raytracing.pass;
 
-import org.lwjgl.opengl.GL30C;
+import org.lwjgl.opengl.GL30;
 
 /** What water, glass, wet ground, lava and polished blocks show. */
 final class ReflectPass extends TracePass {
@@ -18,7 +18,7 @@ final class ReflectPass extends TracePass {
 
     @Override
     void resize(Shot shot) {
-        this.reflections = new Target(shot.width, shot.height, GL30C.GL_RGBA16F);
+        this.reflections = new Target(shot.width, shot.height, GL30.GL_RGBA16F);
     }
 
     @Override

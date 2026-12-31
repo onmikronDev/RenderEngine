@@ -4,7 +4,7 @@ import dev.onmikron.renderEngine.scene.model.Tint;
 import dev.onmikron.renderEngine.scene.model.WorldModel;
 import dev.onmikron.renderEngine.style.RenderStyle;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.util.FontRenderer;
+import net.minecraft.client.gui.FontRenderer;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.RenderHelper;
 import net.minecraft.client.renderer.block.model.ItemCameraTransforms;

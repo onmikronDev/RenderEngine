@@ -5,9 +5,11 @@ import dev.onmikron.renderEngine.screen.Batch2D;
 import dev.onmikron.renderEngine.screen.Screen;
 import net.minecraft.client.renderer.GlStateManager;
 import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL12C;
-import org.lwjgl.opengl.GL13C;
-import org.lwjgl.opengl.GL30C;
+import org.lwjgl.opengl.GL12;
+import org.lwjgl.opengl.GL13;
+import org.lwjgl.opengl.GL30;
+
+import java.nio.ByteBuffer;
 
 /** A picture of a video on the graphics card, in the colors it is stored with. Client thread. */
 public final class VideoPicture {
@@ -20,10 +22,10 @@ public final class VideoPicture {
     private int height;
 
     /**
-     * @param planes  where each plane begins in memory
+     * @param planes  each plane, in direct memory
      * @param strides how many bytes each row of a plane takes
      */
-    public void upload(int width, int height, long[] planes, int[] strides) {
+    public void upload(int width, int height, ByteBuffer[] planes, int[] strides) {
         boolean fresh = width != this.width || height != this.height;
         if (fresh) {
             delete();
@@ -42,12 +44,12 @@ public final class VideoPicture {
             if (fresh) {
                 GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR);
                 GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
-                GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL12C.GL_CLAMP_TO_EDGE);
-                GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, GL12C.GL_CLAMP_TO_EDGE);
-                GL30C.glTexImage2D(GL11.GL_TEXTURE_2D, 0, GL30C.GL_R8, w, h, 0, GL11.GL_RED, GL11.GL_UNSIGNED_BYTE, 0L);
+                GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL12.GL_CLAMP_TO_EDGE);
+                GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, GL12.GL_CLAMP_TO_EDGE);
+                GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, GL30.GL_R8, w, h, 0, GL11.GL_RED, GL11.GL_UNSIGNED_BYTE, (ByteBuffer) null);
             }
             GL11.glPixelStorei(GL11.GL_UNPACK_ROW_LENGTH, strides[i]);
-            GL30C.glTexSubImage2D(GL11.GL_TEXTURE_2D, 0, 0, 0, w, h, GL11.GL_RED, GL11.GL_UNSIGNED_BYTE, planes[i]);
+            GL11.glTexSubImage2D(GL11.GL_TEXTURE_2D, 0, 0, 0, w, h, GL11.GL_RED, GL11.GL_UNSIGNED_BYTE, planes[i]);
         }
         GL11.glPixelStorei(GL11.GL_UNPACK_ROW_LENGTH, 0);
         GL11.glPixelStorei(GL11.GL_UNPACK_ALIGNMENT, alignment);
@@ -84,7 +86,7 @@ public final class VideoPicture {
 
     private void bind(boolean on) {
         for (int i = this.textures.length - 1; i >= 0; i--) {
-            GlStateManager.setActiveTexture(GL13C.GL_TEXTURE0 + i);
+            GlStateManager.setActiveTexture(GL13.GL_TEXTURE0 + i);
             GlStateManager.bindTexture(on ? this.textures[i] : 0);
         }
     }

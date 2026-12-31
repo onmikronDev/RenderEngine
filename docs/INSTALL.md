@@ -1,48 +1,24 @@
-# Installing RenderEngine in an MCP 1.8.9
+# Installing RenderEngine in an MCP 1.8.9 with LWJGL 2
 
 **English** | [Português](INSTALL.pt-BR.md)
 
-Reference: [unleg1t/stripped-1.8.9](https://github.com/unleg1t/stripped-1.8.9), commit `740c260`. These steps were tested on it. Another base works if it has OptiFine, LWJGL 3 and the same package names; there you add the hooks by hand ([step 3](#3-hooks)).
+This branch is for the classic MCP 1.8.9: Java 8, LWJGL 2 and the original names of classes, with OptiFine in it.
+
+It was tested in the game with the LWJGL 2.9.4 that comes with 1.8.9, on Linux with NVIDIA. The base of that test was [stripped-1.8.9](https://github.com/unleg1t/stripped-1.8.9) changed to LWJGL 2, on Java 25. It has not been tested in an original MCP yet.
 
 You need:
 
-- For your own base with Java 8: JDK 8 for the game, and JDK 17 or newer only if you build the library as a JAR (Gradle needs it)
-- For `stripped-1.8.9`, whose own code needs it: JDK 25, with `JAVA_HOME` set to it
-- the assets of Minecraft 1.8 (start version 1.8.9 once in the official launcher)
+- your MCP 1.8.9 with an OptiFine that has `net.optifine.shaders.Shaders`. In older versions that package is `shadersmod.client`, and then the imports of `shaderpack/PackBridge.java` have to change
+- JDK 8 for the game
 - OpenGL 4.5, for the raytracing only
-
-## Quick way
-
-Put both folders next to each other:
-
-```
-projects/
-├── RenderEngine/
-└── stripped-1.8.9/
-```
-
-```sh
-git clone https://github.com/unleg1t/stripped-1.8.9
-cd stripped-1.8.9
-git checkout 740c260
-git apply ../RenderEngine/install/stripped-1.8.9.patch
-sh gradlew run
-```
-
-The patch does steps 1, 2 and 3 below. After it, go on with the [first effect](#4-first-effect).
-
-- `sh gradlew`, because `gradlew` is not executable in that repository. On Windows it is `gradlew.bat run`.
-- Library in another folder: `sh gradlew run -PrenderEngine=/path/to/RenderEngine`.
-- Assets in another folder: `-PassetsDir=/path/to/.minecraft/assets`.
-- If the MCP has changed since that commit and the patch does not apply, try `git apply --3way`, or do it by hand.
 
 ## 1. Library
 
 The library uses the classes of the game, and the game calls the library. So the easiest way is to compile both together.
 
-### As source code (recommended)
+**Without Gradle** (MCP, Eclipse, IntelliJ): copy `src/main/java/dev` into the source folder of the game, and `src/main/resources/assets/renderengine` to where its `assets/minecraft` is.
 
-In the MCP's `build.gradle`, before `application {`:
+**With Gradle**, in the `build.gradle` of the game:
 
 ```groovy
 def renderEngine = file(findProperty('renderEngine') ?: '../RenderEngine')
@@ -54,40 +30,19 @@ sourceSets {
 }
 ```
 
-### As a JAR
-
-The order matters: first the game **without** the hooks, then the library, then the hooks.
+**As a JAR**, with JDK 17 or newer as Gradle needs it. `-Pgame` is the folder or JAR with the classes of the game, compiled before the hooks:
 
 ```sh
-cd stripped-1.8.9
-sh gradlew compileJava
-cd ../RenderEngine
-./gradlew build -Pgame=../stripped-1.8.9/build/classes/java/main
-mkdir -p ../stripped-1.8.9/libs
-cp build/libs/RenderEngine-1.0.0-java8.jar ../stripped-1.8.9/libs/
-cd ../stripped-1.8.9
-git apply --exclude=build.gradle ../RenderEngine/install/stripped-1.8.9.patch
+./gradlew build -Pgame=/path/to/the/classes/of/the/game
 ```
 
-And in the MCP's `dependencies`:
+The result is `build/libs/RenderEngine-1.0.0-java8-lwjgl2.jar`.
 
-```groovy
-implementation files('libs/RenderEngine-1.0.0-java8.jar')
-```
+If your base has moved classes to other packages, change these imports: `gui.Gui`, `gui.FontRenderer`, `gui.ScaledResolution`, `enchantment.EnchantmentHelper` and `world.biome.BiomeGenBase`.
 
-## 2. LWJGL EGL
+## 2. Hooks
 
-The library uses `lwjgl-egl` for raytracing on a second graphics card, and the MCP does not have this module. In the `dependencies`:
-
-```groovy
-implementation 'org.lwjgl:lwjgl-egl'
-```
-
-It is needed for compiling even with only one card.
-
-## 3. Hooks
-
-The game has to call the library in certain places. In the patch each is marked with `// RenderEngine`. The names below are short: import them from `dev.onmikron.renderEngine`, or write them in full as the patch does.
+The game has to call the library in certain places. The names below are short: import them from `dev.onmikron.renderEngine`. The lines named are those of OptiFine and 1.8.9; if one is a little different in your base, use the same place in the method.
 
 ### Required
 
@@ -178,7 +133,6 @@ if (fogged) RenderEngine.fog().endBlocks(blockLayerIn);
 
 | Where | What to do | What for |
 |---|---|---|
-| `Display#create`, before `glfwInit` | `CardLibrary.allowTwo();` | second card on Linux |
 | `RenderGlobal#renderClouds` | do not draw if `Visuals.hidesClouds()` | clouds of the raytracing instead of the game's |
 | `EntityRenderer#renderRainSnow`, in the branch for rain | `if (Visuals.hidesRain()) continue;` | rain of the raytracing |
 | `EntityRenderer#addRainParticles` | no `WATER_DROP` if `Visuals.hidesSplashes()` | splashes of the raytracing |
@@ -186,7 +140,7 @@ if (fogged) RenderEngine.fog().endBlocks(blockLayerIn);
 | `Render#renderLivingLabel` | do not draw if `Screen.drawsEntity()` | `screen.entity` without a name above |
 | `RenderItem` and `LayerArmorBase`, at the enchantment glint | do not draw if `Figures.isDrawing()` | chams with enchanted items |
 
-These are optional and not in the patch:
+These are optional:
 
 | Where | What to do | What for |
 |---|---|---|
@@ -194,7 +148,7 @@ These are optional and not in the patch:
 | `RenderManager`, where the place of an entity is worked out | `DrawnPosition.x`, `y` and `z(entity, value)` | drawing an entity somewhere else |
 | `Shaders`, where uniforms are sent | `PackBridge.color()`, `target(...)` and `health()` | giving color, target and health to a shader pack |
 
-## 4. First effect
+## 3. First effect
 
 Create `src/main/java/client/MyClient.java` in the MCP:
 
@@ -232,7 +186,7 @@ In `Minecraft#startGame`, replace the call of `RenderEngine.start` with `client.
 
 Keep the effect in a variable to turn it off with `RenderEngine.remove(effect)`. The rest is in [How to make effects](RENDER.md).
 
-## 5. Raytracing
+## 4. Raytracing
 
 It is off at first. To turn it on and save that:
 
@@ -248,12 +202,8 @@ VisualsFile.save();                 // visuals.json in Host#dataFolder
 
 | What happens | Why |
 |---|---|
-| `Permission denied` for `gradlew` | use `sh gradlew` or `chmod +x gradlew` |
-| `package org.lwjgl.egl does not exist` | [step 2](#2-lwjgl-egl) is missing |
 | `Where is the game?` | the library was built without `-Pgame` |
 | `package net.minecraft... does not exist` when making the JAR | `-Pgame` is a folder without the classes; run the MCP's `compileJava` first |
-| `No Minecraft 1.8 assets` | pass `-PassetsDir` |
 | Black fog | `RenderEngine.fog().tick(...)` is missing |
 | No raytracing | `Visuals.getStatus()` says why: no OpenGL 4.5, a shader pack, or an error in the log |
 | An effect is gone | it had an error, which is in the log once as `Error in the effect` |
-| `mcpatcher/ctm/default/empty.png` in the log | comes from the MCP itself, not from the library |

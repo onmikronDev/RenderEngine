@@ -3,6 +3,7 @@ package dev.onmikron.renderEngine.scene.shape;
 import dev.onmikron.renderEngine.scene.Frame;
 import dev.onmikron.renderEngine.scene.WorldPlane;
 import dev.onmikron.renderEngine.style.RenderStyle;
+
 import java.util.Arrays;
 
 /**

@@ -1,10 +1,11 @@
 package dev.onmikron.renderEngine.raytracing.pass;
 
 import com.google.common.io.ByteStreams;
-import org.lwjgl.opengl.GL11C;
-import org.lwjgl.opengl.GL20C;
-import org.lwjgl.opengl.GL30C;
-import org.lwjgl.opengl.GL45C;
+import dev.onmikron.renderEngine.gl.GlArrays;
+import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL20;
+import org.lwjgl.opengl.GL30;
+import org.lwjgl.opengl.GL45;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -48,25 +49,25 @@ public final class Pass {
             String text = read(part);
             source.append(source.length() == 0 || !text.startsWith("#version") ? text : text.substring(text.indexOf('\n')));
         }
-        int vertex = compile(GL20C.GL_VERTEX_SHADER, read(vertexFile), vertexFile);
-        int fragment = compile(GL20C.GL_FRAGMENT_SHADER, source.toString(), parts[parts.length - 1]);
-        this.program = GL20C.glCreateProgram();
-        GL20C.glAttachShader(this.program, vertex);
-        GL20C.glAttachShader(this.program, fragment);
-        GL20C.glLinkProgram(this.program);
-        GL20C.glDeleteShader(vertex);
-        GL20C.glDeleteShader(fragment);
-        if (GL20C.glGetProgrami(this.program, GL20C.GL_LINK_STATUS) == GL11C.GL_FALSE) {
-            throw new IllegalStateException(parts[parts.length - 1] + ": " + GL20C.glGetProgramInfoLog(this.program, 4096));
+        int vertex = compile(GL20.GL_VERTEX_SHADER, read(vertexFile), vertexFile);
+        int fragment = compile(GL20.GL_FRAGMENT_SHADER, source.toString(), parts[parts.length - 1]);
+        this.program = GL20.glCreateProgram();
+        GL20.glAttachShader(this.program, vertex);
+        GL20.glAttachShader(this.program, fragment);
+        GL20.glLinkProgram(this.program);
+        GL20.glDeleteShader(vertex);
+        GL20.glDeleteShader(fragment);
+        if (GL20.glGetProgrami(this.program, GL20.GL_LINK_STATUS) == GL11.GL_FALSE) {
+            throw new IllegalStateException(parts[parts.length - 1] + ": " + GL20.glGetProgramInfoLog(this.program, 4096));
         }
     }
 
     private static int compile(int type, String source, String name) {
-        int shader = GL20C.glCreateShader(type);
-        GL20C.glShaderSource(shader, source);
-        GL20C.glCompileShader(shader);
-        if (GL20C.glGetShaderi(shader, GL20C.GL_COMPILE_STATUS) == GL11C.GL_FALSE) {
-            throw new IllegalStateException(name + ": " + GL20C.glGetShaderInfoLog(shader, 4096));
+        int shader = GL20.glCreateShader(type);
+        GL20.glShaderSource(shader, source);
+        GL20.glCompileShader(shader);
+        if (GL20.glGetShaderi(shader, GL20.GL_COMPILE_STATUS) == GL11.GL_FALSE) {
+            throw new IllegalStateException(name + ": " + GL20.glGetShaderInfoLog(shader, 4096));
         }
         return shader;
     }
@@ -83,39 +84,39 @@ public final class Pass {
     }
 
     public Pass begin() {
-        GL20C.glUseProgram(this.program);
+        GL20.glUseProgram(this.program);
         this.units = 0;
         return this;
     }
 
     private int place(String name) {
-        return this.places.computeIfAbsent(name, key -> GL20C.glGetUniformLocation(this.program, key));
+        return this.places.computeIfAbsent(name, key -> GL20.glGetUniformLocation(this.program, key));
     }
 
     public Pass texture(String name, int texture) {
         int unit = FIRST_UNIT + this.units++;
-        GL45C.glBindTextureUnit(unit, texture);
-        GL20C.glUniform1i(place(name), unit);
+        GL45.glBindTextureUnit(unit, texture);
+        GL20.glUniform1i(place(name), unit);
         return this;
     }
 
     public Pass set(String name, float value) {
-        GL20C.glUniform1f(place(name), value);
+        GL20.glUniform1f(place(name), value);
         return this;
     }
 
     public Pass set(String name, float x, float y) {
-        GL20C.glUniform2f(place(name), x, y);
+        GL20.glUniform2f(place(name), x, y);
         return this;
     }
 
     public Pass set(String name, float[] xyz) {
-        GL20C.glUniform3f(place(name), xyz[0], xyz[1], xyz[2]);
+        GL20.glUniform3f(place(name), xyz[0], xyz[1], xyz[2]);
         return this;
     }
 
     public Pass set(String name, int value) {
-        GL20C.glUniform1i(place(name), value);
+        GL20.glUniform1i(place(name), value);
         return this;
     }
 
@@ -124,17 +125,17 @@ public final class Pass {
     }
 
     public Pass set(String name, int[] xyz) {
-        GL20C.glUniform3i(place(name), xyz[0], xyz[1], xyz[2]);
+        GL20.glUniform3i(place(name), xyz[0], xyz[1], xyz[2]);
         return this;
     }
 
     public Pass matrix(String name, float[] matrix) {
-        GL20C.glUniformMatrix4fv(place(name), false, matrix);
+        GlArrays.uniformMatrix4(place(name), matrix);
         return this;
     }
 
     public Pass vectors(String name, float[] values) {
-        GL20C.glUniform4fv(place(name), values);
+        GlArrays.uniform4(place(name), values);
         return this;
     }
 
@@ -165,32 +166,32 @@ public final class Pass {
     }
 
     public void draw(Target target) {
-        GL30C.glBindFramebuffer(GL30C.GL_FRAMEBUFFER, target.framebuffer);
-        GL11C.glViewport(0, 0, target.width, target.height);
+        GL30.glBindFramebuffer(GL30.GL_FRAMEBUFFER, target.framebuffer);
+        GL11.glViewport(0, 0, target.width, target.height);
         fill();
     }
 
     /** So many squares of two triangles. Can be repeated with other values until {@link #end}. */
     public void drawShapes(Target target, int count) {
         if (count > 0) {
-            GL30C.glBindFramebuffer(GL30C.GL_FRAMEBUFFER, target.framebuffer);
-            GL11C.glViewport(0, 0, target.width, target.height);
-            GL11C.glDrawArrays(GL11C.GL_TRIANGLES, 0, count * 6);
+            GL30.glBindFramebuffer(GL30.GL_FRAMEBUFFER, target.framebuffer);
+            GL11.glViewport(0, 0, target.width, target.height);
+            GL11.glDrawArrays(GL11.GL_TRIANGLES, 0, count * 6);
         }
     }
 
     public void fill() {
-        GL11C.glDrawArrays(GL11C.GL_TRIANGLES, 0, 3);
+        GL11.glDrawArrays(GL11.GL_TRIANGLES, 0, 3);
         end();
     }
 
     public void end() {
         for (int i = 0; i < this.units; i++) {
-            GL45C.glBindTextureUnit(FIRST_UNIT + i, 0);
+            GL45.glBindTextureUnit(FIRST_UNIT + i, 0);
         }
     }
 
     public void delete() {
-        GL20C.glDeleteProgram(this.program);
+        GL20.glDeleteProgram(this.program);
     }
 }

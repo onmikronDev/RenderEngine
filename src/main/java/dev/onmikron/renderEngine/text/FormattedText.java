@@ -5,8 +5,8 @@ import dev.onmikron.renderEngine.screen.Batch2D;
 import dev.onmikron.renderEngine.screen.Screen;
 import dev.onmikron.renderEngine.screen.UiScale;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.util.FontRenderer;
-import net.minecraft.client.gui.util.ScaledResolution;
+import net.minecraft.client.gui.FontRenderer;
+import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.renderer.GlStateManager;
 import org.lwjgl.opengl.GL11;
 

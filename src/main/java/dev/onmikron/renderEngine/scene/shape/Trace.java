@@ -1,6 +1,7 @@
 package dev.onmikron.renderEngine.scene.shape;
 
 import dev.onmikron.renderEngine.scene.Frame;
+
 import java.util.Arrays;
 
 /**

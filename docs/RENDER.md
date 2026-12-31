@@ -250,13 +250,13 @@ vec4 ray(vec3 hit, vec3 n, vec3 way, float dist)
 | `hash(vec2)`, `noise(vec2)` | chance that stays the same |
 
 - Names that are taken (`uPower`, `uTime`, ...) do not compile in your own uniforms, so begin them with the name of the effect.
-- It runs where the user's raytracing does, also on the second graphics card, and shows nothing while that is off, without OpenGL 4.5 or with a shader pack. On a second card it is some pictures old and moved to where things are now.
+- It runs where the user's raytracing does, and shows nothing while that is off, without OpenGL 4.5 or with a shader pack.
 - An error in the shader is in the log with the line in your file, and only that one is left out. After a change switch Visuals off and on. `Costs` has the time of each under its file name.
 - It knows blocks, not the models of mobs, and runs for every pixel: return early, and keep rays short.
 
 ## Raytracing: the engine's own
 
-The new graphics (`raytracing`) are a renderer of their own, partly on another graphics card. The engine only talks to them through `VisualsBridge`: `beforeEffects(frame, rays)` and `afterEffects(frame, lamps)`. Who writes an effect never needs it: they ask for `scene.lamp` or `rays.custom`. Keep OpenGL out of the bridge.
+The new graphics (`raytracing`) are a renderer of their own. The engine only talks to them through `VisualsBridge`: `beforeEffects(frame, rays)` and `afterEffects(frame, lamps)`. Who writes an effect never needs it: they ask for `scene.lamp` or `rays.custom`. Keep OpenGL out of the bridge.
 
 An **option** is a line in a `VisualPart`, such as `WaterPart`: its name in the file, its standard, its row in the menu. The menu, `visuals.json` and Reset follow from that.
 
@@ -277,7 +277,7 @@ final class WaterPart extends VisualPart {
 }
 ```
 
-A new part also goes into the list in `Visuals`. A **step** of the raytracing with pictures of its own is a `TracePass` and goes into the list in `Tracer`; one that others need on the first card also needs a number there. `RayWorld` says what is to be drawn, `VisualRenderer` puts it on the screen.
+A new part also goes into the list in `Visuals`. A **step** of the raytracing with pictures of its own is a `TracePass` and goes into the list in `Tracer`. `RayWorld` says what is to be drawn, `VisualRenderer` puts it on the screen.
 
 ## Between the game's own drawing
 
@@ -304,4 +304,4 @@ Capes, skins in 3D and bent limbs are drawn within the game's own models. `Model
 - No OpenGL outside `custom`, and there only what shapes cannot do: models, items, thousands of particles.
 - An error in an effect is in the log once; the others go on. One with several parts uses `scene.part` and `screen.part`.
 - Ghost Mode hides effects. One that the player needs to see returns true from `showsInGhostMode()`; one that only draws is `RenderEffect.needed(this::draw)`.
-- What an effect costs is in `Costs`: call `Costs.watch()` while it is shown and read `Costs.getShown()`, or `Costs.report(seconds, reader)`. The steps of the raytracing are there too, those of a second graphics card apart, as they do not hold up the game.
+- What an effect costs is in `Costs`: call `Costs.watch()` while it is shown and read `Costs.getShown()`, or `Costs.report(seconds, reader)`. The steps of the raytracing are there too.

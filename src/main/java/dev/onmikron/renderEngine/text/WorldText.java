@@ -5,7 +5,7 @@ import dev.onmikron.renderEngine.gl.GlState;
 import dev.onmikron.renderEngine.scene.WorldPlane;
 import dev.onmikron.renderEngine.scene.WorldState;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.util.FontRenderer;
+import net.minecraft.client.gui.FontRenderer;
 import net.minecraft.client.renderer.GlStateManager;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;

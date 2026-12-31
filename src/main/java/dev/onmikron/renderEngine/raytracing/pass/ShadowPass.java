@@ -1,6 +1,6 @@
 package dev.onmikron.renderEngine.raytracing.pass;
 
-import org.lwjgl.opengl.GL30C;
+import org.lwjgl.opengl.GL30;
 
 /** Shadows of the sun and the moon. */
 final class ShadowPass extends TracePass {
@@ -20,7 +20,7 @@ final class ShadowPass extends TracePass {
     @Override
     void resize(Shot shot) {
         for (int i = 0; i < 2; i++) {
-            this.shadows[i] = new Target(shot.width, shot.height, GL30C.GL_RGBA16F);
+            this.shadows[i] = new Target(shot.width, shot.height, GL30.GL_RGBA16F);
         }
     }
 

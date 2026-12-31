@@ -66,12 +66,12 @@ public final class GlState implements AutoCloseable {
         }
         // The one in use lies on top of them.
         FloatBuffer used = BufferUtils.createFloatBuffer(16);
-        GL11.glGetFloatv(GL11.GL_MODELVIEW_MATRIX, used);
+        GL11.glGetFloat(GL11.GL_MODELVIEW_MATRIX, used);
         GlStateManager.matrixMode(GL11.GL_MODELVIEW);
         for (; now > usual; now--) {
             GlStateManager.popMatrix();
         }
-        GL11.glLoadMatrixf(used);
+        GL11.glLoadMatrix(used);
     }
 
     public static GlState save() {

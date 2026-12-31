@@ -3,6 +3,7 @@ package dev.onmikron.renderEngine.anim;
 import com.google.common.collect.ImmutableList;
 import dev.onmikron.renderEngine.style.RenderStyle;
 import dev.onmikron.renderEngine.util.Numbers;
+
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;

@@ -1,6 +1,6 @@
 package dev.onmikron.renderEngine.raytracing.pass;
 
-import org.lwjgl.opengl.GL30C;
+import org.lwjgl.opengl.GL30;
 
 /** Clouds and northern lights, which take over most of the last picture. */
 final class CloudPass extends TracePass {
@@ -22,7 +22,7 @@ final class CloudPass extends TracePass {
     @Override
     void resize(Shot shot) {
         for (int i = 0; i < 2; i++) {
-            this.skies[i] = new Target(shot.skyWidth, shot.skyHeight, GL30C.GL_RGBA16F);
+            this.skies[i] = new Target(shot.skyWidth, shot.skyHeight, GL30.GL_RGBA16F);
         }
         this.hadAny = false;
     }
