@@ -90,6 +90,14 @@ Says when another item is in the hand or the player is hurt. [`NotificationsExam
 RenderEngine.add(new NotificationsExample());
 ```
 
+## Notifications of your own look
+
+Round ones at the bottom left, with a ring for the time that is left. [`NotificationLookExample.java`](../examples/NotificationLookExample.java)
+
+```java
+RenderEngine.add(new NotificationLookExample());
+```
+
 ## Several things with one effect
 
 Rows and models whose light and outline go around all of them, with `group`. [`GroupExample.java`](../examples/GroupExample.java)

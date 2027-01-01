@@ -12,8 +12,8 @@ The branch `java-8-lwjgl2` has the same, without the second graphics card.
 - **Pictures, GIFs and videos:** `Media.of(..)` from a file, a link or the game, with `screen.picture(..)`, `scene.picture(..)` and `panel.picture(..)`. Videos and WebP need ffmpeg and have no sound. See [Media](docs/MEDIA.md)
 - **`.animation(..)`, `.effect(..)` and `.opacity(..)`** on `figures`, `ribbon`, `band`, `board` and `player` too. See [In the world](docs/SCENE.md)
 - **Rings on the screen:** `screen.ring(..)` for progress, `arc(..)` and `circle(..)`, and `panel.ring(..)`. See [On the screen](docs/SCREEN.md)
-- **`Notifications`:** short messages that come and go by themselves. See [On the screen](docs/SCREEN.md#notifications)
-- **Examples:** `GroupExample`, `MediaExample`, `RingExample`, `NotificationsExample`
+- **`Notifications`:** short messages that come and go by themselves, with a `corner`, a `size` and a `look` of your own if you like. See [On the screen](docs/SCREEN.md#notifications)
+- **Examples:** `GroupExample`, `MediaExample`, `RingExample`, `NotificationsExample`, `NotificationLookExample`
 
 ### Changed: what to do in your code
 

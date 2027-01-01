@@ -40,7 +40,7 @@ Um efeito que desenha várias coisas sem relação entre si desenha cada uma em 
 
 ## Notificações
 
-`Notifications` são avisos curtos no canto inferior direito. Eles somem sozinhos, e os outros abrem espaço para um novo.
+`Notifications` são avisos curtos no canto inferior direito, ou em outro. Eles somem sozinhos, e os outros abrem espaço para um novo.
 
 ```java
 private final Notifications notes = new Notifications();
@@ -51,6 +51,22 @@ this.notes.show("Dano", "4 HP", 0xFFFF5060, 2);          // com cor e segundos p
 ```
 
 `.animation(..)` e `.effect(..)` dizem como cada um entra e a aparência dele. O código completo está em [`NotificationsExample.java`](../examples/NotificationsExample.java).
+
+O lugar, o tamanho e o visual podem ser seus. O resto, como o tempo e a ordem na fila, continua com a biblioteca:
+
+```java
+private final Notifications notes = new Notifications()
+        .corner(Notifications.Corner.TOP_RIGHT)
+        .size(140, 30)                                                       // 0 na largura: do tamanho do texto
+        .look((screen, note, x, y, w, h) -> {
+            screen.frame(x, y, w, h, 8, 0xC0101218, 1, note.color());
+            screen.ring(x + 15, y + 15, 9, 2, note.left(), note.color());    // o tempo que falta
+            screen.text(note.title(), x + 30, y + 4);
+            screen.text(note.text(), x + 30, y + 16, 8, 0xFFB8BCC8);
+        });
+```
+
+Um `look` pode desenhar tudo o que o `screen` tem, como uma imagem, um item ou um shader. [`NotificationLookExample.java`](../examples/NotificationLookExample.java) tem um.
 
 ## No meio do desenho do jogo
 
