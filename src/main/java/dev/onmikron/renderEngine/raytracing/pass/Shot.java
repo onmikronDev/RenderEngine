@@ -62,6 +62,7 @@ public final class Shot {
     public Uniforms shadows;
     public Uniforms reflections;
     public Uniforms light;
+    public Uniforms fog;
     /** What rays need to know of the world to see it. Null while nothing needs it. */
     public Uniforms seen;
     /** Shaders of effects. */
@@ -170,6 +171,7 @@ public final class Shot {
         this.shadows = from.shadows;
         this.reflections = from.reflections;
         this.light = from.light;
+        this.fog = from.fog;
         this.seen = from.seen;
         this.own = from.own;
         this.hasOwn = from.hasOwn;

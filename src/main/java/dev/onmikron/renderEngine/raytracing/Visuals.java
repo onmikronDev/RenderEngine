@@ -4,11 +4,14 @@ import dev.onmikron.renderEngine.raytracing.part.BlocksPart;
 import dev.onmikron.renderEngine.raytracing.part.BodiesPart;
 import dev.onmikron.renderEngine.raytracing.part.CloudsPart;
 import dev.onmikron.renderEngine.raytracing.part.FallingPart;
+import dev.onmikron.renderEngine.raytracing.part.FogPart;
+import dev.onmikron.renderEngine.raytracing.part.FootprintsPart;
 import dev.onmikron.renderEngine.raytracing.part.GlassPart;
 import dev.onmikron.renderEngine.raytracing.part.LavaPart;
 import dev.onmikron.renderEngine.raytracing.part.LightPart;
 import dev.onmikron.renderEngine.raytracing.part.PicturePart;
 import dev.onmikron.renderEngine.raytracing.part.PlainPart;
+import dev.onmikron.renderEngine.raytracing.part.SpeedPart;
 import dev.onmikron.renderEngine.raytracing.part.SunPart;
 import dev.onmikron.renderEngine.raytracing.part.VisualPart;
 import dev.onmikron.renderEngine.raytracing.part.WaterPart;
@@ -44,6 +47,7 @@ public final class Visuals {
     public static final ModeSetting CARDS = new ModeSetting("Graphics cards", "Auto", "Auto", CARD_ONE);
     public static final BooleanSetting RAYS = new BooleanSetting("Raytracing", true);
 
+    public static final SpeedPart SPEED = new SpeedPart();
     public static final SunPart SUN = new SunPart();
     public static final LightPart LIGHT = new LightPart();
     public static final WaterPart WATER = new WaterPart();
@@ -55,9 +59,11 @@ public final class Visuals {
     public static final FallingPart FALLING = new FallingPart();
     public static final LavaPart LAVA = new LavaPart();
     public static final CloudsPart CLOUDS = new CloudsPart();
+    public static final FogPart FOG = new FogPart();
+    public static final FootprintsPart FOOTPRINTS = new FootprintsPart();
     static final PicturePart PICTURE = new PicturePart();
     /** In the order of the menu. */
-    private static final List<VisualPart> PARTS = List.of(SUN, LIGHT, WATER, BODIES, GLASS, BLOCKS, WEATHER, FALLING, LAVA, CLOUDS, PICTURE, PLAIN);
+    private static final List<VisualPart> PARTS = List.of(SPEED, SUN, LIGHT, WATER, BODIES, GLASS, BLOCKS, WEATHER, FALLING, LAVA, FOOTPRINTS, FOG, CLOUDS, PICTURE, PLAIN);
 
     private static VisualRenderer renderer;
     private static boolean hidesShadows;

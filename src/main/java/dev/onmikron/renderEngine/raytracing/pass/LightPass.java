@@ -1,6 +1,8 @@
 package dev.onmikron.renderEngine.raytracing.pass;
 
+import org.lwjgl.opengl.GL11C;
 import org.lwjgl.opengl.GL30C;
+import org.lwjgl.opengl.GL45C;
 
 /** Light from around, gathered with a few rays and what the last picture had, and then softened. */
 final class LightPass extends TracePass {
@@ -13,6 +15,8 @@ final class LightPass extends TracePass {
     private final Target[] soft = new Target[2];
     private int now;
     private boolean hadAny;
+    /** The last one of another size, for the new one to go on with. */
+    private Target kept;
 
     LightPass() {
         super("Light");
@@ -29,7 +33,26 @@ final class LightPass extends TracePass {
             this.lights[i] = new Target(shot.skyWidth, shot.skyHeight, GL30C.GL_RGBA16F, GL30C.GL_RGBA16F);
             this.soft[i] = new Target(shot.skyWidth, shot.skyHeight, GL30C.GL_RGBA16F);
         }
-        this.hadAny = false;
+        if (this.kept != null) {
+            Target to = this.lights[this.now];
+            for (int i = 0; i < 2; i++) {
+                GL45C.glNamedFramebufferReadBuffer(this.kept.framebuffer, GL30C.GL_COLOR_ATTACHMENT0 + i);
+                GL45C.glNamedFramebufferDrawBuffer(to.framebuffer, GL30C.GL_COLOR_ATTACHMENT0 + i);
+                GL45C.glBlitNamedFramebuffer(this.kept.framebuffer, to.framebuffer, 0, 0, this.kept.width, this.kept.height, 0, 0, to.width, to.height,
+                        GL11C.GL_COLOR_BUFFER_BIT, GL11C.GL_NEAREST);
+            }
+            GL45C.glNamedFramebufferDrawBuffers(to.framebuffer, new int[]{GL30C.GL_COLOR_ATTACHMENT0, GL30C.GL_COLOR_ATTACHMENT1});
+            dropKept();
+        } else {
+            this.hadAny = false;
+        }
+    }
+
+    private void dropKept() {
+        if (this.kept != null) {
+            this.kept.delete();
+            this.kept = null;
+        }
     }
 
     @Override
@@ -61,14 +84,20 @@ final class LightPass extends TracePass {
 
     @Override
     void deleteTargets() {
+        dropKept();
         for (int i = 0; i < 2; i++) {
-            this.lights[i].delete();
+            if (this.hadAny && i == this.now) {
+                this.kept = this.lights[i];
+            } else {
+                this.lights[i].delete();
+            }
             this.soft[i].delete();
         }
     }
 
     @Override
     void delete() {
+        dropKept();
         this.gather.delete();
         this.soften.delete();
     }

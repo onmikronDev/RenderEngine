@@ -177,11 +177,11 @@ public final class SecondCard {
     // ---------------------------------------------------------------- the game's side
 
     private static int widthOf(Shot shot, int which) {
-        return which == Tracer.CLOUDS || which == Tracer.LIGHT ? shot.skyWidth : shot.width;
+        return which == Tracer.CLOUDS || which == Tracer.LIGHT || which == Tracer.FOG ? shot.skyWidth : shot.width;
     }
 
     private static int heightOf(Shot shot, int which) {
-        return which == Tracer.CLOUDS || which == Tracer.LIGHT ? shot.skyHeight : shot.height;
+        return which == Tracer.CLOUDS || which == Tracer.LIGHT || which == Tracer.FOG ? shot.skyHeight : shot.height;
     }
 
     /** Whether there is room for it. */
@@ -208,6 +208,7 @@ public final class SecondCard {
             case Tracer.SHADOWS -> shot.shadows != null;
             case Tracer.REFLECTIONS -> shot.reflections != null;
             case Tracer.LIGHT -> shot.light != null;
+            case Tracer.FOG -> shot.fog != null;
             default -> !shot.own.isEmpty();
         };
     }

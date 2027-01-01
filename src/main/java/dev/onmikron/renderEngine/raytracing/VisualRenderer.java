@@ -11,8 +11,10 @@ import dev.onmikron.renderEngine.raytracing.pass.Shot;
 import dev.onmikron.renderEngine.raytracing.pass.Target;
 import dev.onmikron.renderEngine.raytracing.pass.Tracer;
 import dev.onmikron.renderEngine.raytracing.world.Clouds;
+import dev.onmikron.renderEngine.raytracing.world.Footprints;
 import dev.onmikron.renderEngine.raytracing.world.LavaBlocks;
 import dev.onmikron.renderEngine.raytracing.world.Mirror;
+import dev.onmikron.renderEngine.raytracing.world.Mist;
 import dev.onmikron.renderEngine.raytracing.world.Rain;
 import dev.onmikron.renderEngine.raytracing.world.RayWorld;
 import dev.onmikron.renderEngine.raytracing.world.Splashes;
@@ -64,6 +66,9 @@ final class VisualRenderer {
     private final Splashes splashes = new Splashes();
     /** Whose pictures were used last, or null. */
     private Shot shown;
+    private final Footprints footprints = new Footprints();
+    private final Mist mist = new Mist();
+    private final Resolution resolution = new Resolution();
     private final Clouds clouds = new Clouds();
     private final RayWorld rays = new RayWorld();
     /** Null while lava looks as the game has it. */
@@ -154,9 +159,13 @@ final class VisualRenderer {
             case "High" -> 0.67F;
             default -> 1.0F;
         };
+        boolean isLate = this.second != null && this.second.getState() == SecondCard.State.READY;
+        // The second card would have nothing to show for some frames after each change.
+        float less = this.resolution.update(Visuals.isTraced() && Visuals.SPEED.auto.get() && !isLate, Visuals.SPEED.target.getFloat());
+        share *= less;
+        skyShare *= less;
         int width = Math.max(16, Math.round(w * share));
         int height = Math.max(16, Math.round(h * share));
-        boolean isLate = this.second != null && this.second.getState() == SecondCard.State.READY;
         this.shot.borderX = isLate ? Math.round(width * BORDER_X) : 0;
         this.shot.borderY = isLate ? Math.round(height * BORDER_Y) : 0;
         this.shot.width = width + this.shot.borderX;
@@ -234,6 +243,8 @@ final class VisualRenderer {
         this.shot.clouds = clouds ? this.clouds.describe(world, this.shot.viewer, partialTicks, time()) : null;
         this.rays.update(world, partialTicks);
         this.splashes.update(world, this.shot.viewer, this.rays.getPuddles(), Visuals.RAYS.get() && Visuals.WATER.splashes.get());
+        this.footprints.update(world, this.shot.viewer, this.rays.getPool(), this.rays.getWet());
+        this.shot.fog = this.mist.describe(world, this.shot.viewer, partialTicks);
         this.shot.world = this.rays.getWorlds();
         this.rays.describe(this.shot, world, this.pixel, partialTicks, time(), this.lava != null && this.lava.hasAny(), own);
         if (this.shot.reflections != null) {
@@ -380,6 +391,11 @@ final class VisualRenderer {
 
     /** For the menu. */
     String getStatus() {
+        if (this.second == null || this.second.getState() != SecondCard.State.READY) {
+            if (this.resolution.share() < 1.0F) {
+                return String.format(Locale.ROOT, "One card, at %.0f%% of the resolution", this.resolution.share() * 100.0F);
+            }
+        }
         if (this.second == null) {
             return "One card does everything";
         }
@@ -400,6 +416,7 @@ final class VisualRenderer {
         boolean shadows = shown != null && shown.shadows != null && now.shadows != null;
         boolean around = shown != null && shown.light != null && now.light != null;
         boolean reflections = shown != null && shown.reflections != null && now.reflections != null;
+        boolean mist = shown != null && shown.fog != null && now.fog != null;
         boolean own = shown != null && !shown.own.isEmpty() && !now.own.isEmpty();
         // All pictures are named even if they are not there: two kinds of them must not share a unit.
         this.compose.begin().texture("uPicture", this.picture).texture("uDepth", this.depth)
@@ -408,12 +425,22 @@ final class VisualRenderer {
                 .texture("uReflections", reflections ? texture(Tracer.REFLECTIONS) : 0).set("uHasReflections", reflections)
                 .texture("uOwn", own ? texture(Tracer.OWN) : 0).set("uHasOwn", own)
                 .texture("uAround", around ? texture(Tracer.LIGHT) : 0).set("uHasAround", around).set("uAirColor", this.airColor)
+                .texture("uMist", mist ? texture(Tracer.FOG) : 0).set("uHasMist", mist)
+                .vectors("uPrints", this.footprints.values()).set("uPrintCount", this.footprints.count()).vectors("uPrintBox", this.footprints.box())
+                .set("uPrintStrength", VisualPart.share(Visuals.FOOTPRINTS.strength))
                 .texture("uOldDepth", shown != null ? this.small[this.shownSmall].texture() : 0)
                 .texture("uLavaBlocks", this.lava != null ? this.lava.texture() : 0).set("uLava", this.lava != null && this.lava.hasAny())
                 .matrix("uToWorld", now.toWorld).set("uEye", now.eye);
         if (shown != null) {
             shown.tellBorder(this.compose).matrix("uOldView", shown.view).matrix("uOldToWorld", shown.toWorld).set("uMoved", now.movedSince(shown)).set("uIsNow", shown == now);
         }
+        int[] block = new int[3];
+        float[] inBlock = new float[3];
+        for (int i = 0; i < 3; i++) {
+            block[i] = (int) Math.floor(now.viewer[i]);
+            inBlock[i] = (float) (now.viewer[i] - block[i]);
+        }
+        this.compose.set("uBase", block).set("uInBlock", inBlock);
         if (this.lava != null) {
             composeLava();
         }
@@ -428,19 +455,12 @@ final class VisualRenderer {
     }
 
     private void composeLava() {
-        Shot view = this.shot;
-        int[] block = new int[3];
-        float[] inBlock = new float[3];
-        for (int i = 0; i < 3; i++) {
-            block[i] = (int) Math.floor(view.viewer[i]);
-            inBlock[i] = (float) (view.viewer[i] - block[i]);
-        }
         FogRenderer fog = dev.onmikron.renderEngine.RenderEngine.fog();
         float[] color = fog.getColor();
         for (int i = 0; i < 3; i++) {
             color[i] = (float) Math.pow(color[i], 2.2D);
         }
-        this.compose.set("uBase", block).set("uInBlock", inBlock).set("uTime", time())
+        this.compose.set("uTime", time())
                 .set("uLavaGlow", VisualPart.share(Visuals.LAVA.glow)).set("uLavaHeat", VisualPart.share(Visuals.LAVA.heat))
                 .set("uPixel", this.pixel).vectors("uFog", fog.getRange()).set("uFogColor", color);
     }

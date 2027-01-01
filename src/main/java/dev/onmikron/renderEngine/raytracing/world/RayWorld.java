@@ -41,6 +41,7 @@ public final class RayWorld {
     private float pool;
     private final Bodies bodies = new Bodies();
     private float flash;
+    private final HeldLights held = new HeldLights();
     /** What modules let glow in the last picture. */
     private List<Lamp> lamps = List.of();
     private long lastFrame = System.nanoTime();
@@ -77,6 +78,11 @@ public final class RayWorld {
     /** How much water is on the ground, from 0 to 1. */
     public float getPool() {
         return this.pool;
+    }
+
+    /** How wet the ground is, which comes and goes faster. */
+    public float getWet() {
+        return this.wet;
     }
 
     /** The same as far as reflections show it. */
@@ -155,13 +161,10 @@ public final class RayWorld {
 
     /** @return how strong the sun or the moon is */
     private static float light(Uniforms out, World world, float partialTicks) {
+        float[] sun = sunWay(world, partialTicks);
         double angle = world.getCelestialAngle(partialTicks) * Math.PI * 2.0D;
         double up = Math.cos(angle);
         boolean day = up >= 0.0D;
-        // The game's sun goes straight overhead. A little to the side of it shadows are never quite below things.
-        double[] way = {day ? -Math.sin(angle) : Math.sin(angle), Math.abs(up), 0.28D};
-        double length = Math.sqrt(way[0] * way[0] + way[1] * way[1] + way[2] * way[2]);
-        float[] sun = {(float) (way[0] / length), (float) (way[1] / length), (float) (way[2] / length)};
         float high = smooth(0.03F, 0.2F, sun[1]);
         float warm = 1.0F - smooth(0.05F, 0.5F, sun[1]);
         float power = world.provider.getHasNoSky() ? 0.0F : high * (1.0F - 0.95F * world.getRainStrength(partialTicks)) * (day ? 1.0F : 0.6F);
@@ -177,6 +180,16 @@ public final class RayWorld {
         return power;
     }
 
+    /** To the sun, or to the moon at night. */
+    static float[] sunWay(World world, float partialTicks) {
+        double angle = world.getCelestialAngle(partialTicks) * Math.PI * 2.0D;
+        double up = Math.cos(angle);
+        // The game's sun goes straight overhead. A little to the side of it shadows are never quite below things.
+        double[] way = {up >= 0.0D ? -Math.sin(angle) : Math.sin(angle), Math.abs(up), 0.28D};
+        double length = Math.sqrt(way[0] * way[0] + way[1] * way[1] + way[2] * way[2]);
+        return new float[]{(float) (way[0] / length), (float) (way[1] / length), (float) (way[2] / length)};
+    }
+
     /** Light from blocks and lamps around, from what modules let glow, and the sun in the air. */
     private void describeLight(Shot shot, World world, float partialTicks) {
         List<Lamp> lamps = this.lamps;
@@ -186,7 +199,8 @@ public final class RayWorld {
         float up = (float) Math.cos(angle);
         float[] air = airColor(world, partialTicks);
         boolean beams = Visuals.LIGHT.beams.getInt() > 0 && up > 0.0F && air[0] > 0.0F;
-        if (!bounce && !beams && lamps.isEmpty()) {
+        this.held.find(world, shot.viewer, partialTicks, Visuals.LIGHT.held.get() ? VisualPart.share(Visuals.LIGHT.heldStrength) : 0.0F);
+        if (!bounce && !beams && lamps.isEmpty() && this.held.count == 0) {
             return;
         }
         Uniforms light = new Uniforms();
@@ -212,7 +226,11 @@ public final class RayWorld {
             case "High" -> 2;
             default -> 4;
         };
-        shot.light = light.set("uRays", bounce ? rays : 0).set("uTinted", this.blocks.hasPanes()).set("uBounce", VisualPart.share(Visuals.LIGHT.bounce)).set("uCorners", VisualPart.share(Visuals.LIGHT.corners) * 0.5F).set("uAir", beams)
+        boolean thrifty = Visuals.SPEED.light.get();
+        shot.light = light.set("uRays", bounce ? thrifty ? Math.max(1, rays / 2) : rays : 0).set("uThrifty", thrifty)
+                .set("uHeld", this.held.values.clone()).set("uHeldCount", this.held.count).set("uGamma", Math.clamp(Minecraft.getMinecraft().gameSettings.gammaSetting, 0.0F, 1.0F))
+                .set("uDaylight", hasSky ? world.getSunBrightness(partialTicks) : 0.0F).set("uFullBright", RenderEngine.host().fullBright())
+                .set("uTinted", this.blocks.hasPanes()).set("uBounce", VisualPart.share(Visuals.LIGHT.bounce)).set("uCorners", VisualPart.share(Visuals.LIGHT.corners) * 0.5F).set("uAir", beams)
                 .set("uSunLight", sun).set("uSkyLight", sky).set("uEdgeLight", edge)
                 .set("uLavaLight", Visuals.LAVA.on.get() ? VisualPart.share(Visuals.LAVA.glow) : 1.0F);
         // As the game has made the picture darker, unless the night is as bright as the day with full bright.

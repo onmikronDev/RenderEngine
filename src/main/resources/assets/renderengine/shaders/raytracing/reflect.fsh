@@ -21,6 +21,8 @@ uniform vec4 uMirrors[4];
 uniform int uMirrorCount;
 /** How high puddles are, 1 as they are meant to be. */
 uniform float uDeep;
+/** Cheaper wet ground and puddles. */
+uniform bool uThrifty;
 
 in vec2 vUv;
 out vec4 oColor;
@@ -285,7 +287,9 @@ vec4 onGround(ivec2 pixel, vec3 p, vec3 way, float dist) {
         // Wet things are darker.
         float dark = 1.0 - mix(0.12 * min(uRain, 1.0), 0.3, puddle) * fade;
         vec3 splash = (uSkyTop + uHorizon) * ring.z * mix(0.16, 0.3, puddle) * fade;
-        vec4 wet = vec4(seenFrom(from, normalize(back), dist) * share + splash, 1.0 - (1.0 - share) * dark);
+        // Hardly anyone can tell what a wet stone shows.
+        vec3 seen = uThrifty && share < 0.2 ? skyAt(normalize(back)) * lightAt(from).x : seenFrom(from, normalize(back), dist);
+        vec4 wet = vec4(seen * share + splash, 1.0 - (1.0 - share) * dark);
         return water + wet * (1.0 - cover);
     }
     if (uSnow <= 0.0) {
@@ -550,7 +554,9 @@ void main() {
     float dist = depth >= 1.0 ? 1.0e4 : distance(p, uEye);
     vec4 color = vec4(0.0);
     if (uRain + uPool + uSnow > 0.0 && dist < GROUND_FAR) {
+        isRough = uThrifty;
         color = onGround(pixel, p, way, dist);
+        isRough = false;
     }
     bool molten = false;
     if (uLavaMirror > 0.0 && dist < FAR && color.a == 0.0) {

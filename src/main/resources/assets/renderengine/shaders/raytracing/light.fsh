@@ -12,6 +12,8 @@ uniform int uFrame;
 uniform ivec3 uSize;
 /** Rays for each pixel, 0 for no light from blocks. */
 uniform int uRays;
+/** Whether to rely more on the last pictures. */
+uniform bool uThrifty;
 uniform bool uAir;
 uniform float uLavaLight;
 uniform vec3 uSunLight;
@@ -148,12 +150,13 @@ void main() {
         }
         if (sum > 0.001) {
             // Fewer while something glows, as that comes and goes.
-            frames = min(oldFrames / sum + 1.0, uGlowCount > 0 ? 10.0 : 32.0);
+            frames = min(oldFrames / sum + 1.0, uGlowCount > 0 ? 10.0 : uThrifty ? 48.0 : 32.0);
             old /= sum;
         }
     }
-    if (frames > 8.0 && uGlowCount == 0 && ((here.x >> 3) + (here.y >> 3) + uFrame & 1) == 0) {
-        // Half of the picture rests in turns once there is enough to go by. In squares, as the card works on groups of pixels.
+    int turn = uThrifty ? (here.x >> 3) + (here.y >> 3) * 2 + uFrame & 3 : (here.x >> 3) + (here.y >> 3) + uFrame & 1;
+    if (frames > 8.0 && uGlowCount == 0 && (uThrifty ? turn != 0 : turn == 0)) {
+        // Half of the picture, or more, rests in turns once there is enough to go by. In squares, as the card works on groups of pixels.
         oLight = old;
         oSurface = vec4(folded(n), isSky ? -1.0 : dist, frames);
         return;

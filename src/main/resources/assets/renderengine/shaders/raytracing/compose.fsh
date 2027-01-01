@@ -19,6 +19,14 @@ uniform bool uHasShadows;
 uniform sampler2D uAround;
 uniform bool uHasAround;
 uniform vec3 uAirColor;
+/** Fog on the ground, and in alpha what it leaves of all behind it. As large as the light from around. */
+uniform sampler2D uMist;
+uniform bool uHasMist;
+/** See Footprints. */
+uniform vec4 uPrints[128];
+uniform int uPrintCount;
+uniform vec4 uPrintBox;
+uniform float uPrintStrength;
 /** The depth that these pictures were made with, which may be a few frames old, and the camera of then. */
 uniform sampler2D uOldDepth;
 uniform mat4 uOldView;
@@ -184,6 +192,29 @@ vec2 heatAt(float dist) {
     return vUv + wave * vec2(0.0045, 0.003) * strength * uLavaHeat;
 }
 
+/** What footprints make of the color of the ground. @param at from the block of the viewer */
+float printsAt(vec3 at) {
+    if (any(lessThan(at.xz, uPrintBox.xy)) || any(greaterThan(at.xz, uPrintBox.zw))) {
+        return 1.0;
+    }
+    float deep = 0.0;
+    float rim = 0.0;
+    for (int i = 0; i < uPrintCount; i++) {
+        vec4 print = uPrints[i * 2];
+        vec4 how = uPrints[i * 2 + 1];
+        vec2 away = (at.xz - print.xz) / how.z;
+        if (abs(at.y - print.y) > 0.1 || dot(away, away) > 0.07) {
+            continue;
+        }
+        vec2 on = vec2(dot(away, how.xy), dot(away, vec2(-how.y, how.x)));
+        // The ball of the foot and the heel.
+        float edge = min(length((on - vec2(0.045, 0.0)) / vec2(0.095, 0.056)), length((on + vec2(0.085, 0.0)) / vec2(0.055, 0.045)));
+        deep = max(deep, (1.0 - smoothstep(0.72, 1.0, edge)) * print.w * mix(1.0, 0.75, how.w));
+        rim = max(rim, smoothstep(0.9, 1.1, edge) * (1.0 - smoothstep(1.1, 1.45, edge)) * print.w * (1.0 - how.w));
+    }
+    return 1.0 - deep * 0.6 * uPrintStrength + rim * (1.0 - deep) * 0.16 * uPrintStrength;
+}
+
 void main() {
     vec2 from = vUv;
     bool inLava = uLava && isLava(uEye);
@@ -199,10 +230,22 @@ void main() {
 
     ivec2 taps[4];
     float weights[4];
-    vec3 side = isSky || !uHasShadows && !uHasReflections && !uHasOwn && !uHasAround ? vec3(0.0) : sideAt(p);
+    vec3 side = isSky || !uHasShadows && !uHasReflections && !uHasOwn && !uHasAround && !uHasMist && uPrintCount == 0 ? vec3(0.0) : sideAt(p);
     vec4 around = vec4(1.0, 1.0, 1.0, 0.0);
+    vec4 mist = vec4(0.0, 0.0, 0.0, 1.0);
+    if (uHasAround || uHasMist) {
+        findOld(uHasAround ? textureSize(uAround, 0) : textureSize(uMist, 0), p, side, isSky, dist, taps, weights);
+    }
+    if (uHasMist) {
+        mist = vec4(0.0);
+        for (int i = 0; i < 4; i++) {
+            mist += texelFetch(uMist, taps[i], 0) * weights[i];
+        }
+    }
+    if (uPrintCount > 0 && !isSky && side.y > 0.8 && dist < 32.0) {
+        color *= printsAt(p + uInBlock);
+    }
     if (uHasAround) {
-        findOld(textureSize(uAround, 0), p, side, isSky, dist, taps, weights);
         around = vec4(0.0);
         for (int i = 0; i < 4; i++) {
             around += texelFetch(uAround, taps[i], 0) * weights[i];
@@ -210,7 +253,7 @@ void main() {
         if (!isSky && !inLava) {
             // The color of what is around counts more than its light, or white things would only get whiter.
             float bright = dot(around.rgb, vec3(0.2126, 0.7152, 0.0722));
-            color *= max(mix(vec3(bright), around.rgb, 1.45), vec3(0.0)) / (1.0 + 0.3 * max(bright - 1.0, 0.0));
+            color *= max(mix(vec3(bright), around.rgb, 1.45), vec3(0.0)) / (1.0 + 0.3 * clamp(bright - 1.0, 0.0, 1.0));
         }
     }
     if (uHasShadows || uHasReflections || uHasOwn) {
@@ -271,6 +314,7 @@ void main() {
     }
     if (!inLava) {
         color += around.a * uAirColor;
+        color = color * mist.a + mist.rgb;
     }
 
     float entry = way.y == 0.0 ? 1.0e5 : max(0.0, min((uCloudHeight.x - uEye.y) / way.y, (uCloudHeight.y - uEye.y) / way.y));

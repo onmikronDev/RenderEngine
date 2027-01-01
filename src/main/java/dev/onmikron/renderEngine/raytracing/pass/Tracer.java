@@ -25,7 +25,8 @@ public final class Tracer {
     public static final int LIGHT = 3;
     /** From shaders of effects. */
     public static final int OWN = 4;
-    public static final int PICTURES = 5;
+    public static final int FOG = 5;
+    public static final int PICTURES = 6;
     /** As in reflect.fsh: how many states of blocks are in a row of {@link #skins}. */
     private static final int SKINS_A_ROW = 146;
     private static final int NOISE = 128;
@@ -48,9 +49,10 @@ public final class Tracer {
     private final ShadowPass shadows = new ShadowPass();
     private final LightPass lights = new LightPass();
     private final ReflectPass reflections = new ReflectPass();
+    private final FogPass fog = new FogPass();
     private final OwnPass own = new OwnPass();
     /** In the order they are drawn: reflections show clouds and shadows. */
-    private final List<TracePass> passes = List.of(this.clouds, this.shadows, this.lights, this.reflections, this.own);
+    private final List<TracePass> passes = List.of(this.clouds, this.shadows, this.lights, this.reflections, this.fog, this.own);
     private final Clock clock;
     /** The one before this. */
     final Shot last = new Shot();
@@ -229,13 +231,14 @@ public final class Tracer {
         return shot.world == this.last.world && Math.abs(moved[0]) + Math.abs(moved[1]) + Math.abs(moved[2]) < 16.0F;
     }
 
-    /** What the last {@link #run} made, one of {@link #CLOUDS}, {@link #SHADOWS}, {@link #REFLECTIONS}, {@link #LIGHT} and {@link #OWN}. */
+    /** What the last {@link #run} made, one of {@link #CLOUDS}, {@link #SHADOWS}, {@link #REFLECTIONS}, {@link #LIGHT}, {@link #OWN} and {@link #FOG}. */
     public int texture(int which) {
         return (switch (which) {
             case CLOUDS -> this.clouds;
             case SHADOWS -> this.shadows;
             case LIGHT -> this.lights;
             case OWN -> this.own;
+            case FOG -> this.fog;
             default -> this.reflections;
         }).texture();
     }

@@ -36,6 +36,8 @@ const vec3 LIGHTNING = vec3(0.62, 0.72, 1.0);
 bool wantsFigures = true;
 /** Not on dry blocks, where uBright does not count. */
 bool inWater = true;
+/** Whether what it shows may be less exact. */
+bool isRough = false;
 /** Whether that is so for all bodies, also those on the screen. */
 bool isMirrored = false;
 
@@ -188,7 +190,7 @@ vec3 behindGlass(vec3 o, vec3 d, float dist) {
     seenAt = t;
     vec3 color;
     float at;
-    if (uEntities && dist < 40.0 && hitScreen(o, d, min(t, 24.0), color, at)) {
+    if (uEntities && dist < (isRough ? 16.0 : 40.0) && hitScreen(o, d, min(t, 24.0), color, at)) {
         seenAt = at;
         return mix(uHorizon, color, clearAt(at));
     }
@@ -220,10 +222,10 @@ vec3 behindGlass(vec3 o, vec3 d, float dist) {
                 float far;
                 vec3 there;
                 vec4 other;
-                sun = trace(hit + n * 0.02, uSunDir, 64.0, BLOCKS, far, there, other) ? 0.0 : 1.0;
+                sun = isRough ? smoothstep(0.85, 1.0, light.x) : trace(hit + n * 0.02, uSunDir, 64.0, BLOCKS, far, there, other) ? 0.0 : 1.0;
             }
             color *= sunOn(n, light, sun);
-            if (uTinted && sun > 0.0) {
+            if (uTinted && sun > 0.0 && !isRough) {
                 color *= sunThrough(hit + n * 0.02, light.x, sun);
             }
         }
@@ -245,7 +247,7 @@ vec3 behindGlass(vec3 o, vec3 d, float dist) {
 /** @param dist from the eye to where the ray starts */
 vec3 seenFrom(vec3 o, vec3 d, float dist) {
     vec3 behind = behindGlass(o, d, dist);
-    if (!uTinted || !uHasAtlas) {
+    if (!uTinted || !uHasAtlas || isRough) {
         return behind;
     }
     float longest = min(seenAt, 48.0);
