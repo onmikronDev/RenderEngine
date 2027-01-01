@@ -11,6 +11,7 @@ Start with the first two. The rest is there for when you need it.
 | [In the world](SCENE.md) | Boxes, rings, light, text, items and players in the world |
 | [On the screen](SCREEN.md) | Text, bars, items and shapes on the HUD |
 | [Panels](PANELS.md) | Panels that fit what is in them and that the player can move: `movable` |
+| [Pictures, GIFs and videos](MEDIA.md) | `Media` from a file, a link or the game, on the screen and in the world |
 | [Animations](ANIMATIONS.md) | Coming and going, turning, and animations of your own |
 | [Effects](EFFECTS.md) | Blur, glow, shadow, outline, gradient, tint, `opacity`, and effects of your own |
 | [Shaders of your own](SHADERS.md) | GLSL of your own in the world, on the screen and over the whole picture |

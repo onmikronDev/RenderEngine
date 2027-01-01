@@ -66,6 +66,38 @@ Quatro painéis com efeitos e `opacity`. Abra o chat e arraste; o botão direito
 RenderEngine.add(new PanelsExample());
 ```
 
+## Imagens, GIFs e vídeos
+
+Um em um painel que pode ser movido e como uma tela no mundo. [`MediaExample.java`](../examples/MediaExample.java)
+
+```java
+RenderEngine.add(new MediaExample(Media.of("https://example.com/cat.gif"), x, y, z));
+```
+
+## Anéis
+
+Vida, fome e experiência como anéis, e um que corre em volta da mira. [`RingExample.java`](../examples/RingExample.java)
+
+```java
+RenderEngine.add(new RingExample());
+```
+
+## Notificações
+
+Avisa quando o item da mão muda ou o player leva dano. [`NotificationsExample.java`](../examples/NotificationsExample.java)
+
+```java
+RenderEngine.add(new NotificationsExample());
+```
+
+## Várias coisas com um efeito
+
+Linhas e modelos com luz e contorno em volta do conjunto, com `group`. [`GroupExample.java`](../examples/GroupExample.java)
+
+```java
+RenderEngine.add(new GroupExample(x, y, z));
+```
+
 ## Efeitos
 
 Blur, brilho, gradiente, cor, `opacity`, e uma animação e um efeito próprios, em modelos e formas. [`EffectsExample.java`](../examples/EffectsExample.java), [`SwordSpin.java`](../examples/SwordSpin.java), [`Hologram.java`](../examples/Hologram.java)

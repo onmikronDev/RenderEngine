@@ -1,5 +1,6 @@
 package dev.onmikron.renderEngine.screen;
 
+import dev.onmikron.renderEngine.picture.Media;
 import dev.onmikron.renderEngine.text.FontManager;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.item.ItemStack;
@@ -28,6 +29,8 @@ public final class Content {
     private static final float TEXT = 10.0F;
     private static final float BAR_WIDTH = 60.0F;
     private static final float BAR_HEIGHT = 4.0F;
+    /** As a part of its size. */
+    private static final float RING_WIDTH = 0.12F;
     private static final float ITEM = 16.0F;
     /** What {@link Screen#entity} calls its size, for a player as high as 1. */
     private static final float ENTITY_SIZE = 0.48F;
@@ -87,6 +90,15 @@ public final class Content {
         return add(new Piece(BAR_WIDTH, BAR_HEIGHT, true, (screen, x, y, w, h) -> screen.bar(x, y, w, h, part, argb)));
     }
 
+    /** A bar that goes around. @param part how full it is, from 0 to 1 @param size how wide and high it is */
+    public Content ring(float part, float size) {
+        return piece(size, size, (screen, x, y, w, h) -> screen.ring(x + w * 0.5F, y + h * 0.5F, size * 0.5F, size * RING_WIDTH, part));
+    }
+
+    public Content ring(float part, float size, int argb) {
+        return piece(size, size, (screen, x, y, w, h) -> screen.ring(x + w * 0.5F, y + h * 0.5F, size * 0.5F, size * RING_WIDTH, part, argb));
+    }
+
     /** Nothing for null. */
     public Content item(ItemStack stack) {
         return item(stack, ITEM);
@@ -94,6 +106,11 @@ public final class Content {
 
     public Content item(ItemStack stack, float size) {
         return stack == null ? this : piece(size, size, (screen, x, y, w, h) -> screen.item(stack, x, y, size));
+    }
+
+    /** A picture, GIF or video. It has its room also before it is there, so the panel does not change. */
+    public Content picture(Media media, float w, float h) {
+        return piece(w, h, (screen, x, y, wide, high) -> screen.picture(media, x, y, wide, high));
     }
 
     /** The model of a player or mob. @param high how much room it has */

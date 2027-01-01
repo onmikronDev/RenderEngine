@@ -33,6 +33,10 @@ All shapes, lights, texts and models also have [`.animation(..)`](ANIMATIONS.md)
 | `textured().texture(t).color(argb).corner(x, y, z, u, v)` | sides with pictures, thousands if need be (bodies that fall apart); `.light(packed)`, `.onlyColor()`, `.nearer(distance)` |
 | `aura(shape).corner(plane, right, up, out, along, across)` | a shape of `aura.fsh` on sides that bend (wings); `.colors`, `.alpha`, `.age` |
 | `board(x, y, z, yaw, pitch, pixel, board -> ...)` | a menu of the game that stands in the world: `board.picture`, `text`, `item`, `count`; `board.color(..)` and `board.opacity(..)` count for what comes after them |
+| `picture(media, x, y, z, high)` | a picture, GIF or video, see [Media](MEDIA.md) |
+| `group(x, y, z, reach, () -> ...)` | several things as one, with `.effect`, `.animation` and `.opacity`, see [Effects](EFFECTS.md) |
+
+Everything that is seen has `.animation`, `.effect` and `.opacity`, except `textured`, `aura` and `custom`: put those into a `group`. A `lamp` in a `group` follows its animation and opacity.
 | `sides().solid()`, also `.above(y)` and `.below(y)` | a body of many sides that hides its own far side, cut at a height |
 | `custom(() -> ...)` | own OpenGL; may leave everything as it likes. `WorldState.begin()` sets up the usual |
 

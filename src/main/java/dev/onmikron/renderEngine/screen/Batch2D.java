@@ -23,7 +23,7 @@ public final class Batch2D {
     /**
      * x, y, u, v, color, then the shape and four shorts. For a panel these are width, height, radius, border width and
      * the border color, over the blurred {@link Backdrop} also the tint plus 1 above the border's alpha; for a glyph -1, the baseline, the size of an em, an em in the atlas, and its part of the atlas;
-     * for a rectangle 0, and the way to the opposite corner, for a bar also 1 and its inset. ui.vsh needs them to put everything on whole pixels.
+     * for a rectangle 0, and the way to the opposite corner, for a bar also 1 and its inset; for an arc 0, its width, and where its middle and its ends are. ui.vsh needs them to put everything on whole pixels.
      */
     private static final int VERTEX_INTS = 11;
     private static final int VERTEX_BYTES = VERTEX_INTS * 4;
@@ -34,6 +34,8 @@ public final class Batch2D {
     private static final float NO_TEXTURE = -1.0F;
     /** Marks one that is turned, whose corners stay where they are. */
     private static final float TURNED = -2.0F;
+    /** The middle of an arc, whose coordinates are all below {@link #TURNED}. */
+    private static final float ARC = -8.0F;
     private static final int GLYPH = Float.floatToRawIntBits(-1.0F);
 
     private static int[] data = new int[VERTEX_INTS * 4 * 256];
@@ -224,6 +226,28 @@ public final class Batch2D {
             float cornerY = i == 0 || i == 3 ? -dy : dy;
             vertex(centerX + cornerX * cos - cornerY * sin, centerY + cornerX * sin + cornerY * cos,
                     TURNED, TURNED, rgba, 0, 0, 0, 0, 0, 0);
+        }
+    }
+
+    /**
+     * A part of a ring with round ends.
+     *
+     * @param radius to its outer edge
+     * @param from   where its middle is, in radians clockwise from the top
+     * @param half   from there to an end, or from pi on for all of it
+     */
+    static void arc(float centerX, float centerY, float radius, float width, float from, float half, int color) {
+        reserve();
+        int rgba = rgba(color);
+        int thick = Float.floatToRawIntBits(width / radius);
+        int middle = Float.floatToRawIntBits(from);
+        int side = Float.floatToRawIntBits(half);
+        // A bit more on each side, for pixels that it only touches.
+        float far = 1.0F + Math.min(1.0F, 1.0F / radius);
+        for (int i = 0; i < 4; i++) {
+            float right = i < 2 ? -far : far;
+            float down = i == 0 || i == 3 ? -far : far;
+            vertex(centerX + right * radius, centerY + down * radius, ARC + right, ARC + down, rgba, 0, thick, middle, side, 0, 0);
         }
     }
 

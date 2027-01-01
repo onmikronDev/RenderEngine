@@ -108,7 +108,7 @@ Não guarde nada em campos: `apply` é chamado em cada quadro e para cada coisa,
 | `scene.animated(anim, what, t -> place, t -> ...)` | no mundo; `grow` é em torno desse lugar, `slide(x, y, z)` em blocos com y para cima |
 | `scene.animated(anim, true or false, x, y, z, () -> ...)` | o mesmo sem dados |
 | `scene.animated(anim, place -> ...)` | no mundo, todos os lugares que foram tocados; para outras coisas `(Hit hit) -> hit.place(), hit -> ...` |
-| `screen.faded(opacity, () -> …)` | transparente como uma coisa só, quando a opacidade já é conhecida |
+| `screen.group(x, y, w, h, () -> ...)`, `scene.group(x, y, z, reach, () -> ...)` | várias coisas como uma só, que entra sozinha quando é desenhada, com `.animation`, `.effect` e `.opacity`; veja [Efeitos](EFFECTS.pt-BR.md#3-várias-coisas-como-uma-só-group) |
 
 ![Lista](images/list.gif)
 
@@ -145,4 +145,4 @@ Código: [`ListExample.java`](../examples/ListExample.java), [`HitExample.java`]
 
 ---
 
-← [Painéis](PANELS.pt-BR.md) · [Efeitos](EFFECTS.pt-BR.md) →
+← [Mídia](MEDIA.pt-BR.md) · [Efeitos](EFFECTS.pt-BR.md) →

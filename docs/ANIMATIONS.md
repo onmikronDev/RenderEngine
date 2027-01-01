@@ -108,7 +108,7 @@ Keep nothing in fields: `apply` is called for each picture and each thing, and a
 | `scene.animated(anim, what, t -> place, t -> ...)` | in the world; `grow` is around that place, `slide(x, y, z)` in blocks with y up |
 | `scene.animated(anim, true or false, x, y, z, () -> ...)` | the same without data |
 | `scene.animated(anim, place -> ...)` | in the world, all places that were played; for other things `(Hit hit) -> hit.place(), hit -> ...` |
-| `screen.faded(opacity, () -> …)` | see-through as one, where the opacity is known already |
+| `screen.group(x, y, w, h, () -> ...)`, `scene.group(x, y, z, reach, () -> ...)` | several things as one that comes by itself when it is drawn, with `.animation`, `.effect` and `.opacity`; see [Effects](EFFECTS.md#3-several-things-as-one-group) |
 
 ![List](images/list.gif)
 
@@ -145,4 +145,4 @@ Code: [`ListExample.java`](../examples/ListExample.java), [`HitExample.java`](..
 
 ---
 
-← [Panels](PANELS.md) · [Effects](EFFECTS.md) →
+← [Media](MEDIA.md) · [Effects](EFFECTS.md) →

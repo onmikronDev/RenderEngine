@@ -46,7 +46,32 @@ From 0, which is not there at all, to 1. All of it becomes see-through as one, s
 - `surface.opacity(..)` in `apply` is for one that changes all the time.
 - `pose.opacity(..)` is the same in an [animation](ANIMATIONS.md).
 
-## 3. One of your own
+## 3. Several things as one: `group`
+
+Light, shadow and outline go around all of it, not around each:
+
+```java
+screen.group(x, y, w, h, () -> {
+    screen.rect(x, y, 60, 12, 0x90101218);
+    screen.text("speed", x + 4, y + 1);
+    screen.rect(x, y + 12, 40, 12, 0x90101218);
+    screen.text("fly", x + 4, y + 13);
+}).effect(glass).animation(anim).opacity(0.8F);
+
+scene.group(x, y, z, 1.5, () -> {
+    scene.block(state, x, y - 0.5, z, 0.7);
+    scene.item(sword, x, y + 0.5, z, 1);
+}).effect(glass);
+```
+
+- On the screen say where all of it is; in the world its middle and how far it reaches from there, in blocks. What is far outside is cut off.
+- Text, pictures, items and bars have no `.effect(..)` of their own: put them into a group.
+- Text on a background gets no outline, as there is nothing free around it.
+- It can hold an `animatedList`, and the outline follows its rows. It can be within another group.
+
+Code: [`GroupExample.java`](../examples/GroupExample.java)
+
+## 4. One of your own
 
 Extend `Effects` and override `apply`. What never changes goes into the constructor:
 
@@ -73,7 +98,7 @@ Effects.of(glass, new Hologram());        // several at once; the later ones win
 
 `surface` has all that `Effects` has, and `shader`.
 
-## 4. With a shader
+## 5. With a shader
 
 A file in `assets/renderengine/shaders`. It gets what was drawn and gives back what is shown:
 

@@ -66,6 +66,38 @@ Four panels with effects and `opacity`. Open the chat and drag them; the right b
 RenderEngine.add(new PanelsExample());
 ```
 
+## Pictures, GIFs and videos
+
+One on a panel that can be moved and as a screen in the world. [`MediaExample.java`](../examples/MediaExample.java)
+
+```java
+RenderEngine.add(new MediaExample(Media.of("https://example.com/cat.gif"), x, y, z));
+```
+
+## Rings
+
+Health, food and experience as rings, and one that runs around the crosshair. [`RingExample.java`](../examples/RingExample.java)
+
+```java
+RenderEngine.add(new RingExample());
+```
+
+## Notifications
+
+Says when another item is in the hand or the player is hurt. [`NotificationsExample.java`](../examples/NotificationsExample.java)
+
+```java
+RenderEngine.add(new NotificationsExample());
+```
+
+## Several things with one effect
+
+Rows and models whose light and outline go around all of them, with `group`. [`GroupExample.java`](../examples/GroupExample.java)
+
+```java
+RenderEngine.add(new GroupExample(x, y, z));
+```
+
 ## Effects
 
 Blur, glow, gradient, tint, `opacity`, and an animation and an effect of your own, on models and shapes. [`EffectsExample.java`](../examples/EffectsExample.java), [`SwordSpin.java`](../examples/SwordSpin.java), [`Hologram.java`](../examples/Hologram.java)

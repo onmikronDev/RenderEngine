@@ -64,6 +64,7 @@ public final class Board {
         GlStateManager.enableDepth();
         GlStateManager.depthMask(true);
         GlStateManager.enableCull();
+        GlStateManager.enableTexture2D();
         GL11.glDepthRange(0.0D, NEAREST);
         try {
             GlStateManager.translate(x, y, z);

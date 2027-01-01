@@ -46,7 +46,32 @@ De 0, que não aparece, a 1. Tudo fica transparente como uma coisa só, então o
 - `surface.opacity(..)` em `apply` é para uma que muda o tempo todo.
 - `pose.opacity(..)` é o mesmo em uma [animação](ANIMATIONS.pt-BR.md).
 
-## 3. Um seu
+## 3. Várias coisas como uma só: `group`
+
+Luz, sombra e contorno ficam em volta do conjunto, não de cada coisa:
+
+```java
+screen.group(x, y, w, h, () -> {
+    screen.rect(x, y, 60, 12, 0x90101218);
+    screen.text("speed", x + 4, y + 1);
+    screen.rect(x, y + 12, 40, 12, 0x90101218);
+    screen.text("fly", x + 4, y + 13);
+}).effect(glass).animation(anim).opacity(0.8F);
+
+scene.group(x, y, z, 1.5, () -> {
+    scene.block(state, x, y - 0.5, z, 0.7);
+    scene.item(sword, x, y + 0.5, z, 1);
+}).effect(glass);
+```
+
+- Na tela, diga onde fica o conjunto; no mundo, o meio dele e até onde ele vai a partir dali, em blocos. O que fica muito fora é cortado.
+- Texto, imagem, item e barra não têm `.effect(..)` próprio: coloque-os em um grupo.
+- Texto sobre um fundo não ganha contorno, pois não há nada livre em volta dele.
+- Pode conter um `animatedList`, e o contorno acompanha as linhas. Um grupo pode ficar dentro de outro.
+
+Código: [`GroupExample.java`](../examples/GroupExample.java)
+
+## 4. Um seu
 
 Estenda `Effects` e sobrescreva `apply`. O que nunca muda vai no construtor:
 
@@ -73,7 +98,7 @@ Effects.of(glass, new Hologram());        // vários ao mesmo tempo; os últimos
 
 `surface` tem tudo que `Effects` tem, e `shader`.
 
-## 4. Com um shader
+## 5. Com um shader
 
 Um arquivo em `assets/renderengine/shaders`. Ele recebe o que foi desenhado e devolve o que aparece:
 

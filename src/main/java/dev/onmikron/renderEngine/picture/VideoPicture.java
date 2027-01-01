@@ -56,6 +56,20 @@ public final class VideoPicture {
         GlStateManager.bindTexture(0);
     }
 
+    /** All planes one after another, without anything between their rows. */
+    void upload(int width, int height, ByteBuffer planes) {
+        int half = (width + 1) / 2;
+        int blue = width * height;
+        int red = blue + half * ((height + 1) / 2);
+        upload(width, height, new ByteBuffer[]{from(planes, 0), from(planes, blue), from(planes, red)}, new int[]{width, half, half});
+    }
+
+    private static ByteBuffer from(ByteBuffer all, int at) {
+        ByteBuffer part = all.duplicate();
+        part.position(at);
+        return part;
+    }
+
     public boolean isEmpty() {
         return this.width == 0;
     }
@@ -65,10 +79,7 @@ public final class VideoPicture {
         if (isEmpty() || w <= 0.0F || h <= 0.0F) {
             return;
         }
-        if (shader == null) {
-            shader = new ShaderProgram("scene/quad.vsh", "picture/video.fsh");
-        }
-        if (!shader.isValid()) {
+        if (!isPossible()) {
             return;
         }
         float scale = Math.min(w / this.width, h / this.height);
@@ -76,11 +87,36 @@ public final class VideoPicture {
         float shownH = this.height * scale;
         Screen.get().shaded(shader, x + (w - shownW) * 0.5F, y + (h - shownH) * 0.5F, shownW, shownH, () -> {
             bind(true);
-            for (int i = 0; i < SAMPLERS.length; i++) {
-                shader.setUniform1i(SAMPLERS[i], i);
-            }
-            shader.setUniform1f("uAlpha", alpha * Batch2D.getOpacity());
+            set(alpha * Batch2D.getOpacity());
         });
+        bind(false);
+    }
+
+    private static boolean isPossible() {
+        if (shader == null) {
+            shader = new ShaderProgram("scene/quad.vsh", "picture/video.fsh");
+        }
+        return shader.isValid();
+    }
+
+    private static void set(float alpha) {
+        for (int i = 0; i < SAMPLERS.length; i++) {
+            shader.setUniform1i(SAMPLERS[i], i);
+        }
+        shader.setUniform1f("uAlpha", alpha);
+    }
+
+    /** What is drawn until {@link #end} shows it, with coordinates from 0 to 1. */
+    void begin(float alpha) {
+        if (isPossible()) {
+            bind(true);
+            shader.bind();
+            set(alpha);
+        }
+    }
+
+    void end() {
+        ShaderProgram.unbind();
         bind(false);
     }
 

@@ -29,7 +29,7 @@ RenderEngine.add(RenderEffect.screen(screen -> {
 
 ## Exemplos de código
 
-Prontos para copiar para o seu client. Todos os onze estão em [Exemplos](docs/EXAMPLES.pt-BR.md).
+Prontos para copiar para o seu client. Todos estão em [Exemplos](docs/EXAMPLES.pt-BR.md).
 
 ### Painéis que o player pode mover
 
@@ -86,7 +86,7 @@ Copie `src/main/java/dev` e `src/main/resources/assets/renderengine` para o seu 
 Todas as páginas estão na **[documentação](docs/README.pt-BR.md)**.
 
 - **Começar:** [Instalação](docs/INSTALL.pt-BR.md) · [Primeiro efeito](docs/START.pt-BR.md) · [Exemplos](docs/EXAMPLES.pt-BR.md)
-- **Desenhar:** [No mundo](docs/SCENE.pt-BR.md) · [Na tela](docs/SCREEN.pt-BR.md) · [Painéis e `movable`](docs/PANELS.pt-BR.md)
+- **Desenhar:** [No mundo](docs/SCENE.pt-BR.md) · [Na tela](docs/SCREEN.pt-BR.md) · [Painéis e `movable`](docs/PANELS.pt-BR.md) · [Imagens, GIFs e vídeos](docs/MEDIA.pt-BR.md)
 - **Deixar bonito:** [Animações](docs/ANIMATIONS.pt-BR.md) · [Efeitos e `opacity`](docs/EFFECTS.pt-BR.md)
 - **Ir além:** [Shaders](docs/SHADERS.pt-BR.md) · [Raytracing](docs/RAYTRACING.pt-BR.md) · [Avançado](docs/ADVANCED.pt-BR.md)
 - **O que mudou:** [Mudanças](CHANGELOG.pt-BR.md)

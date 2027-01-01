@@ -1,7 +1,7 @@
 #version 120
 
 // Everything Batch2D draws: a rounded box where the shape has a size, text from the atlas where it is negative, and
-// otherwise a plain rectangle.
+// otherwise a plain rectangle or a part of a ring.
 
 uniform sampler2D uAtlas;
 uniform vec2 uUnitRange; // distance range divided by the atlas size
@@ -10,12 +10,13 @@ uniform vec2 uScreen; // in pixels
 
 varying vec2 vTexCoord;   // for a box, the position in it from 0 to 1
 varying vec4 vColor;
-varying vec4 vShape;      // width, height, corner radius, border width
+varying vec4 vShape;      // width, height, corner radius, border width; for an arc 0, its width, where its middle is and how far its ends are
 varying vec4 vBorderColor;
 varying float vSnapped;
 varying float vWeight;
 varying float vTint;
 
+const float ARC = -8.0; // the middle of an arc, see Batch2D
 const float RANGE_EM = 4.0 / 48.0; // the atlas' distance range in em
 
 float median(float r, float g, float b) {
@@ -50,6 +51,17 @@ float textAlpha(vec2 stepX, vec2 stepY, float pixelRange) {
     return sum / 16.0;
 }
 
+// The outer edge is 1 away from the middle.
+float arcDistance(vec2 at) {
+    float halfWidth = vShape.y * 0.5;
+    float line = 1.0 - halfWidth;
+    float turn = vShape.z;
+    vec2 p = vec2(abs(at.x * cos(turn) + at.y * sin(turn)), at.x * sin(turn) - at.y * cos(turn));
+    vec2 end = vec2(sin(vShape.w), cos(vShape.w));
+    bool past = vShape.w < 3.1415 && end.y * p.x > end.x * p.y;
+    return (past ? length(p - end * line) : abs(length(p) - line)) - halfWidth;
+}
+
 void main() {
     // Derivatives have to be taken for every pixel, whatever it shows.
     vec2 stepX = dFdx(vTexCoord);
@@ -76,6 +88,8 @@ void main() {
         }
     } else if (vShape.x < 0.0) {
         alpha = textAlpha(stepX, stepY, 0.5 * dot(uUnitRange, 1.0 / texelStep));
+    } else if (vTexCoord.x < ARC + 4.0) {
+        alpha = clamp(0.5 - arcDistance(vTexCoord - ARC) / max(length(vec2(stepX.x, stepY.x)), 1e-6), 0.0, 1.0);
     }
     if (alpha <= 0.001) discard;
     gl_FragColor = vec4(color.rgb, color.a * alpha);

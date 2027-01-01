@@ -10,6 +10,7 @@ import dev.onmikron.renderEngine.effect.Surface;
 import dev.onmikron.renderEngine.entity.Figures;
 import dev.onmikron.renderEngine.entity.PlayerBody;
 import dev.onmikron.renderEngine.gl.GlState;
+import dev.onmikron.renderEngine.picture.Media;
 import dev.onmikron.renderEngine.post.EffectCanvas;
 import dev.onmikron.renderEngine.scene.light.AuraMesh;
 import dev.onmikron.renderEngine.scene.light.Glow;
@@ -25,6 +26,7 @@ import dev.onmikron.renderEngine.scene.shape.ShaderShape;
 import dev.onmikron.renderEngine.scene.shape.Shape;
 import dev.onmikron.renderEngine.scene.shape.TexturedMesh;
 import dev.onmikron.renderEngine.scene.shape.Trace;
+import dev.onmikron.renderEngine.scene.shape.WorldPicture;
 import dev.onmikron.renderEngine.text.FontManager;
 import dev.onmikron.renderEngine.text.MsdfFont;
 import dev.onmikron.renderEngine.text.WorldText;
@@ -85,6 +87,8 @@ public final class Scene {
     private List<TexturedMesh> meshes;
     /** The last one asked for: how it looks is only known when the next one comes. */
     private Shape open;
+    /** The same for a group, and how to draw it. */
+    private Runnable openGroup;
 
     public Scene(Frame frame, boolean reflection) {
         this.frame = frame;
@@ -246,7 +250,11 @@ public final class Scene {
     }
 
     /** The model of a player in one color, which may be see-through. */
-    public void player(AbstractClientPlayer player, double x, double y, double z, float yaw, float pitch, int argb) {
+    public Group player(AbstractClientPlayer player, double x, double y, double z, float yaw, float pitch, int argb) {
+        return group(x, y + player.height * 0.5D, z, player.height, () -> drawPlayer(player, x, y, z, yaw, pitch, argb));
+    }
+
+    private void drawPlayer(AbstractClientPlayer player, double x, double y, double z, float yaw, float pitch, int argb) {
         Render<?> render = Minecraft.getMinecraft().getRenderManager().getEntityRenderObject(player);
         if (!(render instanceof RenderPlayer)) {
             return;
@@ -313,7 +321,22 @@ public final class Scene {
      * @param light one of those a {@link #streak} can have
      * @param age   as in {@link Glow#age}
      */
-    public void ribbon(Light light, List<RibbonPoint> points, float age) {
+    public Group ribbon(Light light, List<RibbonPoint> points, float age) {
+        if (points.isEmpty()) {
+            return new Group();
+        }
+        // It is drawn later, when the list may have changed.
+        List<RibbonPoint> all = ImmutableList.copyOf(points);
+        AxisAlignedBB box = null;
+        for (RibbonPoint point : all) {
+            AxisAlignedBB one = new AxisAlignedBB(point.x(), point.y(), point.z(), point.x(), point.y(), point.z()).expand(point.width(), point.width(), point.width());
+            box = box == null ? one : box.union(one);
+        }
+        double reach = Math.max(box.maxX - box.minX, Math.max(box.maxY - box.minY, box.maxZ - box.minZ)) * 0.5D;
+        return group((box.minX + box.maxX) * 0.5D, (box.minY + box.maxY) * 0.5D, (box.minZ + box.maxZ) * 0.5D, reach, () -> drawRibbon(light, all, age));
+    }
+
+    private void drawRibbon(Light light, List<RibbonPoint> points, float age) {
         WorldPlane camera = WorldProjection.camera();
         Vec3 eye = new Vec3(camera.x() + this.frame.originX(), camera.y() + this.frame.originY(), camera.z() + this.frame.originZ());
         RibbonPoint last = null;
@@ -381,6 +404,15 @@ public final class Scene {
         return add(WorldModel.model(texture, model, (float) (x - this.frame.originX()), (float) (y - this.frame.originY()), (float) (z - this.frame.originZ()), (float) size));
     }
 
+    /** A picture, GIF or video from a file or link. Faces the viewer unless told otherwise. @param high in blocks; it is as wide as it has to be */
+    public WorldPicture picture(Media media, double x, double y, double z, double high) {
+        close();
+        endRow();
+        WorldPicture picture = new WorldPicture(media, (float) (x - this.frame.originX()), (float) (y - this.frame.originY()), (float) (z - this.frame.originZ()), (float) high);
+        this.steps.add(picture::draw);
+        return picture;
+    }
+
     /** One in the place of that block. */
     public WorldModel block(IBlockState state, BlockPos pos) {
         return block(state, pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D, 1.0D);
@@ -393,9 +425,9 @@ public final class Scene {
      * @param pixel   one of the menu's in blocks
      * @param drawing runs later, when it is drawn
      */
-    public void board(double x, double y, double z, float yaw, float pitch, float pixel, Consumer<Board> drawing) {
-        custom(() -> Board.draw((float) (x - this.frame.originX()), (float) (y - this.frame.originY()), (float) (z - this.frame.originZ()),
-                yaw, pitch, pixel, drawing));
+    public Group board(double x, double y, double z, float yaw, float pitch, float pixel, Consumer<Board> drawing) {
+        return group(x, y, z, 0.0D, () -> custom(() -> Board.draw((float) (x - this.frame.originX()), (float) (y - this.frame.originY()), (float) (z - this.frame.originZ()),
+                yaw, pitch, pixel, drawing)));
     }
 
     /** Sides with pictures on them, thousands if need be. */
@@ -441,6 +473,8 @@ public final class Scene {
 
     /**
      * Lights up blocks around it where raytracing is on, and is not seen itself.
+     *
+     * It can be in a {@link #group}, whose animation and opacity count for it too.
      *
      * @param strength about 0.2 for a small one
      */
@@ -522,7 +556,7 @@ public final class Scene {
 
     /**
      * What is drawn in there comes and goes, all of it as one: draw it as if it stood still and were all there. Can be within
-     * another. For {@link #figures} only use {@code fade}, or they leave their players.
+     * another. What moves {@link #figures} makes them leave their players.
      *
      * @param show whether it should be there; call this also while not, or it cannot go
      * @param x    the place that it grows around, also y and z
@@ -559,7 +593,32 @@ public final class Scene {
         animated(animation, (Vec3 at) -> at, drawing);
     }
 
+    /**
+     * What is drawn in there moves and looks like one thing, see {@link Group}: say so right after this, as for a shape.
+     *
+     * @param x     its middle, which it turns and grows around, also y and z
+     * @param reach from there to its farthest side; what an effect is for and is far outside of that is cut off. 0 if you do not
+     *              know, which costs an effect more
+     */
+    public Group group(double x, double y, double z, double reach, Runnable drawing) {
+        close();
+        Group group = new Group();
+        this.openGroup = () -> {
+            if (group.isAsItIs()) {
+                drawing.run();
+                close();
+            } else {
+                group.draw((pose, surface) -> animated(pose, surface, new Vec3(x, y, z), (float) reach, drawing));
+            }
+        };
+        return group;
+    }
+
     private void animated(Pose pose, Vec3 around, Runnable drawing) {
+        animated(pose, null, around, 0.0F, drawing);
+    }
+
+    private void animated(Pose pose, Surface surface, Vec3 around, float reach, Runnable drawing) {
         if (pose.isGone()) {
             return;
         }
@@ -567,7 +626,9 @@ public final class Scene {
         float y = (float) (around.y - this.frame.originY());
         float z = (float) (around.z - this.frame.originZ());
         int lampsBefore = this.lamps.size();
-        alone(pose, x, y, z, drawing, own -> Drawn.posed(pose, x, y, z, own));
+        float[] box = reach <= 0.0F ? null : new float[]{x - reach, y - reach, z - reach, x + reach, y + reach, z + reach};
+        alone(pose, x, y, z, drawing, own -> Drawn.posed(pose, x, y, z, surface == null ? own
+                : () -> EffectCanvas.draw(surface, RenderEngine.getPlace(), box, true, own)));
         float[] to = pose.inWorld(x, y, z);
         this.lamps.subList(lampsBefore, this.lamps.size()).replaceAll(lamp -> {
             double fromX = lamp.middle().x - this.frame.originX();
@@ -662,6 +723,7 @@ public final class Scene {
         this.steps.clear();
         endRow();
         this.open = null;
+        this.openGroup = null;
     }
 
     /** What comes next is not drawn together with what came before. */
@@ -723,6 +785,11 @@ public final class Scene {
     }
 
     private void close() {
+        Runnable group = this.openGroup;
+        this.openGroup = null;
+        if (group != null) {
+            group.run();
+        }
         Shape shape = this.open;
         this.open = null;
         if (shape == null) {

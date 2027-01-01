@@ -38,7 +38,9 @@ screen.panel(10, 100, panel -> panel.row(row -> {
 |---|---|
 | `text(text)`, `text(text, size, argb)` | a line |
 | `bar(part)`, `bar(part, argb)` | from 0 to 1, as wide as there is room |
+| `ring(part, size)`, `ring(part, size, argb)` | the same as a ring |
 | `item(stack)`, `item(stack, size)` | an item; nothing for null |
+| `picture(media, w, h)` | a picture, GIF or video, see [Media](MEDIA.md) |
 | `entity(entity, high)` | the model of a player or mob |
 | `row(row -> ...)`, `column(column -> ...)` | side by side, below each other |
 | `space(size)` | nothing, that large |
@@ -83,4 +85,4 @@ screen.panel(10, 100, panel -> panel.text("Combo 5"))
 
 ---
 
-← [On the screen](SCREEN.md) · [Animations](ANIMATIONS.md) →
+← [On the screen](SCREEN.md) · [Media](MEDIA.md) →
