@@ -98,6 +98,14 @@ Round ones at the bottom left, with a ring for the time that is left. [`Notifica
 RenderEngine.add(new NotificationLookExample());
 ```
 
+## In a corner
+
+A panel in each corner of the screen, and a text that stands on the ground. [`CornerExample.java`](../examples/CornerExample.java)
+
+```java
+RenderEngine.add(new CornerExample(x, y, z));
+```
+
 ## Several things with one effect
 
 Rows and models whose light and outline go around all of them, with `group`. [`GroupExample.java`](../examples/GroupExample.java)

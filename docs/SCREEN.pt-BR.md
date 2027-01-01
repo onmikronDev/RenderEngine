@@ -17,6 +17,7 @@ public void draw2D(Screen screen) {
 | Chamada | O que desenha |
 |---|---|
 | `panel(x, y, panel -> ...)` | um painel do tamanho do conteúdo, veja [Painéis](PANELS.pt-BR.md) |
+| `panel(Corner.TOP_RIGHT, 8, 8, panel -> ...)` | o mesmo em um canto, veja [`Corner`](#em-um-canto-corner) |
 | `panel`, `frame(x, y, w, h, color, border)`, `rect`, `gradient`, `strip` | fundos; `strip` é a barra no topo de um painel |
 | `bar(x, y, w, h, part)`, também com uma cor | quanto algo está cheio, de 0 a 1 |
 | `ring(x, y, radius, width, part)`, também com uma cor | o mesmo, como um anel em volta de `x, y`, por exemplo para um cooldown |
@@ -38,6 +39,19 @@ public void draw2D(Screen screen) {
 
 Um efeito que desenha várias coisas sem relação entre si desenha cada uma em `screen.part(owner, () -> ...)`: cada parte tem seu próprio custo, e um erro só tira aquela. Depois de um erro, `ScreenState` devolve matrizes, corte e opacidade.
 
+## Em um canto: `Corner`
+
+`Corner` mantém algo em um canto, em uma borda ou no meio, em qualquer tamanho de janela. A biblioteca sabe o tamanho final do painel, então ele também fica certo do lado direito.
+
+```java
+screen.panel(Corner.TOP_RIGHT, 8, 8, panel -> panel.text("120 FPS")).movable("fps");
+screen.group(Corner.BOTTOM, 0, 30, 120, 40, (x, y) -> { ... });       // desenhado a partir de x, y
+Screen.Spot spot = screen.at(Corner.CENTER, 0, 20, w, h);             // só o lugar, para qualquer outra coisa
+notes.corner(Corner.TOP_LEFT);                                        // notificações
+```
+
+Existem `TOP_LEFT`, `TOP`, `TOP_RIGHT`, `LEFT`, `CENTER`, `RIGHT`, `BOTTOM_LEFT`, `BOTTOM` e `BOTTOM_RIGHT`. Os dois números são a distância das bordas; onde ele fica no meio, movem para a direita e para baixo. Textos e imagens [no mundo](SCENE.pt-BR.md) também têm `.corner(..)`. O código completo está em [`CornerExample.java`](../examples/CornerExample.java).
+
 ## Notificações
 
 `Notifications` são avisos curtos no canto inferior direito, ou em outro. Eles somem sozinhos, e os outros abrem espaço para um novo.
@@ -56,7 +70,7 @@ O lugar, o tamanho e o visual podem ser seus. O resto, como o tempo e a ordem na
 
 ```java
 private final Notifications notes = new Notifications()
-        .corner(Notifications.Corner.TOP_RIGHT)
+        .corner(Corner.TOP_RIGHT)
         .size(140, 30)                                                       // 0 na largura: do tamanho do texto
         .look((screen, note, x, y, w, h) -> {
             screen.frame(x, y, w, h, 8, 0xC0101218, 1, note.color());

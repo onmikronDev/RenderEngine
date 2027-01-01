@@ -6,6 +6,7 @@ import dev.onmikron.renderEngine.gl.GlState;
 import dev.onmikron.renderEngine.scene.Drawn;
 import dev.onmikron.renderEngine.scene.WorldPlane;
 import dev.onmikron.renderEngine.scene.WorldState;
+import dev.onmikron.renderEngine.style.Corner;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.FontRenderer;
 import net.minecraft.client.renderer.GlStateManager;
@@ -32,6 +33,7 @@ public final class WorldText extends Drawn<WorldText> {
     private WorldPlane facing = WorldProjection.camera();
     private float wide = 1.0F;
     private float high = 1.0F;
+    private Corner corner = Corner.CENTER;
     private int color = 0xFFFFFFFF;
     private int shadow;
     private float shadowAway;
@@ -69,6 +71,12 @@ public final class WorldText extends Drawn<WorldText> {
         return this;
     }
 
+    /** Which part of it is at its place, instead of its middle: with {@link Corner#BOTTOM} it stands there. */
+    public WorldText corner(Corner corner) {
+        this.corner = corner;
+        return this;
+    }
+
     /** Lies in a plane that is turned like that one instead of facing the viewer; seen from behind it is mirrored. */
     public WorldText facing(WorldPlane plane) {
         this.facing = plane;
@@ -98,7 +106,8 @@ public final class WorldText extends Drawn<WorldText> {
                 drawPlain(texts.subList(from, i), font);
                 from = i + 1;
                 float reach = text.size * Math.max(1.0F, width(text.text) * text.wide) * 0.5F;
-                text.draw(text.x, text.y, text.z, reach, () -> drawPlain(ImmutableList.of(text), font));
+                WorldPlane middle = text.plane();
+                text.draw(middle.x(), middle.y(), middle.z(), reach, () -> drawPlain(ImmutableList.of(text), font));
             }
         }
         drawPlain(texts.subList(from, texts.size()), font);
@@ -115,13 +124,20 @@ public final class WorldText extends Drawn<WorldText> {
     }
 
     private void draw(MsdfFont font) {
-        WorldPlane plane = this.facing.at(this.x, this.y, this.z);
+        WorldPlane plane = plane();
         // The whole shadow first, or it would cover the letter before it.
         if (this.shadow >>> 24 != 0) {
             float side = this.turnedAway && isSeenFromBehind(plane) ? -1.0F : 1.0F;
             draw(font, plane, this.shadowAway * side, -this.shadowAway, BEHIND * side, this.shadow);
         }
         draw(font, plane, 0.0F, 0.0F, 0.0F, this.color);
+    }
+
+    /** From its middle on. */
+    private WorldPlane plane() {
+        WorldPlane at = this.facing.at(this.x, this.y, this.z);
+        return this.corner == Corner.CENTER ? at : at.moved((0.5F - this.corner.across()) * width(this.text) * this.size * this.wide,
+                (this.corner.down() - 0.5F) * this.size * this.high, 0.0F);
     }
 
     private static boolean isSeenFromBehind(WorldPlane plane) {
@@ -166,7 +182,7 @@ public final class WorldText extends Drawn<WorldText> {
 
     /** From pixels of the game's font, which go down, to its plane. */
     private FloatBuffer matrix() {
-        WorldPlane p = this.facing.at(this.x, this.y, this.z);
+        WorldPlane p = plane();
         float right = this.size * this.wide / GAME_PIXELS;
         float up = this.size * this.high / GAME_PIXELS;
         MATRIX.clear();

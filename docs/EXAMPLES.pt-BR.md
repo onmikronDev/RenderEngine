@@ -98,6 +98,14 @@ Redondas, no canto inferior esquerdo, com um anel para o tempo que falta. [`Noti
 RenderEngine.add(new NotificationLookExample());
 ```
 
+## Em um canto
+
+Um painel em cada canto da tela, e um texto em pé no chão. [`CornerExample.java`](../examples/CornerExample.java)
+
+```java
+RenderEngine.add(new CornerExample(x, y, z));
+```
+
 ## Várias coisas com um efeito
 
 Linhas e modelos com luz e contorno em volta do conjunto, com `group`. [`GroupExample.java`](../examples/GroupExample.java)
