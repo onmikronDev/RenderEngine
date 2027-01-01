@@ -4,7 +4,7 @@
 
 O branch `java-8-lwjgl2` tem o mesmo, sem a segunda placa de vídeo.
 
-## Ainda não lançado
+## 1.0.1 (01/01/2027)
 
 ### Novo
 
