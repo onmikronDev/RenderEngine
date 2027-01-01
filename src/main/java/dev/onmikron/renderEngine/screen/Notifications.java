@@ -4,6 +4,7 @@ import dev.onmikron.renderEngine.anim.Animations;
 import dev.onmikron.renderEngine.effect.Effects;
 import dev.onmikron.renderEngine.effect.Layer;
 import dev.onmikron.renderEngine.effect.RenderEffect;
+import dev.onmikron.renderEngine.style.Corner;
 import dev.onmikron.renderEngine.style.RenderStyle;
 import dev.onmikron.renderEngine.text.FontManager;
 
@@ -11,7 +12,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Short messages in a corner of the screen, which go by themselves. The newest is the nearest to the corner and the others make room for it:
+ * Short messages in a {@link Corner} of the screen, which go by themselves. The newest is the nearest to the corner and the others make room for it:
  *
  * <pre>
  * private final Notifications notes = new Notifications();
@@ -42,22 +43,6 @@ public final class Notifications extends RenderEffect {
     private static final float SLIDE = 30.0F;
     private static final float TITLE = 10.0F;
     private static final float TEXT = 8.0F;
-
-    /** Where they are. */
-    public enum Corner {
-        TOP_LEFT(false, false),
-        TOP_RIGHT(true, false),
-        BOTTOM_LEFT(false, true),
-        BOTTOM_RIGHT(true, true);
-
-        private final boolean right;
-        private final boolean bottom;
-
-        Corner(boolean right, boolean bottom) {
-            this.right = right;
-            this.bottom = bottom;
-        }
-    }
 
     /** Draws one of them in the room that it is given. */
     public interface Look {
@@ -111,7 +96,7 @@ public final class Notifications extends RenderEffect {
     private float height = HIGH;
 
     private static Animations coming(Corner corner) {
-        return Animations.of(0.25F).fade().slide(corner.right ? SLIDE : -SLIDE, 0.0F);
+        return Animations.of(0.25F).fade().slide((corner.across() * 2.0F - 1.0F) * SLIDE, corner.across() == 0.5F ? (corner.down() * 2.0F - 1.0F) * SLIDE : 0.0F);
     }
 
     /** In the color of the client, for 3 seconds. */
@@ -169,9 +154,11 @@ public final class Notifications extends RenderEffect {
             Note note = each.what();
             float w = this.width > 0.0F ? this.width : Math.max(NARROWEST, Math.max(screen.textWidth(note.title, TITLE), screen.textWidth(note.text, TEXT)) + AROUND * 2.0F);
             float h = this.height;
-            float away = EDGE + each.place() * (h + BETWEEN);
-            float x = UiScale.snap(this.corner.right ? screen.width() - EDGE - w : EDGE);
-            float y = UiScale.snap(this.corner.bottom ? screen.height() - h - away : away);
+            // In the middle there is no edge that they keep away from.
+            Screen.Spot spot = screen.at(this.corner, this.corner.across() == 0.5F ? 0.0F : EDGE,
+                    (this.corner.down() == 0.5F ? 0.0F : EDGE) + each.place() * (h + BETWEEN), w, h);
+            float x = spot.x();
+            float y = spot.y();
             screen.animated(each.look(), x, y, w, h, () -> {
                 if (this.look == null) {
                     draw(screen, note, x, y, w, h);

@@ -80,6 +80,7 @@ screen.panel(10, 100, panel -> panel.text("Combo 5"))
 
 ## Bom saber
 
+- `panel(Corner.TOP_RIGHT, 8, 8, panel -> ...)` fica em um canto da tela, veja [Na tela](SCREEN.pt-BR.md#em-um-canto-corner).
 - `panel(x, y, w, h)` tem o tamanho que você quiser e também faz tudo isso. Só que o que você desenha por cima depois não se move junto, então coloque as coisas dentro com `panel -> ...`.
 - Diga o que um painel faz logo depois de pedir, antes de desenhar outra coisa.
 

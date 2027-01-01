@@ -6,13 +6,14 @@ import dev.onmikron.renderEngine.effect.Layer;
 import dev.onmikron.renderEngine.effect.RenderEffect;
 import dev.onmikron.renderEngine.screen.Notifications;
 import dev.onmikron.renderEngine.screen.Screen;
+import dev.onmikron.renderEngine.style.Corner;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.EntityPlayerSP;
 
 /** The example of docs/SCREEN.md: notifications with a look of one's own, in another corner. */
 public final class NotificationLookExample extends RenderEffect {
     private final Notifications notes = new Notifications()
-            .corner(Notifications.Corner.BOTTOM_LEFT)
+            .corner(Corner.BOTTOM_LEFT)
             .size(130.0F, 30.0F)
             .animation(Animations.of(0.3F).fade().grow())
             .effect(Effects.of().glow(0xFF8060FF, 10.0F))

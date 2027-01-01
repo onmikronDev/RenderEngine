@@ -23,7 +23,7 @@ Todas as formas, luzes, textos e modelos também têm [`.animation(..)`](ANIMATI
 | `light(Light.STAR, x, y, z, reach)` | `.colors(a, b)`, `.alpha(..)`, `.age(..)`, `.flat()`, `.turned(..)` |
 | `light(Light.WAVE, a, b, c, d)`, `streak`, `ribbon`, `band` | luzes entre cantos, ao longo de uma linha, ou por muitos pontos sem falhas |
 | `sides()`, `lines(width)` | cantos livres, cada um com sua cor |
-| `text("KO!", x, y, z, size)` | virado para quem vê, ou deitado em um plano com `.facing(plane)`; `.color`, `.shadow(argb, away)`, `.turned`, `.stretched` |
+| `text("KO!", x, y, z, size)` | virado para quem vê, ou deitado em um plano com `.facing(plane)`; `.color`, `.shadow(argb, away)`, `.turned`, `.stretched`; `.corner(Corner.BOTTOM)` fica em pé naquele lugar |
 | `player(...)` | o modelo de um player em uma cor só |
 | `figures()`, depois `.player(player)` ou `.box(box)` | corpos em cores lisas, uma imagem para todos (chams, brilho): `.color(..)`, ou `.hidden(..)` e `.visible(..)` para atrás das paredes e à vista; veja abaixo |
 | `lamp(x, y, z, rgb, strength)`, também com um `radius` antes de `rgb` | não aparece, mas ilumina os blocos com o raytracing; vale por um quadro, então peça sempre |
@@ -33,7 +33,7 @@ Todas as formas, luzes, textos e modelos também têm [`.animation(..)`](ANIMATI
 | `textured().texture(t).color(argb).corner(x, y, z, u, v)` | faces com imagens, milhares se preciso (corpos que se desfazem); `.light(packed)`, `.onlyColor()`, `.nearer(distance)` |
 | `aura(shape).corner(plane, right, up, out, along, across)` | uma forma de `aura.fsh` em faces que dobram (asas); `.colors`, `.alpha`, `.age` |
 | `board(x, y, z, yaw, pitch, pixel, board -> ...)` | um menu do jogo parado no mundo: `board.picture`, `text`, `item`, `count`; `board.color(..)` e `board.opacity(..)` valem para o que vem depois |
-| `picture(media, x, y, z, high)` | uma imagem, GIF ou vídeo, veja [Mídia](MEDIA.pt-BR.md) |
+| `picture(media, x, y, z, high)` | uma imagem, GIF ou vídeo, veja [Mídia](MEDIA.pt-BR.md); `.corner(Corner.BOTTOM)` fica em pé naquele lugar |
 | `group(x, y, z, reach, () -> ...)` | várias coisas como uma só, com `.effect`, `.animation` e `.opacity`, veja [Efeitos](EFFECTS.pt-BR.md) |
 
 Tudo o que aparece tem `.animation`, `.effect` e `.opacity`, menos `textured`, `aura` e `custom`: ponha esses em um `group`. Uma `lamp` dentro de um `group` acompanha a animação e a opacidade dele.

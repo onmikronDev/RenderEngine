@@ -15,6 +15,7 @@ import dev.onmikron.renderEngine.scene.Group;
 import dev.onmikron.renderEngine.scene.Place;
 import dev.onmikron.renderEngine.scene.model.Tint;
 import dev.onmikron.renderEngine.scene.shape.ShaderShape;
+import dev.onmikron.renderEngine.style.Corner;
 import dev.onmikron.renderEngine.style.RenderStyle;
 import dev.onmikron.renderEngine.style.Theme;
 import dev.onmikron.renderEngine.text.FontManager;
@@ -54,6 +55,11 @@ public final class Screen {
 
     /** A place on the screen. */
     public record Spot(float x, float y) {
+    }
+
+    /** Draws something from that place on. */
+    public interface Placed {
+        void draw(float x, float y);
     }
 
     private static final Screen INSTANCE = new Screen();
@@ -124,6 +130,35 @@ public final class Screen {
     public Panel panel(float x, float y, Consumer<Content> content) {
         Batch2D.settle();
         return new Panel(this, x, y, Content.of(content));
+    }
+
+    /**
+     * One in that corner of the screen, at any size of the window.
+     *
+     * @param awayX how far from the edge, or to the right of the middle
+     * @param awayY the same down
+     */
+    public Panel panel(Corner corner, float awayX, float awayY, Consumer<Content> content) {
+        Batch2D.settle();
+        Content all = Content.of(content);
+        Spot spot = at(corner, awayX, awayY, all.width(), all.height());
+        return new Panel(this, spot.x(), spot.y(), all);
+    }
+
+    public Panel panel(Corner corner, float awayX, float awayY, float w, float h) {
+        Spot spot = at(corner, awayX, awayY, w, h);
+        return panel(spot.x(), spot.y(), w, h);
+    }
+
+    /**
+     * Where something of that size begins that is in that corner of the screen.
+     *
+     * @param awayX how far from the edge, or to the right of the middle
+     * @param awayY the same down
+     */
+    public Spot at(Corner corner, float awayX, float awayY, float w, float h) {
+        return new Spot(UiScale.snap((width() - w) * corner.across() + (corner.across() > 0.5F ? -awayX : awayX)),
+                UiScale.snap((height() - h) * corner.down() + (corner.down() > 0.5F ? -awayY : awayY)));
     }
 
     /** How much of what is behind a panel it covers, from 0 to 1. */
@@ -397,6 +432,12 @@ public final class Screen {
      */
     public Group group(float x, float y, float w, float h, Runnable drawing) {
         return group(x, y, w, h, true, drawing);
+    }
+
+    /** One in that corner of the screen, see {@link #at(Corner, float, float, float, float)}. {@code drawing} is told where it begins. */
+    public Group group(Corner corner, float awayX, float awayY, float w, float h, Placed drawing) {
+        Spot spot = at(corner, awayX, awayY, w, h);
+        return group(spot.x(), spot.y(), w, h, () -> drawing.draw(spot.x(), spot.y()));
     }
 
     /** @param several whether what is in it may cover each other, which is not to be seen when it is see-through */

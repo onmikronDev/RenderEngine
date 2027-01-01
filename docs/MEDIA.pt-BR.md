@@ -44,7 +44,7 @@ scene.picture(cat, x, y, z, 2).effect(glass);                          // de fre
 scene.picture(cat, x, y, z, 2).facing(WorldPlane.fromRotation(90, 0)); // parado, como uma televisão
 ```
 
-Fica do maior tamanho que couber, sem distorcer. `.turned(degrees)` e `.throughWalls()` são para o mundo.
+Fica do maior tamanho que couber, sem distorcer. `.turned(degrees)` e `.throughWalls()` são para o mundo, e `.corner(Corner.BOTTOM)` deixa a imagem em pé no lugar, em vez de em volta dele.
 
 ## 4. Controlando
 

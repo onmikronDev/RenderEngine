@@ -80,6 +80,7 @@ screen.panel(10, 100, panel -> panel.text("Combo 5"))
 
 ## Good to know
 
+- `panel(Corner.TOP_RIGHT, 8, 8, panel -> ...)` is in a corner of the screen, see [On the screen](SCREEN.md#in-a-corner-corner).
 - `panel(x, y, w, h)` has a size of your own and can do all of this too. Only what you draw over it afterwards does not move along, so put things in with `panel -> ...`.
 - Say what a panel does right after asking for it, before anything else is drawn.
 
