@@ -70,6 +70,8 @@ RenderEngine.add(new PanelsExample());
 
 One on a panel that can be moved and as a screen in the world. [`MediaExample.java`](../examples/MediaExample.java)
 
+![Pictures, GIFs and videos](images/media.gif)
+
 ```java
 RenderEngine.add(new MediaExample(Media.of("https://example.com/cat.gif"), x, y, z));
 ```
@@ -86,6 +88,8 @@ RenderEngine.add(new RingExample());
 
 Says when another item is in the hand or the player is hurt. [`NotificationsExample.java`](../examples/NotificationsExample.java)
 
+![Notifications](images/notifications.gif)
+
 ```java
 RenderEngine.add(new NotificationsExample());
 ```
@@ -93,6 +97,8 @@ RenderEngine.add(new NotificationsExample());
 ## Notifications of your own look
 
 Round ones at the bottom left, with a ring for the time that is left. [`NotificationLookExample.java`](../examples/NotificationLookExample.java)
+
+![Notifications of your own look](images/notification-look.gif)
 
 ```java
 RenderEngine.add(new NotificationLookExample());
@@ -110,7 +116,7 @@ RenderEngine.add(new CornerExample());
 
 Text that fits into a box that changes its size, and other fonts. [`TextExample.java`](../examples/TextExample.java)
 
-![Text that fits](images/text.png)
+![Text that fits](images/text.gif)
 
 ```java
 RenderEngine.add(new TextExample());

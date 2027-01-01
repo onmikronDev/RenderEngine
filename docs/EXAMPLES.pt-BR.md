@@ -70,6 +70,8 @@ RenderEngine.add(new PanelsExample());
 
 Um em um painel que pode ser movido e como uma tela no mundo. [`MediaExample.java`](../examples/MediaExample.java)
 
+![Imagens, GIFs e vídeos](images/media.gif)
+
 ```java
 RenderEngine.add(new MediaExample(Media.of("https://example.com/cat.gif"), x, y, z));
 ```
@@ -86,6 +88,8 @@ RenderEngine.add(new RingExample());
 
 Avisa quando o item da mão muda ou o player leva dano. [`NotificationsExample.java`](../examples/NotificationsExample.java)
 
+![Notificações](images/notifications.gif)
+
 ```java
 RenderEngine.add(new NotificationsExample());
 ```
@@ -93,6 +97,8 @@ RenderEngine.add(new NotificationsExample());
 ## Notificações com visual próprio
 
 Redondas, no canto inferior esquerdo, com um anel para o tempo que falta. [`NotificationLookExample.java`](../examples/NotificationLookExample.java)
+
+![Notificações com visual próprio](images/notification-look.gif)
 
 ```java
 RenderEngine.add(new NotificationLookExample());
@@ -110,7 +116,7 @@ RenderEngine.add(new CornerExample());
 
 Texto que cabe em uma caixa que muda de tamanho, e outras fontes. [`TextExample.java`](../examples/TextExample.java)
 
-![Texto que cabe](images/text.png)
+![Texto que cabe](images/text.gif)
 
 ```java
 RenderEngine.add(new TextExample());
