@@ -4,7 +4,7 @@
 
 Copie um arquivo de [`examples`](../examples) para o seu client e ligue com a linha abaixo dele. O código nos GIFs está encurtado; o completo está no link.
 
-[ESP](#esp) · [Chams](#chams) · [Target HUD](#target-hud) · [Animações](#animações) · [Cartão](#cartão) · [Painéis que podem ser movidos](#painéis-que-podem-ser-movidos) · [Efeitos](#efeitos) · [Lista](#lista) · [Marcador de golpe](#marcador-de-golpe) · [Shader seu](#shader-seu) · [Raytracing seu](#raytracing-seu)
+[ESP](#esp) · [Chams](#chams) · [Target HUD](#target-hud) · [Animações](#animações) · [Animações suas](#animações-suas) · [Cartão](#cartão) · [Painéis que podem ser movidos](#painéis-que-podem-ser-movidos) · [Efeitos](#efeitos) · [Lista](#lista) · [Marcador de golpe](#marcador-de-golpe) · [Shader seu](#shader-seu) · [Raytracing seu](#raytracing-seu)
 
 ## ESP
 
@@ -45,6 +45,18 @@ As formas de entrar e sair, lado a lado. [`AnimationsExample.java`](../examples/
 ```java
 RenderEngine.add(new AnimationsExample());
 ```
+
+## Animações suas
+
+Uma classe que gira e flutua, em um modelo, uma forma e um painel. Cada linha escrita move os três. [`SwordSpin.java`](../examples/SwordSpin.java), [`OwnAnimationExample.java`](../examples/OwnAnimationExample.java)
+
+![Animações suas](images/own-animation.gif)
+
+```java
+RenderEngine.add(new OwnAnimationExample(x, y, z));
+```
+
+Como funciona está em [Animações](ANIMATIONS.pt-BR.md#3-uma-sua).
 
 ## Cartão
 

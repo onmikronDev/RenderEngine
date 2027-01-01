@@ -4,6 +4,12 @@
 
 O branch `java-8-lwjgl2` tem o mesmo, sem a segunda placa de vídeo.
 
+## Ainda não lançado
+
+### Novo
+
+- **Exemplo:** `OwnAnimationExample`, uma animação sua em um modelo, uma forma e um painel
+
 ## 1.1.0 (01/01/2027)
 
 ### Novo
