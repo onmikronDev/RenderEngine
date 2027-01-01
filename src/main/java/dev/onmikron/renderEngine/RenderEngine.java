@@ -11,6 +11,7 @@ import dev.onmikron.renderEngine.entity.Figures;
 import dev.onmikron.renderEngine.fog.FogRenderer;
 import dev.onmikron.renderEngine.gl.GlState;
 import dev.onmikron.renderEngine.measure.Costs;
+import dev.onmikron.renderEngine.picture.Media;
 import dev.onmikron.renderEngine.post.EffectCanvas;
 import dev.onmikron.renderEngine.post.Fade;
 import dev.onmikron.renderEngine.post.Post;
@@ -173,6 +174,7 @@ public final class RenderEngine {
         Figures.rest();
         Fade.rest();
         EffectCanvas.rest();
+        Media.rest();
         EffectCanvas.expire();
         if (!EffectList.refresh()) {
             return;

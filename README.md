@@ -29,7 +29,7 @@ RenderEngine.add(RenderEffect.screen(screen -> {
 
 ## Code examples
 
-Ready to copy into your client. All eleven are in [Examples](docs/EXAMPLES.md).
+Ready to copy into your client. All of them are in [Examples](docs/EXAMPLES.md).
 
 ### Panels that the player can move
 
@@ -93,7 +93,7 @@ For the steps by hand, as a JAR, or for another base, see the [installation guid
 All pages are in the **[documentation](docs/README.md)**.
 
 - **Begin:** [Installation](docs/INSTALL.md) · [First effect](docs/START.md) · [Examples](docs/EXAMPLES.md)
-- **Draw:** [In the world](docs/SCENE.md) · [On the screen](docs/SCREEN.md) · [Panels and `movable`](docs/PANELS.md)
+- **Draw:** [In the world](docs/SCENE.md) · [On the screen](docs/SCREEN.md) · [Panels and `movable`](docs/PANELS.md) · [Pictures, GIFs and videos](docs/MEDIA.md)
 - **Make it nice:** [Animations](docs/ANIMATIONS.md) · [Effects and `opacity`](docs/EFFECTS.md)
 - **Go further:** [Shaders](docs/SHADERS.md) · [Raytracing](docs/RAYTRACING.md) · [Advanced](docs/ADVANCED.md)
 - **What is new:** [Changelog](CHANGELOG.md)

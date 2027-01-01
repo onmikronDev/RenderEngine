@@ -4,11 +4,14 @@ import dev.onmikron.renderEngine.RenderEngine;
 import dev.onmikron.renderEngine.anim.Animations;
 import dev.onmikron.renderEngine.anim.Pose;
 import dev.onmikron.renderEngine.camera.WorldProjection;
+import dev.onmikron.renderEngine.effect.Effects;
 import dev.onmikron.renderEngine.effect.Surface;
 import dev.onmikron.renderEngine.gl.GlState;
 import dev.onmikron.renderEngine.gl.ShaderProgram;
+import dev.onmikron.renderEngine.picture.Media;
 import dev.onmikron.renderEngine.post.EffectCanvas;
 import dev.onmikron.renderEngine.post.Fade;
+import dev.onmikron.renderEngine.scene.Group;
 import dev.onmikron.renderEngine.scene.Place;
 import dev.onmikron.renderEngine.scene.model.Tint;
 import dev.onmikron.renderEngine.scene.shape.ShaderShape;
@@ -200,6 +203,14 @@ public final class Screen {
         ScreenShapes.drawLines(GL11.GL_LINE_LOOP, guiScale(), argb, points);
     }
 
+    /** A picture, GIF or video from a file or link, as large as fits in there and in its middle. Say what it does right after, as for a {@link #group}. */
+    public Group picture(Media media, float x, float y, float w, float h) {
+        return group(x, y, w, h, false, () -> {
+            Batch2D.flush();
+            media.draw(x, y, w, h, shown);
+        });
+    }
+
     /** A picture of the game or a resource pack. */
     public void picture(ResourceLocation texture, float x, float y, float w, float h, float alpha) {
         picture(texture, x, y, w, h, 0.0F, 0.0F, 1.0F, 1.0F, alpha);
@@ -351,9 +362,23 @@ public final class Screen {
         return high;
     }
 
-    /** What is drawn in there is see-through as one, for what knows by itself how much. @param opacity from 0 to 1 */
-    public void faded(float opacity, Runnable drawing) {
-        animated(new Pose().opacity(opacity), 0.0F, 0.0F, 0.0F, 0.0F, drawing);
+    /**
+     * What is drawn in there moves and looks like one thing, see {@link Group}: say so right after this, as for a panel.
+     *
+     * @param x where all of it is, as the others; what an effect is for and is far outside of that is cut off
+     */
+    public Group group(float x, float y, float w, float h, Runnable drawing) {
+        return group(x, y, w, h, true, drawing);
+    }
+
+    /** @param several whether what is in it may cover each other, which is not to be seen when it is see-through */
+    private Group group(float x, float y, float w, float h, boolean several, Runnable drawing) {
+        Group group = new Group();
+        Batch2D.waitFor(() -> group.draw((pose, surface) -> {
+            Surface look = surface == null && several && pose.opacity() < 1.0F ? Effects.of().surface(1.0F) : surface;
+            animated(pose, x, y, w, h, look == null ? drawing : () -> affected(look, x, y, w, h, drawing));
+        }));
+        return group;
     }
 
     void animated(Pose look, float x, float y, float w, float h, Runnable drawing) {
@@ -366,7 +391,12 @@ public final class Screen {
         shown *= look.opacity();
         Batch2D.setOpacity(opacityBefore * look.opacity());
         try {
-            Runnable unfolded = look.unfolded() >= 1.0F ? drawing : () -> within(x, y, w, h * look.unfolded(), drawing);
+            Runnable all = () -> {
+                drawing.run();
+                // The last one may still wait, and belongs in here.
+                Batch2D.settle();
+            };
+            Runnable unfolded = look.unfolded() >= 1.0F ? all : () -> within(x, y, w, h * look.unfolded(), all);
             if (!look.isStraight()) {
                 turned(look, x, y, w, h, unfolded);
                 return;
@@ -400,7 +430,7 @@ public final class Screen {
 
     /** What is drawn in there looks like that, all of it as one. The bounds are for a gradient. */
     void affected(Surface surface, float x, float y, float w, float h, Runnable drawing) {
-        if (surface.isPlain() || !EffectCanvas.isPossible()) {
+        if (surface.isPlain() && shown >= 1.0F || !EffectCanvas.isPossible()) {
             drawing.run();
             return;
         }

@@ -8,6 +8,9 @@ import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL12C;
 import org.lwjgl.opengl.GL13C;
 import org.lwjgl.opengl.GL30C;
+import org.lwjgl.system.MemoryUtil;
+
+import java.nio.ByteBuffer;
 
 /** A picture of a video on the graphics card, in the colors it is stored with. Client thread. */
 public final class VideoPicture {
@@ -54,6 +57,14 @@ public final class VideoPicture {
         GlStateManager.bindTexture(0);
     }
 
+    /** All planes one after another, without anything between their rows. */
+    void upload(int width, int height, ByteBuffer planes) {
+        long light = MemoryUtil.memAddress(planes);
+        long blue = light + (long) width * height;
+        int half = (width + 1) / 2;
+        upload(width, height, new long[]{light, blue, blue + (long) half * ((height + 1) / 2)}, new int[]{width, half, half});
+    }
+
     public boolean isEmpty() {
         return this.width == 0;
     }
@@ -63,10 +74,7 @@ public final class VideoPicture {
         if (isEmpty() || w <= 0.0F || h <= 0.0F) {
             return;
         }
-        if (shader == null) {
-            shader = new ShaderProgram("scene/quad.vsh", "picture/video.fsh");
-        }
-        if (!shader.isValid()) {
+        if (!isPossible()) {
             return;
         }
         float scale = Math.min(w / this.width, h / this.height);
@@ -74,11 +82,36 @@ public final class VideoPicture {
         float shownH = this.height * scale;
         Screen.get().shaded(shader, x + (w - shownW) * 0.5F, y + (h - shownH) * 0.5F, shownW, shownH, () -> {
             bind(true);
-            for (int i = 0; i < SAMPLERS.length; i++) {
-                shader.setUniform1i(SAMPLERS[i], i);
-            }
-            shader.setUniform1f("uAlpha", alpha * Batch2D.getOpacity());
+            set(alpha * Batch2D.getOpacity());
         });
+        bind(false);
+    }
+
+    private static boolean isPossible() {
+        if (shader == null) {
+            shader = new ShaderProgram("scene/quad.vsh", "picture/video.fsh");
+        }
+        return shader.isValid();
+    }
+
+    private static void set(float alpha) {
+        for (int i = 0; i < SAMPLERS.length; i++) {
+            shader.setUniform1i(SAMPLERS[i], i);
+        }
+        shader.setUniform1f("uAlpha", alpha);
+    }
+
+    /** What is drawn until {@link #end} shows it, with coordinates from 0 to 1. */
+    void begin(float alpha) {
+        if (isPossible()) {
+            bind(true);
+            shader.bind();
+            set(alpha);
+        }
+    }
+
+    void end() {
+        ShaderProgram.unbind();
         bind(false);
     }
 

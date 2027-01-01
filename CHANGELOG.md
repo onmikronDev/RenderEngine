@@ -4,6 +4,22 @@
 
 The branch `java-8-lwjgl2` has the same, without the second graphics card.
 
+## Not released yet
+
+### New
+
+- **`screen.group(..)` and `scene.group(..)`:** several things that move and look like one, with `.animation(..)`, `.effect(..)` and `.opacity(..)`. Light and outline go around all of it, also around an `animatedList`. See [Effects](docs/EFFECTS.md)
+- **Pictures, GIFs and videos:** `Media.of(..)` from a file, a link or the game, with `screen.picture(..)`, `scene.picture(..)` and `panel.picture(..)`. Videos and WebP need ffmpeg and have no sound. See [Media](docs/MEDIA.md)
+- **Examples:** `GroupExample`, `MediaExample`
+
+### Changed: what to do in your code
+
+- `screen.faded(opacity, drawing)` is gone: use `screen.group(x, y, w, h, drawing).opacity(opacity)`
+
+### Fixed
+
+- A panel that is the last thing within `screen.animated` fades with the rest
+
 ## 1.0.1 (2027-01-01)
 
 ### New

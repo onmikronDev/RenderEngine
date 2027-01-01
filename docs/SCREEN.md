@@ -21,6 +21,8 @@ public void draw2D(Screen screen) {
 | `bar(x, y, w, h, part)`, also with a color | how full something is, from 0 to 1 |
 | `text`, `centered`, `textWidth` | text |
 | `item(stack, x, y, size)`, `picture(texture, x, y, w, h, alpha)` | items and pictures, also a part of one |
+| `picture(media, x, y, w, h)` | a picture, GIF or video from a file or link, see [Media](MEDIA.md) |
+| `group(x, y, w, h, () -> ...)` | several things as one, with `.effect`, `.animation` and `.opacity`, see [Effects](EFFECTS.md) |
 | `entity(entity, x, feet, size)` | the 3D model of a player or mob without its name; with two more numbers, where it looks |
 | `line`, `loop`, `triangle`, `turned`, `arrow` | thin lines and shapes |
 | `within(x, y, w, h, () -> ...)`, `scaled`, `inGameUnits` | clips or resizes what is drawn in there |

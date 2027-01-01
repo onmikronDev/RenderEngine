@@ -9,6 +9,7 @@ import dev.onmikron.renderEngine.effect.Surface;
 import dev.onmikron.renderEngine.entity.Figures;
 import dev.onmikron.renderEngine.entity.PlayerBody;
 import dev.onmikron.renderEngine.gl.GlState;
+import dev.onmikron.renderEngine.picture.Media;
 import dev.onmikron.renderEngine.post.EffectCanvas;
 import dev.onmikron.renderEngine.scene.light.AuraMesh;
 import dev.onmikron.renderEngine.scene.light.Glow;
@@ -24,6 +25,7 @@ import dev.onmikron.renderEngine.scene.shape.ShaderShape;
 import dev.onmikron.renderEngine.scene.shape.Shape;
 import dev.onmikron.renderEngine.scene.shape.TexturedMesh;
 import dev.onmikron.renderEngine.scene.shape.Trace;
+import dev.onmikron.renderEngine.scene.shape.WorldPicture;
 import dev.onmikron.renderEngine.text.FontManager;
 import dev.onmikron.renderEngine.text.MsdfFont;
 import dev.onmikron.renderEngine.text.WorldText;
@@ -83,6 +85,8 @@ public final class Scene {
     private List<TexturedMesh> meshes;
     /** The last one asked for: how it looks is only known when the next one comes. */
     private Shape open;
+    /** The same for a group, and how to draw it. */
+    private Runnable openGroup;
 
     public Scene(Frame frame, boolean reflection) {
         this.frame = frame;
@@ -378,6 +382,15 @@ public final class Scene {
         return add(WorldModel.model(texture, model, (float) (x - this.frame.originX()), (float) (y - this.frame.originY()), (float) (z - this.frame.originZ()), (float) size));
     }
 
+    /** A picture, GIF or video from a file or link. Faces the viewer unless told otherwise. @param high in blocks; it is as wide as it has to be */
+    public WorldPicture picture(Media media, double x, double y, double z, double high) {
+        close();
+        endRow();
+        WorldPicture picture = new WorldPicture(media, (float) (x - this.frame.originX()), (float) (y - this.frame.originY()), (float) (z - this.frame.originZ()), (float) high);
+        this.steps.add(picture::draw);
+        return picture;
+    }
+
     /** One in the place of that block. */
     public WorldModel block(IBlockState state, BlockPos pos) {
         return block(state, pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D, 1.0D);
@@ -556,7 +569,25 @@ public final class Scene {
         animated(animation, (Vec3 at) -> at, drawing);
     }
 
+    /**
+     * What is drawn in there moves and looks like one thing, see {@link Group}: say so right after this, as for a shape.
+     *
+     * @param x     its middle, which it turns and grows around, also y and z
+     * @param reach from there to its farthest side; what an effect is for and is far outside of that is cut off
+     */
+    public Group group(double x, double y, double z, double reach, Runnable drawing) {
+        close();
+        endRow();
+        Group group = new Group();
+        this.openGroup = () -> group.draw((pose, surface) -> animated(pose, surface, new Vec3(x, y, z), (float) reach, drawing));
+        return group;
+    }
+
     private void animated(Pose pose, Vec3 around, Runnable drawing) {
+        animated(pose, null, around, 0.0F, drawing);
+    }
+
+    private void animated(Pose pose, Surface surface, Vec3 around, float reach, Runnable drawing) {
         if (pose.isGone()) {
             return;
         }
@@ -564,7 +595,9 @@ public final class Scene {
         float y = (float) (around.y - this.frame.originY());
         float z = (float) (around.z - this.frame.originZ());
         int lampsBefore = this.lamps.size();
-        alone(pose, x, y, z, drawing, own -> Drawn.posed(pose, x, y, z, own));
+        float[] box = {x - reach, y - reach, z - reach, x + reach, y + reach, z + reach};
+        alone(pose, x, y, z, drawing, own -> Drawn.posed(pose, x, y, z, surface == null ? own
+                : () -> EffectCanvas.draw(surface, RenderEngine.getPlace(), box, true, own)));
         float[] to = pose.inWorld(x, y, z);
         this.lamps.subList(lampsBefore, this.lamps.size()).replaceAll(lamp -> {
             double fromX = lamp.middle().x - this.frame.originX();
@@ -659,6 +692,7 @@ public final class Scene {
         this.steps.clear();
         endRow();
         this.open = null;
+        this.openGroup = null;
     }
 
     /** What comes next is not drawn together with what came before. */
@@ -720,6 +754,11 @@ public final class Scene {
     }
 
     private void close() {
+        Runnable group = this.openGroup;
+        this.openGroup = null;
+        if (group != null) {
+            group.run();
+        }
         Shape shape = this.open;
         this.open = null;
         if (shape == null) {

@@ -1,5 +1,6 @@
 package dev.onmikron.renderEngine.screen;
 
+import dev.onmikron.renderEngine.picture.Media;
 import dev.onmikron.renderEngine.text.FontManager;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.item.ItemStack;
@@ -79,6 +80,11 @@ public final class Content {
 
     public Content item(ItemStack stack, float size) {
         return stack == null ? this : piece(size, size, (screen, x, y, w, h) -> screen.item(stack, x, y, size));
+    }
+
+    /** A picture, GIF or video. It has its room also before it is there, so the panel does not change. */
+    public Content picture(Media media, float w, float h) {
+        return piece(w, h, (screen, x, y, wide, high) -> screen.picture(media, x, y, wide, high));
     }
 
     /** The model of a player or mob. @param high how much room it has */

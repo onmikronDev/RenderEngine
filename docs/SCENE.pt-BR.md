@@ -33,6 +33,8 @@ Todas as formas, luzes, textos e modelos também têm [`.animation(..)`](ANIMATI
 | `textured().texture(t).color(argb).corner(x, y, z, u, v)` | faces com imagens, milhares se preciso (corpos que se desfazem); `.light(packed)`, `.onlyColor()`, `.nearer(distance)` |
 | `aura(shape).corner(plane, right, up, out, along, across)` | uma forma de `aura.fsh` em faces que dobram (asas); `.colors`, `.alpha`, `.age` |
 | `board(x, y, z, yaw, pitch, pixel, board -> ...)` | um menu do jogo parado no mundo: `board.picture`, `text`, `item`, `count`; `board.color(..)` e `board.opacity(..)` valem para o que vem depois |
+| `picture(media, x, y, z, high)` | uma imagem, GIF ou vídeo, veja [Mídia](MEDIA.pt-BR.md) |
+| `group(x, y, z, reach, () -> ...)` | várias coisas como uma só, com `.effect`, `.animation` e `.opacity`, veja [Efeitos](EFFECTS.pt-BR.md) |
 | `sides().solid()`, também `.above(y)` e `.below(y)` | um corpo de muitas faces que esconde o próprio lado de trás, cortado em uma altura |
 | `custom(() -> ...)` | OpenGL seu; pode deixar tudo como quiser. `WorldState.begin()` prepara o estado de sempre |
 

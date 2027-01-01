@@ -117,6 +117,11 @@ public interface Host {
         return Minecraft.getMinecraft().mcDataDir.toPath().resolve("renderengine");
     }
 
+    /** Where ffmpeg is, which {@link dev.onmikron.renderEngine.picture.Media Media} needs for videos. Null for one in the {@link #dataFolder}, or else the one that the computer has. */
+    default String ffmpeg() {
+        return null;
+    }
+
     /** What {@link dev.onmikron.renderEngine.measure.Costs Costs} calls that one, or null for the name of its class. */
     default String nameOf(Object owner) {
         return null;
