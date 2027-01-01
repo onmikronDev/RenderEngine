@@ -35,7 +35,7 @@ import java.util.stream.Collectors;
 public final class BlockStyle {
     public static final BooleanSetting LAMPS = new BooleanSetting("Lamps on blocks", false);
     public static final NumberSetting LAMP_STRENGTH = new NumberSetting("Lamp strength", 100.0D, 25.0D, 200.0D, 5.0D);
-    public static final BooleanSetting WIND = new BooleanSetting("Wind", false);
+    public static final BooleanSetting WIND = new BooleanSetting("Wind on blocks", false);
     public static final NumberSetting WIND_STRENGTH = new NumberSetting("Wind strength", 100.0D, 25.0D, 200.0D, 5.0D);
     public static final List<Setting<?>> SETTINGS = ImmutableList.of(LAMPS, LAMP_STRENGTH, WIND, WIND_STRENGTH);
 

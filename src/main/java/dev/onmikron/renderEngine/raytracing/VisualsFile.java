@@ -43,12 +43,17 @@ public final class VisualsFile {
                 if (value == null) {
                     continue;
                 }
-                if (setting instanceof BooleanSetting) {
-                    ((BooleanSetting) setting).setValue(value.getAsBoolean());
-                } else if (setting instanceof NumberSetting) {
-                    ((NumberSetting) setting).setValue(value.getAsDouble());
-                } else if (setting instanceof ModeSetting) {
-                    ((ModeSetting) setting).setValue(value.getAsString());
+                try {
+                    if (setting instanceof BooleanSetting) {
+                        ((BooleanSetting) setting).setValue(value.getAsBoolean());
+                    } else if (setting instanceof NumberSetting) {
+                        ((NumberSetting) setting).setValue(value.getAsDouble());
+                    } else if (setting instanceof ModeSetting) {
+                        ((ModeSetting) setting).setValue(value.getAsString());
+                    }
+                } catch (RuntimeException e) {
+                    // The others still count.
+                    LOGGER.warn("Cannot read {} in {}: {}", setting.getName(), file(), value);
                 }
             }
             VisualLooks.load(json);
