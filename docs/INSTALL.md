@@ -36,7 +36,7 @@ sourceSets {
 ./gradlew build -Pgame=/path/to/the/classes/of/the/game
 ```
 
-The result is `build/libs/RenderEngine-1.0.0-java8-lwjgl2.jar`.
+The result is `build/libs/RenderEngine-1.0.1-java8-lwjgl2.jar`.
 
 If your base has moved classes to other packages, change these imports: `gui.Gui`, `gui.FontRenderer`, `gui.ScaledResolution`, `enchantment.EnchantmentHelper` and `world.biome.BiomeGenBase`.
 

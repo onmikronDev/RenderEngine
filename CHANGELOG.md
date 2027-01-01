@@ -4,7 +4,7 @@
 
 This is the branch `java-8-lwjgl2`. It has the same as `main`, without the second graphics card.
 
-## Not released yet
+## 1.0.1 (2027-01-01)
 
 ### New
 
