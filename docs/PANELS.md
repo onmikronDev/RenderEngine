@@ -34,6 +34,8 @@ screen.panel(10, 100, panel -> panel.row(row -> {
 }));
 ```
 
+![What can be in a panel](images/panel-parts.jpg)
+
 | In a panel | |
 |---|---|
 | `text(text)`, `text(text, size, argb)` | a line |
@@ -76,6 +78,8 @@ private final Effects glass = Effects.of().blur(12).glow(10);
 screen.panel(10, 100, panel -> panel.text("Combo 5"))
         .movable("combo").animation(card).effect(glass).opacity(0.8F);
 ```
+
+![Panels with effects](images/panel-looks.jpg)
 
 `opacity` makes all of it see-through as one, with the text and the items. More in [Animations](ANIMATIONS.md) and [Effects](EFFECTS.md).
 

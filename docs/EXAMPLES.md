@@ -4,7 +4,37 @@
 
 Copy a file from [`examples`](../examples) into your client and turn it on with the line below it. The code in the GIFs is shortened; the whole of it is behind the link.
 
-[ESP](#esp) · [Chams](#chams) · [Target HUD](#target-hud) · [Animations](#animations) · [Animations of your own](#animations-of-your-own) · [Card](#card) · [Panels that can be moved](#panels-that-can-be-moved) · [Effects](#effects) · [List](#list) · [Hit marker](#hit-marker) · [Shader of your own](#shader-of-your-own) · [Raytracing of your own](#raytracing-of-your-own)
+[First effect](#first-effect) · [All shapes](#all-shapes) · [All of the screen](#all-of-the-screen) · [ESP](#esp) · [Chams](#chams) · [Target HUD](#target-hud) · [Animations](#animations) · [Animations of your own](#animations-of-your-own) · [Card](#card) · [Panels that can be moved](#panels-that-can-be-moved) · [Effects](#effects) · [List](#list) · [Hit marker](#hit-marker) · [Shader of your own](#shader-of-your-own) · [Raytracing of your own](#raytracing-of-your-own)
+
+## First effect
+
+A ring where the player lands, step by step in [First effect](START.md). [`LandingExample.java`](../examples/LandingExample.java)
+
+![A ring where the player lands](images/start.gif)
+
+```java
+RenderEngine.add(new LandingExample());
+```
+
+## All shapes
+
+What there is for the world, with its name. [`ShapesExample.java`](../examples/ShapesExample.java)
+
+![All shapes](images/shapes.jpg)
+
+```java
+RenderEngine.add(new ShapesExample(x, y, z));
+```
+
+## All of the screen
+
+What there is for the screen, with its name. [`ScreenExample.java`](../examples/ScreenExample.java)
+
+![What the screen can draw](images/screen.jpg)
+
+```java
+RenderEngine.add(new ScreenExample());
+```
 
 ## ESP
 

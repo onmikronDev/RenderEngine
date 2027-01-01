@@ -37,6 +37,8 @@ The whole code is in [`CardExample.java`](../examples/CardExample.java).
 
 Extend `Animations` and override `apply`. The same class turns a model, a shape and a panel:
 
+![An animation of your own](images/own-animation.gif)
+
 ```java
 public final class SwordSpin extends Animations {
     public SwordSpin() {

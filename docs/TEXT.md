@@ -4,9 +4,13 @@
 
 `screen.text("Hi", x, y)` and `panel.text("Hi")` are enough for a line. `Text` is for text that has to fit into some room, has several lines or a font of its own.
 
-![Text that fits](images/text.png)
+![Text that fits](images/text.gif)
 
 ## Text that fits: `Text`
+
+The same text in the same box, each time told something else:
+
+![Text that fits into its box](images/text-fit.jpg)
 
 ```java
 panel.text(Text.of(message).wrap(120));                  // goes on in the next line
@@ -29,6 +33,8 @@ It breaks at each `\n` too. Letters do not get smaller than 4; what does not fit
 Accents (ã, ç, é), Greek and Cyrillic are in the engine's own font.
 
 ## Any font: `TextFont`
+
+![Any font](images/fonts.jpg)
 
 ```java
 TextFont.of("Comic Sans MS")                  // installed on this computer

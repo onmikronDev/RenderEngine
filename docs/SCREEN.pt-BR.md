@@ -14,6 +14,25 @@ public void draw2D(Screen screen) {
 }
 ```
 
+![O que dá para desenhar na tela](images/screen.jpg)
+
+Esta imagem é o [`ScreenExample.java`](../examples/ScreenExample.java).
+
+## Onde fica
+
+`0, 0` é o canto superior esquerdo, `x` vai para a direita e `y` para baixo, até `screen.width()` e `screen.height()`. A unidade é a da interface, não o pixel: o que você desenha mantém o tamanho em qualquer janela e escala de GUI do player.
+
+| Para | Chame |
+|---|---|
+| um canto, uma borda ou o meio | [`Corner`](#em-um-canto-corner), que faz a conta por você |
+| o meio, na mão | `screen.width() / 2`, `screen.height() / 2` |
+| acima de um player | `Screen.Spot at = screen.at(x, y, z)`; null quando está atrás de quem vê |
+| a largura de um texto | `screen.textWidth(text, 10)` |
+
+O que é desenhado depois fica na frente. Para várias coisas juntas, use um [painel](PANELS.pt-BR.md): ele sabe o próprio tamanho e coloca cada uma no lugar.
+
+## Tudo o que existe
+
 | Chamada | O que desenha |
 |---|---|
 | `panel(x, y, panel -> ...)` | um painel do tamanho do conteúdo, veja [Painéis](PANELS.pt-BR.md) |
@@ -41,7 +60,21 @@ public void draw2D(Screen screen) {
 
 Um efeito que desenha várias coisas sem relação entre si desenha cada uma em `screen.part(owner, () -> ...)`: cada parte tem seu próprio custo, e um erro só tira aquela. Depois de um erro, `ScreenState` devolve matrizes, corte e opacidade.
 
+## Anéis
+
+![Anéis](images/rings.gif)
+
+```java
+screen.ring(x, y, 14, 2, part);                            // em volta de x, y: raio 14, largura 2, cheio em 1
+screen.arc(x, y, 18, 1, turning * 360, 90, 0x80FFFFFF);    // um quarto que corre em volta dele
+panel.ring(health, 24, 0xFFFF5060);                        // em um painel, com tamanho 24
+```
+
+Servem para o que acaba ou enche: um cooldown, a vida, um combo. O código completo está em [`RingExample.java`](../examples/RingExample.java).
+
 ## Em um canto: `Corner`
+
+![Todos os cantos](images/corners.jpg)
 
 `Corner` mantém algo em um canto, em uma borda ou no meio, em qualquer tamanho de janela. A biblioteca sabe o tamanho final do painel, então ele também fica certo do lado direito.
 
@@ -58,6 +91,8 @@ Existem `TOP_LEFT`, `TOP`, `TOP_RIGHT`, `LEFT`, `CENTER`, `RIGHT`, `BOTTOM_LEFT`
 
 `Notifications` são avisos curtos no canto inferior direito, ou em outro. Eles somem sozinhos, e os outros abrem espaço para um novo.
 
+![Notificações](images/notifications.gif)
+
 ```java
 private final Notifications notes = new Notifications();
 
@@ -69,6 +104,8 @@ this.notes.show("Dano", "4 HP", 0xFFFF5060, 2);          // com cor e segundos p
 `.animation(..)` e `.effect(..)` dizem como cada um entra e a aparência dele. O código completo está em [`NotificationsExample.java`](../examples/NotificationsExample.java).
 
 O lugar, o tamanho e o visual podem ser seus. O resto, como o tempo e a ordem na fila, continua com a biblioteca:
+
+![Notificações com visual próprio](images/notification-look.gif)
 
 ```java
 private final Notifications notes = new Notifications()

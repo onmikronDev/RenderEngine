@@ -4,9 +4,13 @@
 
 `screen.text("Oi", x, y)` e `panel.text("Oi")` bastam para uma linha. `Text` é para o texto que precisa caber em um espaço, ter várias linhas ou uma fonte própria.
 
-![Texto que cabe](images/text.png)
+![Texto que cabe](images/text.gif)
 
 ## Texto que cabe: `Text`
+
+O mesmo texto na mesma caixa, cada vez com uma chamada diferente:
+
+![Texto que cabe na caixa](images/text-fit.jpg)
 
 ```java
 panel.text(Text.of(mensagem).wrap(120));                  // continua na linha de baixo
@@ -29,6 +33,8 @@ Ele também quebra em cada `\n`. As letras não ficam menores que 4; o que não 
 A fonte da própria engine tem acentos (ã, ç, é), grego e cirílico.
 
 ## Qualquer fonte: `TextFont`
+
+![Qualquer fonte](images/fonts.jpg)
 
 ```java
 TextFont.of("Comic Sans MS")                     // instalada neste computador

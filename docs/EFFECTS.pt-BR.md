@@ -39,6 +39,8 @@ scene.text("KO!", x, y, z, 0.3).opacity(0.5F);
 scene.item(sword, x, y, z, 1).opacity(0.5F);
 ```
 
+![De 1 a 0.25](images/opacity.jpg)
+
 De 0, que não aparece, a 1. Tudo fica transparente como uma coisa só, então o que se cobre ali dentro não aparece através. Soma com o fade de uma animação.
 
 - `.opacity(..)` na própria coisa é o mais simples.
@@ -48,7 +50,9 @@ De 0, que não aparece, a 1. Tudo fica transparente como uma coisa só, então o
 
 ## 3. Várias coisas como uma só: `group`
 
-Luz, sombra e contorno ficam em volta do conjunto, não de cada coisa:
+Luz, sombra e contorno ficam em volta do conjunto, não de cada coisa. À esquerda, a linha passa também entre a espada e o bloco:
+
+![Cada um com o seu, e como um grupo](images/group.jpg)
 
 ```java
 screen.group(x, y, w, h, () -> {

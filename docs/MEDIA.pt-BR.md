@@ -4,6 +4,8 @@
 
 `Media` é uma imagem, um GIF ou um vídeo. Todos são mostrados do mesmo jeito, na tela e no mundo.
 
+![Um vídeo e um GIF](images/media.gif)
+
 ```java
 private final Media cat = Media.of("https://example.com/cat.gif");
 
@@ -22,6 +24,19 @@ O código completo está em [`MediaExample.java`](../examples/MediaExample.java)
 | `Media.of(new ResourceLocation("client", "logo.png"))` | `assets/client/logo.png` do seu client ou de um resource pack |
 
 É lido em uma thread própria, então o jogo não espera. Até chegar, nada é desenhado. O mesmo lugar devolve o mesmo `Media`, então pode ser pedido em todo quadro.
+
+O que acontece a partir daí:
+
+1. **Pedido:** `Media.of(..)` só guarda o lugar. Nada é carregado ainda.
+2. **Desenhado pela primeira vez:** agora ele é carregado. `isReady()` é false, e `width()` é 0.
+3. **Chegou:** aparece e roda. Se não deu certo, `error()` diz por quê, e o log também.
+4. **Um tempo sem ser desenhado:** devolve a memória, e é carregado de novo quando precisar.
+
+Para avisar o player:
+
+```java
+String state = cat.error() != null ? "erro: " + cat.error() : cat.isReady() ? "" : "carregando...";
+```
 
 ## 2. O que ele lê
 
@@ -44,7 +59,17 @@ scene.picture(cat, x, y, z, 2).effect(glass);                          // de fre
 scene.picture(cat, x, y, z, 2).facing(WorldPlane.fromRotation(90, 0)); // parado, como uma televisão
 ```
 
-Fica do maior tamanho que couber, sem distorcer. `.turned(degrees)` e `.throughWalls()` são para o mundo.
+![No mundo](images/media-world.jpg)
+
+| No mundo | |
+|---|---|
+| mais nada | vira para quem vê, onde quer que esteja |
+| `.facing(plane)` | fica parado; `fromRotation(yaw, pitch)` diz para onde ele aponta |
+| `.turned(degrees)` | girado, como um quadro torto na parede |
+| `.effect(..)`, `.animation(..)`, `.opacity(..)` | como em tudo, veja [Efeitos](EFFECTS.pt-BR.md) e [Animações](ANIMATIONS.pt-BR.md) |
+| `.throughWalls()` | aparece também atrás dos blocos |
+
+Na tela e em um painel você diz quanto espaço existe; no mundo, só a altura. Fica do maior tamanho que couber, sem distorcer.
 
 ## 4. Controlando
 
@@ -55,6 +80,49 @@ Fica do maior tamanho que couber, sem distorcer. `.turned(degrees)` e `.throughW
 | `isReady()`, `isOver()`, `error()` | se já há algo para mostrar, se terminou, o que deu errado ou null |
 | `width()`, `height()` | em pixels, 0 até chegar |
 | `sharp()` | bordas duras quando ampliado, para pixel art |
+
+Imagens pequenas ficam borradas quando ampliadas. `sharp()` mantém as bordas de pixel art:
+
+![Sem e com sharp](images/sharp.jpg)
+
+## 5. Dois exemplos inteiros
+
+Um logo do seu client no canto, que o player pode mover:
+
+```java
+private final Media logo = Media.of(new ResourceLocation("client", "logo.png"));
+
+@Override
+public void draw2D(Screen screen) {
+    screen.panel(Corner.TOP_LEFT, 8, 8, panel -> panel.picture(this.logo, 64, 32)).movable("logo");
+}
+```
+
+Um vídeo que aparece uma vez na tela toda:
+
+```java
+private final Media intro = Media.of("renderengine/intro.mp4").loop(false);
+private boolean over;
+
+@Override
+public void draw2D(Screen screen) {
+    if (!this.over) {
+        screen.rect(0, 0, screen.width(), screen.height(), 0xFF000000);
+        screen.picture(this.intro, 0, 0, screen.width(), screen.height());
+        this.over = this.intro.isOver() || this.intro.error() != null;
+    }
+}
+```
+
+O campo `over` é necessário, porque o vídeo esquece que terminou quando deixa de ser desenhado.
+
+## Quando nada aparece
+
+| O `error()` diz, ou você vê | O que fazer |
+|---|---|
+| algo sobre o ffmpeg | instale, ou coloque na pasta `renderengine`; só vídeos e WebP precisam dele |
+| o arquivo não existe | os nomes começam na pasta do jogo, que é `run` na maioria dos MCPs |
+| null, mas nada aparece | ainda está carregando, ou é desenhado com tamanho 0 |
 
 ## Bom saber
 

@@ -37,6 +37,8 @@ O código completo está em [`CardExample.java`](../examples/CardExample.java).
 
 Estenda `Animations` e sobrescreva `apply`. A mesma classe gira um modelo, uma forma e um painel:
 
+![Uma animação sua](images/own-animation.gif)
+
 ```java
 public final class SwordSpin extends Animations {
     public SwordSpin() {
