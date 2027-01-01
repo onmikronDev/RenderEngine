@@ -120,6 +120,11 @@ public final class Picture {
         GL11.glEnd();
     }
 
+    /** Only after {@link #target}. */
+    public int framebuffer() {
+        return this.framebuffer;
+    }
+
     public int width() {
         return this.width;
     }

@@ -2,6 +2,7 @@ package dev.onmikron.renderEngine.text;
 
 import dev.onmikron.renderEngine.camera.WorldProjection;
 import dev.onmikron.renderEngine.gl.GlState;
+import dev.onmikron.renderEngine.scene.Drawn;
 import dev.onmikron.renderEngine.scene.WorldPlane;
 import dev.onmikron.renderEngine.scene.WorldState;
 import net.minecraft.client.Minecraft;
@@ -11,9 +12,10 @@ import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
 
 import java.nio.FloatBuffer;
+import java.util.List;
 
 /** Text in a {@link dev.onmikron.renderEngine.scene.Scene Scene}, around its middle. Faces the viewer unless told otherwise. Letters that the client's font lacks are drawn with the game's. */
-public final class WorldText {
+public final class WorldText extends Drawn<WorldText> {
     /** So that the text is not in the same place as its shadow. */
     private static final float BEHIND = -0.003F;
     /** The game's font in pixels, for a size of 1. */
@@ -86,8 +88,32 @@ public final class WorldText {
         return this;
     }
 
-    /** Between beginWorld and endWorld of the font. */
-    public void draw(MsdfFont font) {
+    /** All of them in order. */
+    public static void draw(List<WorldText> texts, MsdfFont font) {
+        int from = 0;
+        for (int i = 0; i < texts.size(); i++) {
+            WorldText text = texts.get(i);
+            if (!text.isPlain()) {
+                drawPlain(texts.subList(from, i), font);
+                from = i + 1;
+                float reach = text.size * Math.max(1.0F, width(text.text) * text.wide) * 0.5F;
+                text.draw(text.x, text.y, text.z, reach, () -> drawPlain(List.of(text), font));
+            }
+        }
+        drawPlain(texts.subList(from, texts.size()), font);
+    }
+
+    private static void drawPlain(List<WorldText> texts, MsdfFont font) {
+        if (texts.isEmpty()) {
+            return;
+        }
+        font.beginWorld(FontManager.getWorldShader());
+        texts.forEach(text -> text.draw(font));
+        font.endWorld();
+        texts.forEach(text -> text.drawLacking(font));
+    }
+
+    private void draw(MsdfFont font) {
         WorldPlane plane = this.facing.at(this.x, this.y, this.z);
         // The whole shadow first, or it would cover the letter before it.
         if (this.shadow >>> 24 != 0) {
@@ -117,7 +143,7 @@ public final class WorldText {
     }
 
     /** The letters that {@link #draw} left out, after endWorld of the font. */
-    public void drawLacking(MsdfFont font) {
+    private void drawLacking(MsdfFont font) {
         if (!this.lacking) {
             return;
         }

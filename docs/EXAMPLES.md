@@ -1,8 +1,10 @@
 # Code examples
 
-**English** | [Português](EXAMPLES.pt-BR.md)
+**English** | [Português](EXAMPLES.pt-BR.md) · [All pages](README.md)
 
 Copy a file from [`examples`](../examples) into your client and turn it on with the line below it. The code in the GIFs is shortened; the whole of it is behind the link.
+
+[ESP](#esp) · [Chams](#chams) · [Target HUD](#target-hud) · [Animations](#animations) · [Card](#card) · [Panels that can be moved](#panels-that-can-be-moved) · [Effects](#effects) · [List](#list) · [Hit marker](#hit-marker) · [Shader of your own](#shader-of-your-own) · [Raytracing of your own](#raytracing-of-your-own)
 
 ## ESP
 
@@ -52,6 +54,26 @@ A small card about whom you look at, which comes and goes. [`CardExample.java`](
 
 ```java
 RenderEngine.add(new CardExample());
+```
+
+## Panels that can be moved
+
+Four panels with effects and `opacity`. Open the chat and drag them; the right button puts one back. [`PanelsExample.java`](../examples/PanelsExample.java)
+
+![Panels that can be moved](images/movable.gif)
+
+```java
+RenderEngine.add(new PanelsExample());
+```
+
+## Effects
+
+Blur, glow, gradient, tint, `opacity`, and an animation and an effect of your own, on models and shapes. [`EffectsExample.java`](../examples/EffectsExample.java), [`SwordSpin.java`](../examples/SwordSpin.java), [`Hologram.java`](../examples/Hologram.java)
+
+![Effects](images/effects.gif)
+
+```java
+RenderEngine.add(new EffectsExample(x, y, z));
 ```
 
 ## List

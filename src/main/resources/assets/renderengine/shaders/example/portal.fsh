@@ -1,5 +1,5 @@
 #version 120
-// The example of docs/RENDER.md: a turning portal, for scene.shader and screen.shader.
+// The example of docs/SHADERS.md: a turning portal, for scene.shader and screen.shader.
 
 uniform vec4 uColor;
 uniform vec4 uSecond;

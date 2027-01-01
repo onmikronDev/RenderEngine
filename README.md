@@ -9,9 +9,10 @@ A render engine with raytracing for Minecraft 1.8.9 clients. You say what to dra
 ## Features
 
 - **World:** boxes, rings, lines, lights, text, items, blocks, models, chams and outlines, with glow and through walls
-- **Screen:** panels with blur, sharp text at any size, bars, gradients, items and 3D players
+- **Screen:** panels that fit their content and can be dragged, blur, sharp text at any size, bars, gradients, items and 3D players
 - **Raytracing:** shadows, lamps, reflections in water, glass and puddles, clouds, rain and lava, also on a second graphics card
-- **Animations:** fade, slide, grow, and lists that come and go
+- **Animations:** fade, slide, grow, spin, lists that come and go, and your own
+- **Effects:** blur, glow, shadow, outline, opacity and your own shaders, the same on panels, shapes and models
 - **Your own shaders:** in the world, on the screen, over the whole picture, or with rays
 
 ## Example
@@ -28,7 +29,19 @@ RenderEngine.add(RenderEffect.screen(screen -> {
 
 ## Code examples
 
-Ready to copy into your client. All nine are in [Examples](docs/EXAMPLES.md).
+Ready to copy into your client. All eleven are in [Examples](docs/EXAMPLES.md).
+
+### Panels that the player can move
+
+![Panels](docs/images/movable.gif)
+
+[`PanelsExample.java`](examples/PanelsExample.java)
+
+### Effects
+
+![Effects](docs/images/effects.gif)
+
+[`EffectsExample.java`](examples/EffectsExample.java)
 
 ### ESP
 
@@ -77,9 +90,13 @@ For the steps by hand, as a JAR, or for another base, see the [installation guid
 
 ## Documentation
 
-- [Installation](docs/INSTALL.md)
-- [How to make effects](docs/RENDER.md)
-- [Code examples](docs/EXAMPLES.md)
+All pages are in the **[documentation](docs/README.md)**.
+
+- **Begin:** [Installation](docs/INSTALL.md) · [First effect](docs/START.md) · [Examples](docs/EXAMPLES.md)
+- **Draw:** [In the world](docs/SCENE.md) · [On the screen](docs/SCREEN.md) · [Panels and `movable`](docs/PANELS.md)
+- **Make it nice:** [Animations](docs/ANIMATIONS.md) · [Effects and `opacity`](docs/EFFECTS.md)
+- **Go further:** [Shaders](docs/SHADERS.md) · [Raytracing](docs/RAYTRACING.md) · [Advanced](docs/ADVANCED.md)
+- **What is new:** [Changelog](CHANGELOG.md)
 
 ## Structure
 

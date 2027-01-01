@@ -43,6 +43,8 @@ public final class Batch2D {
     /** Whether something collected shows the {@link Backdrop}. */
     private static boolean blurred;
     private static float opacity = 1.0F;
+    /** Something that is drawn before whatever comes next. */
+    private static Runnable waiting;
 
     private Batch2D() {
     }
@@ -62,8 +64,24 @@ public final class Batch2D {
         return active;
     }
 
+    /** Draws that as soon as anything else is, so that until then more can be said about it. */
+    public static void waitFor(Runnable drawing) {
+        settle();
+        waiting = drawing;
+    }
+
+    /** Nothing waits any longer. */
+    public static void settle() {
+        if (waiting != null) {
+            Runnable drawing = waiting;
+            waiting = null;
+            drawing.run();
+        }
+    }
+
     /** Draws what was collected so far. */
     public static void flush() {
+        settle();
         if (size > 0) {
             GlStateManager.disableDepth();
             draw();
@@ -73,16 +91,19 @@ public final class Batch2D {
 
     /** How much is collected, for {@link #rollBack}. */
     public static int mark() {
+        settle();
         return size;
     }
 
     /** Forgets what was collected since then, as something went wrong. What was drawn already stays. */
     public static void rollBack(int mark) {
+        waiting = null;
         size = Math.min(size, mark);
     }
 
     /** Makes everything drawn from now on more see-through, except items; whoever sets it sets it back to 1. */
     public static void setOpacity(float value) {
+        settle();
         opacity = value;
     }
 
@@ -225,6 +246,7 @@ public final class Batch2D {
 
     /** Makes room for four vertices. */
     private static void reserve() {
+        settle();
         if (size + VERTEX_INTS * 4 > data.length) {
             data = Arrays.copyOf(data, data.length * 2);
         }
@@ -250,7 +272,7 @@ public final class Batch2D {
         size = 0;
 
         GlStateManager.enableBlend();
-        GlStateManager.tryBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
+        GlStateManager.tryBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
         GlStateManager.enableTexture2D();
         GlStateManager.disableAlpha();
         GlStateManager.disableCull();

@@ -1,6 +1,6 @@
 # Installing RenderEngine in an MCP 1.8.9
 
-**English** | [Português](INSTALL.pt-BR.md)
+**English** | [Português](INSTALL.pt-BR.md) · [All pages](README.md)
 
 Reference: [unleg1t/stripped-1.8.9](https://github.com/unleg1t/stripped-1.8.9), commit `740c260`. These steps were tested on it. Another base works if it has OptiFine, LWJGL 3 and the same package names; there you add the hooks by hand ([step 3](#3-hooks)).
 
@@ -228,7 +228,7 @@ public final class MyClient implements Host {
 
 In `Minecraft#startGame`, replace the call of `RenderEngine.start` with `client.MyClient.start();`. Enter a world and press F5: there is a ring on the ground and a panel in the corner.
 
-Keep the effect in a variable to turn it off with `RenderEngine.remove(effect)`. The rest is in [How to make effects](RENDER.md).
+Keep the effect in a variable to turn it off with `RenderEngine.remove(effect)`. The rest is in the [documentation](README.md).
 
 ## 5. Raytracing
 

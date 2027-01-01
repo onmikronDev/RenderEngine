@@ -1,21 +1,19 @@
 package dev.onmikron.example;
 
-import dev.onmikron.renderEngine.anim.Animation;
+import dev.onmikron.renderEngine.anim.Animations;
 import dev.onmikron.renderEngine.anim.Easing;
 import dev.onmikron.renderEngine.anim.Smooth;
 import dev.onmikron.renderEngine.effect.RenderEffect;
 import dev.onmikron.renderEngine.screen.Screen;
 import java.util.Locale;
 import net.minecraft.entity.EntityLivingBase;
-import net.minecraft.item.ItemStack;
 
 /** A panel about whom you fight: model, name, health, distance, armor and what they hold. It stays a moment after you look away. */
 public final class TargetHudExample extends RenderEffect {
-    private static final float WIDTH = 150.0F;
-    private static final float HEIGHT = 52.0F;
+    private static final float WIDTH = 96.0F; // of the bar
     private static final int STAYS = 40; // ticks
 
-    private final Animation panel = Animation.of(0.25F).fade().grow(0.85F).ease(Easing.OUT_BACK).out(0.2F).fade();
+    private final Animations panel = Animations.of(0.25F).fade().grow(0.85F).ease(Easing.OUT_BACK).out(0.2F).fade();
     private final Smooth health = new Smooth(10.0F);
     private final Smooth lost = new Smooth(3.0F); // follows more slowly, so a hit leaves a pale piece
     private EntityLivingBase target;
@@ -37,27 +35,26 @@ public final class TargetHudExample extends RenderEffect {
 
     @Override
     public void draw2D(Screen screen) {
-        float x = screen.width() * 0.5F + 30.0F;
-        float y = screen.height() * 0.5F + 30.0F;
-        screen.animated(this.panel, this.target, x, y, WIDTH, HEIGHT, shown -> {
-            screen.panel(x, y, WIDTH, HEIGHT);
-            screen.entity(shown, x + 20.0F, y + 47.0F, 21.0F);
-            screen.text(shown.getName(), x + 40.0F, y + 6.0F);
-
-            String info = String.format(Locale.ROOT, "%.1f HP  %.1f m", shown.getHealth(), mc.thePlayer.getDistanceToEntity(shown));
-            screen.text(info, x + 40.0F, y + 18.0F, 8.0F, screen.theme().textOff);
-
-            for (int slot = 0; slot < 5; slot++) {
-                ItemStack stack = shown.getEquipmentInSlot(slot == 0 ? 0 : 5 - slot); // held, then helmet to boots
-                if (stack != null) {
-                    screen.item(stack, x + 40.0F + slot * 14.0F, y + 28.0F, 12.0F);
-                }
-            }
-
-            float width = WIDTH - 46.0F;
-            screen.bar(x + 40.0F, y + 43.0F, width, 4.0F, this.lost.to(part(shown)), 0x80FFFFFF);
-            screen.rect(x + 40.0F, y + 43.0F, width * this.health.to(part(shown)), 4.0F, screen.theme().accent | 0xFF000000);
-        });
+        EntityLivingBase shown = this.panel.show(this.target);
+        if (shown == null) {
+            return;
+        }
+        screen.panel(screen.width() * 0.5F + 30.0F, screen.height() * 0.5F + 30.0F, panel -> panel.row(row -> {
+            row.entity(shown, 42.0F);
+            row.column(column -> {
+                column.text(shown.getName());
+                column.text(String.format(Locale.ROOT, "%.1f HP  %.1f m", shown.getHealth(), mc.thePlayer.getDistanceToEntity(shown)), 8.0F, screen.theme().textOff);
+                column.row(items -> {
+                    for (int slot = 0; slot < 5; slot++) {
+                        items.item(shown.getEquipmentInSlot(slot == 0 ? 0 : 5 - slot), 12.0F); // held, then helmet to boots
+                    }
+                });
+                column.custom(WIDTH, 4.0F, (on, x, y, w, h) -> {
+                    on.bar(x, y, w, h, this.lost.to(part(shown)), 0x80FFFFFF);
+                    on.rect(x, y, w * this.health.to(part(shown)), h, on.theme().accent | 0xFF000000);
+                });
+            });
+        })).movable("target").animation(this.panel);
     }
 
     @Override

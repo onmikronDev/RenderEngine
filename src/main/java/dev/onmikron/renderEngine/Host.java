@@ -2,6 +2,7 @@ package dev.onmikron.renderEngine;
 
 import dev.onmikron.renderEngine.style.Theme;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.ingame.GuiChat;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 
@@ -106,7 +107,12 @@ public interface Host {
 
     // ---------------------------------------------------------------- the rest
 
-    /** Where {@code visuals.json} with the options of the raytracing is. */
+    /** Whether the player can move panels now, see {@link dev.onmikron.renderEngine.screen.Panel#movable Panel#movable}. The mouse has to be free. */
+    default boolean movesPanels() {
+        return Minecraft.getMinecraft().currentScreen instanceof GuiChat;
+    }
+
+    /** Where {@code visuals.json} with the options of the raytracing and {@code panels.json} with the places of panels are. */
     default Path dataFolder() {
         return Minecraft.getMinecraft().mcDataDir.toPath().resolve("renderengine");
     }

@@ -1,6 +1,6 @@
 package dev.onmikron.example;
 
-import dev.onmikron.renderEngine.anim.Animation;
+import dev.onmikron.renderEngine.anim.Animations;
 import dev.onmikron.renderEngine.anim.Easing;
 import dev.onmikron.renderEngine.anim.Smooth;
 import dev.onmikron.renderEngine.effect.RenderEffect;
@@ -15,19 +15,19 @@ public final class AnimationsExample extends RenderEffect {
     private static final int SHOWN = 28; // ticks of those
 
     /** One animation with the code that makes it. */
-    private record Sample(String code, Animation animation, Smooth bar) {
-        private Sample(String code, Animation animation) {
+    private record Sample(String code, Animations animation, Smooth bar) {
+        private Sample(String code, Animations animation) {
             this(code, animation, new Smooth(5.0F));
         }
     }
 
     private final List<Sample> samples = List.of(
-            new Sample("fade()", Animation.of(0.35F).fade()),
-            new Sample("slide(0, 20)", Animation.of(0.35F).fade().slide(0.0F, 20.0F)),
-            new Sample("slide(-30, 0)", Animation.of(0.35F).fade().slide(-30.0F, 0.0F)),
-            new Sample("grow()", Animation.of(0.35F).grow()),
-            new Sample("ease(OUT_BACK)", Animation.of(0.35F).fade().grow(0.5F).ease(Easing.OUT_BACK)),
-            new Sample("unfold()", Animation.of(0.35F).unfold()));
+            new Sample("fade()", Animations.of(0.35F).fade()),
+            new Sample("slide(0, 20)", Animations.of(0.35F).fade().slide(0.0F, 20.0F)),
+            new Sample("slide(-30, 0)", Animations.of(0.35F).fade().slide(-30.0F, 0.0F)),
+            new Sample("grow()", Animations.of(0.35F).grow()),
+            new Sample("ease(OUT_BACK)", Animations.of(0.35F).fade().grow(0.5F).ease(Easing.OUT_BACK)),
+            new Sample("unfold()", Animations.of(0.35F).unfold()));
     private int ticks;
 
     @Override

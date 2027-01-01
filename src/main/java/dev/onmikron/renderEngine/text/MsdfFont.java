@@ -21,6 +21,7 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
+import java.text.Normalizer;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -38,6 +39,8 @@ public final class MsdfFont {
     private final float ascender;
     private final boolean yOriginBottom;
     private final Map<Integer, Glyph> glyphs = new HashMap<>();
+    /** For those that the font lacks. */
+    private final Map<Integer, Glyph> instead = new HashMap<>();
     private final Map<Long, Float> kerning = new HashMap<>();
     /** The characters below {@link #COMMON} again, without the cost of a map. */
     private final Glyph[] commonGlyphs = new Glyph[COMMON];
@@ -201,10 +204,13 @@ public final class MsdfFont {
         }
     }
 
-    /** The glyph, or a question mark for one the font lacks; null when it has neither. */
+    /** The glyph, or for one the font lacks the letter without its accent, or else a question mark; null when it has none of them. */
     private Glyph glyph(int ch) {
         Glyph glyph = find(ch);
-        return glyph != null ? glyph : this.commonGlyphs['?'];
+        return glyph != null ? glyph : this.instead.computeIfAbsent(ch, lacking -> {
+            Glyph plain = find(Normalizer.normalize(Character.toString(lacking), Normalizer.Form.NFD).codePointAt(0));
+            return plain != null ? plain : this.commonGlyphs['?'];
+        });
     }
 
     private Glyph find(int codePoint) {

@@ -1,5 +1,6 @@
 package dev.onmikron.renderEngine;
 
+import dev.onmikron.renderEngine.anim.Animations;
 import dev.onmikron.renderEngine.camera.CameraMatrices;
 import dev.onmikron.renderEngine.camera.WorldProjection;
 import dev.onmikron.renderEngine.effect.EffectList;
@@ -10,6 +11,7 @@ import dev.onmikron.renderEngine.entity.Figures;
 import dev.onmikron.renderEngine.fog.FogRenderer;
 import dev.onmikron.renderEngine.gl.GlState;
 import dev.onmikron.renderEngine.measure.Costs;
+import dev.onmikron.renderEngine.post.EffectCanvas;
 import dev.onmikron.renderEngine.post.Fade;
 import dev.onmikron.renderEngine.post.Post;
 import dev.onmikron.renderEngine.post.PostStage;
@@ -24,6 +26,7 @@ import dev.onmikron.renderEngine.scene.light.Halo;
 import dev.onmikron.renderEngine.scene.light.Lamp;
 import dev.onmikron.renderEngine.screen.Backdrop;
 import dev.onmikron.renderEngine.screen.Batch2D;
+import dev.onmikron.renderEngine.screen.PanelPlaces;
 import dev.onmikron.renderEngine.screen.Screen;
 import dev.onmikron.renderEngine.screen.ScreenState;
 import dev.onmikron.renderEngine.screen.UiScale;
@@ -114,6 +117,7 @@ public final class RenderEngine {
     /** EntityRenderer#renderWorldPass, while the matrices of the world are set and before the hand. */
     public static void drawWorld(float partialTicks) {
         frame = Frame.next(partialTicks);
+        Animations.nextPicture();
         Costs.nextPicture();
         GlState.check();
         prepare();
@@ -168,6 +172,8 @@ public final class RenderEngine {
         Visuals.prepareShadows();
         Figures.rest();
         Fade.rest();
+        EffectCanvas.rest();
+        EffectCanvas.expire();
         if (!EffectList.refresh()) {
             return;
         }
@@ -216,6 +222,17 @@ public final class RenderEngine {
         return place != null ? place : Place.ask();
     }
 
+    /** What is drawn in there goes to that place, such as a picture in between. */
+    public static void drawOn(Place other, Runnable drawing) {
+        Place before = place;
+        place = other;
+        try {
+            drawing.run();
+        } finally {
+            place = before;
+        }
+    }
+
     /** One effect in the menu, within {@link PreviewStage#draw}. */
     public static void drawPreview(RenderEffect effect, PreviewStage stage) {
         Frame before = frame;
@@ -261,7 +278,10 @@ public final class RenderEngine {
         int collected = Batch2D.mark();
         boolean scaled = UiScale.isActive();
         Costs.begin(owner, true);
-        boolean done = EffectList.call(owner, each -> drawing.run());
+        boolean done = EffectList.call(owner, each -> {
+            drawing.run();
+            Batch2D.settle();
+        });
         if (!done) {
             ScreenState.recover(collected, scaled);
         } else if (Costs.isOn()) {
@@ -275,6 +295,7 @@ public final class RenderEngine {
     /** GuiIngame#renderGameOverlay, below the chat: all of them, with the windows of the HUD in between. */
     public static void drawScreen() {
         Backdrop.expire();
+        EffectCanvas.expire();
         if (!EffectList.isEmpty() && EffectList.refresh()) {
             drawLayers(false);
         }
@@ -285,6 +306,7 @@ public final class RenderEngine {
         EffectList.refresh();
         if (EffectList.any(effect -> effect.layer() == Layer.TOP)) {
             Backdrop.expire();
+            EffectCanvas.expire();
             drawLayers(true);
         }
         EffectList.each(effect -> {
@@ -292,6 +314,7 @@ public final class RenderEngine {
                 EffectList.measured(effect, true, each -> each.draw2D(Screen.get()));
             }
         });
+        Animations.nextPicture();
     }
 
     private static void drawLayers(boolean top) {
@@ -300,6 +323,9 @@ public final class RenderEngine {
         Batch2D.begin();
         UiScale.begin();
         try {
+            if (!top) {
+                PanelPlaces.move(screen);
+            }
             for (Layer layer : Layer.values()) {
                 if (layer == Layer.FINISHED || (layer == Layer.TOP) != top) {
                     continue;

@@ -9,9 +9,10 @@ Uma engine de renderização com raytracing para clientes de Minecraft 1.8.9. Vo
 ## Recursos
 
 - **Mundo:** caixas, anéis, linhas, luzes, texto, itens, blocos, modelos, chams e contornos, com brilho e através das paredes
-- **Tela:** painéis com blur, texto nítido em qualquer tamanho, barras, gradientes, itens e players em 3D
+- **Tela:** painéis do tamanho do conteúdo que podem ser arrastados, blur, texto nítido em qualquer tamanho, barras, gradientes, itens e players em 3D
 - **Raytracing:** sombras, lâmpadas, reflexos na água, no vidro e nas poças, nuvens, chuva e lava, também em uma segunda placa de vídeo
-- **Animações:** fade, slide, grow e listas que entram e saem
+- **Animações:** fade, slide, grow, giro, listas que entram e saem, e as suas
+- **Efeitos:** blur, brilho, sombra, contorno, opacidade e shaders seus, iguais em painéis, formas e modelos
 - **Seus próprios shaders:** no mundo, na tela, sobre a imagem inteira ou com raios
 
 ## Exemplo
@@ -28,7 +29,19 @@ RenderEngine.add(RenderEffect.screen(screen -> {
 
 ## Exemplos de código
 
-Prontos para copiar para o seu client. Todos os nove estão em [Exemplos](docs/EXAMPLES.pt-BR.md).
+Prontos para copiar para o seu client. Todos os onze estão em [Exemplos](docs/EXAMPLES.pt-BR.md).
+
+### Painéis que o player pode mover
+
+![Painéis](docs/images/movable.gif)
+
+[`PanelsExample.java`](examples/PanelsExample.java)
+
+### Efeitos
+
+![Efeitos](docs/images/effects.gif)
+
+[`EffectsExample.java`](examples/EffectsExample.java)
 
 ### ESP
 
@@ -77,9 +90,13 @@ Para instalar à mão, como JAR ou em outra base, veja o [guia de instalação](
 
 ## Documentação
 
-- [Instalação](docs/INSTALL.pt-BR.md)
-- [Como criar efeitos](docs/RENDER.pt-BR.md)
-- [Exemplos de código](docs/EXAMPLES.pt-BR.md)
+Todas as páginas estão na **[documentação](docs/README.pt-BR.md)**.
+
+- **Começar:** [Instalação](docs/INSTALL.pt-BR.md) · [Primeiro efeito](docs/START.pt-BR.md) · [Exemplos](docs/EXAMPLES.pt-BR.md)
+- **Desenhar:** [No mundo](docs/SCENE.pt-BR.md) · [Na tela](docs/SCREEN.pt-BR.md) · [Painéis e `movable`](docs/PANELS.pt-BR.md)
+- **Deixar bonito:** [Animações](docs/ANIMATIONS.pt-BR.md) · [Efeitos e `opacity`](docs/EFFECTS.pt-BR.md)
+- **Ir além:** [Shaders](docs/SHADERS.pt-BR.md) · [Raytracing](docs/RAYTRACING.pt-BR.md) · [Avançado](docs/ADVANCED.pt-BR.md)
+- **O que mudou:** [Mudanças](CHANGELOG.pt-BR.md)
 
 ## Estrutura
 

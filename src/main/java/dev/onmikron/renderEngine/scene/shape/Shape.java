@@ -1,5 +1,8 @@
 package dev.onmikron.renderEngine.scene.shape;
 
+import dev.onmikron.renderEngine.anim.Pose;
+import dev.onmikron.renderEngine.effect.Surface;
+import dev.onmikron.renderEngine.scene.Drawn;
 import dev.onmikron.renderEngine.style.RenderStyle;
 
 /**
@@ -9,7 +12,7 @@ import dev.onmikron.renderEngine.style.RenderStyle;
  *
  * Without {@code fill} and {@code outline} nothing is drawn. Colors are ARGB; without one it is that of the {@link RenderStyle}.
  */
-public abstract class Shape {
+public abstract class Shape extends Drawn<Shape> {
     public int fill;
     public int line;
     public float width = 1.0F;
@@ -79,6 +82,36 @@ public abstract class Shape {
         this.cut = y;
         this.below = true;
         return this;
+    }
+
+    /** For the scene: what it has of its own. */
+    public final boolean isAlone() {
+        return !isPlain();
+    }
+
+    /** What it looks like now. What it can do itself is done here, as that costs less. Null if there is nothing left to do. */
+    public final Surface look() {
+        Surface surface = surface();
+        if (surface == null) {
+            return null;
+        }
+        if (this.fill >>> 24 == 0 && this.line >>> 24 == 0) {
+            fill();
+        }
+        if (surface.outline() > 0.0F && this.line >>> 24 == 0) {
+            outline(surface.outlineColor(), surface.outline());
+            surface.withoutOutline();
+        }
+        if (surface.glow() > 0.0F && surface.glowColor() == 0 && this.glow <= 0.0F) {
+            glow(surface.glow());
+            surface.withoutGlow();
+        }
+        return surface.isPlain() ? null : surface;
+    }
+
+    /** Null while it is gone. */
+    public final Pose now() {
+        return pose();
     }
 
     /** Adds the corners, two for each line. */
