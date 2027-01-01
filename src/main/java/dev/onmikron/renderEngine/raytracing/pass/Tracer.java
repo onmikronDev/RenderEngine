@@ -34,13 +34,13 @@ public final class Tracer {
 
     private final int vertices = GL45C.glCreateVertexArrays();
     private final int voxels = volume(BlockGrid.SIZE, GL11C.GL_RGBA8, GL11C.GL_NEAREST);
-    private final int ids = volume(BlockGrid.SIZE, GL30C.GL_R16UI, GL11C.GL_NEAREST);
+    final int ids = volume(BlockGrid.SIZE, GL30C.GL_R16UI, GL11C.GL_NEAREST);
     private final int light = volume(BlockGrid.SIZE, GL30C.GL_R8UI, GL11C.GL_NEAREST);
     private final int bricks = volume(BlockGrid.SIZE / 4, GL30C.GL_R8UI, GL11C.GL_NEAREST);
     final int noise = volume(NOISE, GL11C.GL_RGBA8, GL11C.GL_LINEAR);
-    private final int skins = Target.picture(SKINS_A_ROW * Shot.SKIN_TEXELS, 65536 / SKINS_A_ROW + 1, GL30C.GL_RGBA32F, GL11C.GL_NEAREST);
+    final int skins = Target.picture(SKINS_A_ROW * Shot.SKIN_TEXELS, 65536 / SKINS_A_ROW + 1, GL30C.GL_RGBA32F, GL11C.GL_NEAREST);
     private final int falls = Target.picture(BlockGrid.SIZE, BlockGrid.SIZE, GL30C.GL_RG8UI, GL11C.GL_NEAREST);
-    private int atlas;
+    int atlas;
     private final Pass widen = new Pass("trace.glsl", "place.glsl", "widen.fsh");
     /** Null without a border. */
     private Target wide;

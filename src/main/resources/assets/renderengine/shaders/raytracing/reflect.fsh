@@ -5,6 +5,8 @@ uniform usampler2D uFalls;
 /** How strong each is, 0 for off. Rain and snow also as far as the ground is wet already. */
 uniform float uGlass;
 uniform float uWater;
+/** How much deep water hides what is in it. */
+uniform float uMurky;
 /** Polished blocks as mirrors, and those that show only lamps. */
 uniform float uBlocks;
 uniform float uLights;
@@ -72,6 +74,66 @@ vec2 streamsAt(vec2 on) {
     return sum;
 }
 
+/** The height of the ground that puddles are looked for on. */
+int groundLevel = 0;
+
+bool holdsWater(ivec2 at) {
+    ivec3 cell = ivec3(at.x, groundLevel - 1, at.y) + ivec3(uBase.x, 0, uBase.z);
+    uvec2 falls = texelFetch(uFalls, cell.xz & 255, 0).rg;
+    int kind = kindAt(cell);
+    return falls.g == 1u && int(falls.r) == groundLevel && kind != 0 && kind <= WATER && ((kind - 1) & 7) == 0;
+}
+
+bool fallsOff(ivec2 at) {
+    uvec2 falls = texelFetch(uFalls, (at + uBase.xz) & 255, 0).rg;
+    return falls.g != 0u && int(falls.r) < groundLevel;
+}
+
+ivec2 blockOf() {
+    return uBase.xz;
+}
+
+/** Water adds its own blue to all it mirrors, so colors have to be stronger to look the same. */
+vec3 vivid(vec3 color) {
+    return max(mix(vec3(dot(color, vec3(0.2126, 0.7152, 0.0722))), color, 1.3), vec3(0.0));
+}
+
+/** How bright the side of a small wave is that faces the light. */
+float crest(vec2 tilt) {
+    return clamp(dot(tilt, vec2(0.8, 0.6)), 0.0, 1.0) * 0.5;
+}
+
+float heightAt(vec3 p) {
+    return waterAt(p.xz);
+}
+
+/**
+ * What runs over the edge of a puddle and down the wall below: closed at the top, then torn into streams.
+ *
+ * @return how it is tilted to the side, and how much of it there is
+ */
+vec2 sheetAt(vec3 hit, vec3 n, vec3 right) {
+    ivec3 cell = ivec3(floor(hit - n * 0.05));
+    groundLevel = int(texelFetch(uFalls, (cell.xz + uBase.xz) & 255, 0).r);
+    float below = float(groundLevel - uBase.y) - hit.y;
+    vec2 edge = hit.xz - n.xz * 0.04;
+    if (uPool <= 0.0 || below < -0.01 || below > 7.0 || !holdsWater(cell.xz)) {
+        return vec2(0.0);
+    }
+    float full = clamp(gathered(edge) * 1.5, 0.0, 1.0) * smoothstep(0.0, 0.12, uPool) * clamp(max(uFalling, uPool * 0.8) * 1.4, 0.0, 1.0);
+    if (full <= 0.0) {
+        return vec2(0.0);
+    }
+    float along = dot(hit + vec3(uBase & 1023), right);
+    // Faster the farther it has fallen, so it gets thin.
+    float run = sqrt(below + 0.05) * 2.6 - uTime * 2.1;
+    float torn = noise(vec2(along * 7.0, run)) * 0.6 + noise(vec2(along * 17.0 + 9.0, run * 1.7)) * 0.4;
+    float aside = noise(vec2(along * 7.0 + 0.35, run)) * 0.6 + noise(vec2(along * 17.0 + 9.85, run * 1.7)) * 0.4;
+    float needs = mix(0.05, 0.62, smoothstep(0.0, 1.4, below)) + 0.05 * below;
+    float there = smoothstep(needs, needs + 0.16, torn) * full;
+    return vec2((torn - aside) * 3.0, there);
+}
+
 vec4 onWall(vec3 hit, vec3 n, vec3 way, float dist) {
     uint what;
     if (!uStreams || dist > 32.0 || uRain + uPool <= 0.0 || !isOpen(hit + n * 0.3, what) || what != 1u) {
@@ -83,6 +145,8 @@ vec4 onWall(vec3 hit, vec3 n, vec3 way, float dist) {
     }
     vec3 right = abs(n.x) > 0.5 ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0);
     vec2 stream = streamsAt(vec2(dot(hit + vec3(uBase & 1023), right), hit.y + float(uBase.y)));
+    vec2 sheet = sheetAt(hit, n, right);
+    stream = sheet.y > stream.y ? sheet : stream;
     float fade = (1.0 - smoothstep(16.0, 32.0, dist)) * clearAt(dist) * min(uRain + uPool, 1.0);
     float dark = 1.0 - (0.1 + 0.12 * stream.y) * fade;
     if (stream.y <= 0.0) {
@@ -90,25 +154,9 @@ vec4 onWall(vec3 hit, vec3 n, vec3 way, float dist) {
     }
     vec3 bent = normalize(n + right * stream.x * 0.6 + vec3(0.0, 0.25, 0.0));
     float share = (0.08 + 0.6 * mirrorAt(way, bent, 3.0)) * stream.y * fade;
-    return vec4(seenFrom(hit + n * 0.03, reflect(way, bent), dist) * share, 1.0 - (1.0 - share) * dark);
-}
-
-/** The height of the ground that puddles are looked for on. */
-int groundLevel = 0;
-
-bool holdsWater(ivec2 at) {
-    ivec3 cell = ivec3(at.x, groundLevel - 1, at.y) + ivec3(uBase.x, 0, uBase.z);
-    uvec2 falls = texelFetch(uFalls, cell.xz & 255, 0).rg;
-    int kind = kindAt(cell);
-    return falls.g == 1u && int(falls.r) == groundLevel && kind != 0 && kind <= WATER && ((kind - 1) & 7) == 0;
-}
-
-ivec2 blockOf() {
-    return uBase.xz;
-}
-
-float heightAt(vec3 p) {
-    return waterAt(p.xz);
+    // Running water is white where it is torn.
+    vec3 foam = (uSkyTop + uHorizon) * sheet.y * (0.14 + 0.38 * smoothstep(0.2, 0.9, abs(sheet.x))) * fade;
+    return vec4(seenFrom(hit + n * 0.03, reflect(way, bent), dist) * share + foam, 1.0 - (1.0 - share) * dark);
 }
 
 /** Water with a height of its own. @param hit on the ground. @param cover how much of the ground is below it */
@@ -161,8 +209,9 @@ vec4 onPuddle(vec3 hit, vec3 way, float dist, float fade, out float cover) {
     vec2 slope = flat_ ? vec2(0.0) : vec2(heightAt(water + vec3(NEAR, 0.0, 0.0)) - heightAt(water - vec3(NEAR, 0.0, 0.0)),
             heightAt(water + vec3(0.0, 0.0, NEAR)) - heightAt(water - vec3(0.0, 0.0, NEAR))) * deep / (2.0 * NEAR);
     vec3 ring = uDrops ? rings(place) * (1.0 - smoothstep(14.0, 34.0, dist)) * min(uRain, 1.0) * height : vec3(0.0);
+    vec3 wake = wakes(vec3(water.x, hit.y, water.z)) * height;
     // Rings are waves, and wind is on the water too.
-    vec2 tilt = ring.xy * 0.34 - slope;
+    vec2 tilt = ring.xy * 0.42 + wake.xy * 0.7 - slope;
     tilt += (vec2(noise(place * 5.0 + uTime * 1.1), noise(place * 5.0 - uTime * 0.9 + 50.0)) - 0.5) * 0.02;
     vec3 n = normalize(vec3(tilt.x, 1.0, tilt.y));
     if (dot(n, way) > -0.02) {
@@ -172,19 +221,19 @@ vec4 onPuddle(vec3 hit, vec3 way, float dist, float fade, out float cover) {
     // The ground itself is not in here: this picture is some frames old when it is shown, that would smear.
     vec3 down = refract(way, n, 0.75);
     float under = height * deep * 2.4;
-    float left = exp(-3.4 * (0.10 + under / max(-down.y, 0.2)));
+    float left = exp(-1.9 * (0.10 + under / max(-down.y, 0.2)));
 
     vec3 back = reflect(way, n);
     back.y = abs(back.y);
-    float share = clamp((0.09 + 0.86 * mirrorAt(way, n, 4.0)) * min(max(uRain, uPool * 3.0), 1.0) * fade, 0.0, 0.95);
+    float share = clamp((0.13 + 0.84 * mirrorAt(way, n, 4.0)) * min(max(uRain, uPool * 3.0), 1.0) * fade, 0.0, 0.95);
     isMirrored = hasMirror(vec3(hit.x, hit.y, hit.z), vec3(0.0, 1.0, 0.0));
     wantsFigures = !isMirrored;
-    vec3 seen = seenFrom(water + vec3(0.0, 0.02 + dist * 0.001, 0.0), normalize(back), dist);
+    vec3 seen = vivid(seenFrom(water + vec3(0.0, 0.02 + dist * 0.001, 0.0), normalize(back), dist));
     isMirrored = false;
     wantsFigures = true;
     // Its round edge gathers the light of the sky.
     float rim = clamp(length(slope) * 1.6, 0.0, 1.0);
-    vec3 shine = (uSkyTop + uHorizon) * (ring.z * 0.34 + rim * 0.24) * fade;
+    vec3 shine = (uSkyTop + uHorizon) * (ring.z * 0.34 + rim * 0.24 + wake.z * 0.9 + crest(ring.xy + wake.xy * 1.3)) * fade;
     // Water takes red first.
     vec3 blue = (uSkyTop + uHorizon) * vec3(0.006, 0.050, 0.085) * (1.0 - left) * (1.0 - share);
     cover = smoothstep(0.0, 0.12, height) * fade;
@@ -305,7 +354,7 @@ vec3 dropsAt(vec2 on, bool runs) {
     return sum;
 }
 
-vec4 onGlass(vec3 way, vec3 hit, vec3 n, float t, float thick) {
+vec4 onGlass(vec3 way, vec3 hit, vec3 n, float t, float thick, vec3 tint) {
     // Along the glass
     vec3 right = abs(n.x) > 0.5 ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0);
     vec3 up = abs(n.y) > 0.5 ? vec3(0.0, 0.0, 1.0) : vec3(0.0, 1.0, 0.0);
@@ -322,7 +371,7 @@ vec4 onGlass(vec3 way, vec3 hit, vec3 n, float t, float thick) {
     share = clamp(share * uGlass * (1.0 - smoothstep(FAR * 0.7, FAR, t)) * clearAt(t), 0.0, 0.95);
     isMirrored = hasMirror(hit, n);
     wantsFigures = !isMirrored;
-    vec4 color = share > 0.0 ? vec4(seenFrom(hit + n * 0.01, back, t) * share, share) : vec4(0.0);
+    vec4 color = share > 0.0 ? vec4(seenFrom(hit + n * 0.01, back, t) * mix(vec3(1.0), tint, 0.6) * share, share) : vec4(0.0);
     isMirrored = false;
     wantsFigures = true;
     if (drop.z > 0.0) {
@@ -339,7 +388,17 @@ vec4 onGlass(vec3 way, vec3 hit, vec3 n, float t, float thick) {
     return color;
 }
 
-vec4 onWater(vec3 way, vec3 hit, vec3 n, float t) {
+/** Light that waves gather on the ground, as thin bright lines. */
+float caustics(vec2 at) {
+    vec2 a = at * 1.1 + vec2(uTime * 0.21, uTime * 0.13);
+    vec2 b = at * 1.7 - vec2(uTime * 0.17, uTime * 0.24) + 31.0;
+    float one = 1.0 - abs(noise(a) * 2.0 - 1.0);
+    float two = 1.0 - abs(noise(b) * 2.0 - 1.0);
+    return pow(one * two, 5.0);
+}
+
+/** @param behind how far the way goes on until the ground below the water */
+vec4 onWater(vec3 way, vec3 hit, vec3 n, float t, float behind) {
     if (n.y < 0.5) {
         return vec4(0.0);
     }
@@ -353,13 +412,25 @@ vec4 onWater(vec3 way, vec3 hit, vec3 n, float t) {
     vec3 ring = vec3(0.0);
     if (uDrops && uRain > 0.0 && isOpen(hit + 0.05, what) && what == 1u) {
         ring = rings(place) * (1.0 - smoothstep(14.0, 34.0, t)) * min(uRain, 1.0);
-        tilt += ring.xy * 0.34;
+        tilt += ring.xy * 0.45;
     }
+    vec3 wake = wakes(hit);
+    tilt += wake.xy * 0.6;
     vec3 side = normalize(vec3(tilt.x, 1.0, tilt.y));
     vec3 back = reflect(way, side);
     back.y = max(abs(back.y), 0.01);
-    float share = clamp((0.06 + 0.9 * mirrorAt(way, side, 4.0)) * uWater * (1.0 - smoothstep(FAR * 0.7, FAR, t)) * clearAt(t), 0.0, 0.96);
-    return vec4(seenFrom(hit + vec3(0.0, 0.01, 0.0), normalize(back), t) * share + (uSkyTop + uHorizon) * ring.z * 0.3, share);
+    float share = clamp((0.12 + 0.84 * mirrorAt(way, side, 3.3)) * uWater * (1.0 - smoothstep(FAR * 0.7, FAR, t)) * clearAt(t), 0.0, 0.96);
+    vec3 seen = vivid(seenFrom(hit + vec3(0.0, 0.01, 0.0), normalize(back), t)) * share;
+    vec3 sky = uSkyTop + uHorizon;
+    vec3 shine = sky * (ring.z * 0.3 + wake.z * 0.8 + crest(ring.xy + wake.xy * 1.3)) * clearAt(t);
+    // Deep water keeps more of the light, red first. The ground below is still to be seen where it is shallow.
+    float light = brightness(lightAt(hit + vec3(0.0, 0.1, 0.0)), vec3(0.0, 1.0, 0.0));
+    float murky = (1.0 - exp(-0.32 * min(behind, 40.0))) * uMurky * 0.9 * clearAt(t) * min(uWater, 1.0);
+    vec3 deep = (sky * vec3(0.012, 0.085, 0.115) + vec3(0.001, 0.007, 0.010)) * light * light;
+    vec3 ground = hit + way * behind;
+    float lines = behind < 12.0 && t < 40.0 ? caustics(ground.xz + vec2(uBase.xz & 1023) + ground.y * 0.4) * uSun * exp(-0.3 * behind) * smoothstep(0.05, 0.5, behind) : 0.0;
+    vec3 under = mix(vec3(0.20, 0.34, 0.30) * lines * uMurky, deep, murky);
+    return vec4(seen + shine + under * (1.0 - share), 1.0 - (1.0 - share) * (1.0 - murky));
 }
 
 vec4 onLava(ivec2 pixel, vec3 p, vec3 way, float dist) {
@@ -433,10 +504,13 @@ vec4 onBlock(ivec2 pixel, vec3 p, vec3 way, float dist) {
     float mirror = mirrorAt(way, n, 4.0);
     vec4 color = vec4(0.0);
     if (uBlocks > 0.0) {
-        float share = clamp((0.3 + 0.7 * mirror) * uBlocks * fade, 0.0, 0.95);
-        inWater = false;
-        color = vec4(seenFrom(from, back, dist) * tint * share, share);
-        inWater = true;
+        // A smooth sheen of the sky, the ground and lamps. A picture of what is around would look like glass, and a scattered one has grain.
+        float share = clamp((0.65 + 0.35 * mirror) * min(uBlocks * 0.6, 0.6) * fade, 0.0, 0.95);
+        vec2 light = lightAt(from);
+        vec3 sky = mix(uHorizon, uSkyTop, smoothstep(0.0, 0.8, back.y));
+        vec3 sheen = mix(uHorizon * 0.4, sky, smoothstep(-0.35, 0.3, back.y)) * mix(0.1, 1.0, light.x * light.x);
+        sheen += vec3(1.0, 0.72, 0.42) * 0.5 * light.y * light.y * (1.0 - 0.7 * light.x * uDaylight);
+        color = vec4(sheen * tint * share, share);
     }
     if (uLights > 0.0) {
         color.rgb += lampFrom(from, back, dist) * tint * (0.35 + 0.65 * mirror) * uLights * fade;
@@ -465,7 +539,7 @@ vec4 onSurface(vec3 way, float dist, out bool wet, out int level) {
     wet = isWater(kind);
     level = int(floor(hit.y - 0.01)) + uBase.y;
     wantsFigures = !wet;
-    return wet ? onWater(way, hit, n, t) : onGlass(way, hit, n, t, kind == PANE ? 0.125 : 1.0);
+    return wet ? onWater(way, hit, n, t, dist - t) : onGlass(way, hit, n, t, kind == PANE ? 0.125 : 1.0, tintOf(voxel.rgb));
 }
 
 void main() {

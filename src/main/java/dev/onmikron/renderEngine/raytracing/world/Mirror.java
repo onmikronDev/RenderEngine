@@ -159,7 +159,7 @@ public final class Mirror {
     }
 
     /** What stays the same for all of them. @param worldDepth of the screen. @param oldDepth of the picture with the water */
-    public record View(Shot now, Shot shown, int water, int worldDepth, int oldDepth, float[] planes, float partialTicks, float time, float pool) {
+    public record View(Shot now, Shot shown, int water, int worldDepth, int oldDepth, float[] planes, float partialTicks, float time, float pool, Splashes splashes) {
     }
 
     /** While the matrices of the world are set. */
@@ -178,7 +178,7 @@ public final class Mirror {
         if (surface.before(eye) <= 0.0D) {
             return;
         }
-        List<Entity> entities = Visuals.BODIES.on.get() ? findEntities(now, eye, surface, view.partialTicks) : List.of();
+        List<Entity> entities = Visuals.BODIES.on.get() && surface.kind() != Surface.Kind.POLISHED ? findEntities(now, eye, surface, view.partialTicks) : List.of();
         boolean pets = Visuals.BODIES.visuals.get() && RenderEngine.hasSolid();
         if (entities.isEmpty() && !Visuals.BODIES.visuals.get()) {
             return;
@@ -241,11 +241,16 @@ public final class Mirror {
     }
 
     private void show(Target from, boolean solid, Surface surface, int slot, View view) {
+        if (solid && surface.kind() == Surface.Kind.POLISHED) {
+            // Rays show bodies there, blurred.
+            return;
+        }
         Shot now = view.now;
-        float strength = Math.min(1.0F, VisualPart.share(switch (surface.kind()) {
+        float strength = surface.kind() == Surface.Kind.POLISHED ? VisualPart.share(Visuals.BODIES.strength)
+                : Math.min(1.0F, VisualPart.share(switch (surface.kind()) {
             case WATER -> Visuals.WATER.strength;
             case PUDDLE -> Visuals.WEATHER.strength;
-            case GLASS -> Visuals.GLASS.strength;
+            case GLASS, POLISHED -> Visuals.GLASS.strength;
         })) * (solid ? 1.0F : VisualPart.share(Visuals.BODIES.strength));
         int[] block = new int[3];
         float[] inBlock = new float[3];
@@ -254,12 +259,15 @@ public final class Mirror {
             inBlock[i] = (float) (now.viewer[i] - block[i]);
         }
         int[] corner = this.corners[slot];
+        // Polished blocks are found as glass is.
         view.shown.tellBorder(this.pass.begin()).texture("uMirror", from.texture()).texture("uWater", view.water).texture("uDepth", view.worldDepth)
                 .texture("uOldDepth", view.oldDepth).texture("uMap", this.maps[slot]).set("uPlanes", view.planes[0], view.planes[1])
                 .matrix("uToWorld", now.toWorld).set("uEye", now.eye).matrix("uOldView", view.shown.view).set("uMoved", now.movedSince(view.shown))
-                .set("uAxis", surface.axis()).set("uKind", surface.kind().ordinal())
+                .set("uAxis", surface.axis()).set("uPolished", surface.kind() == Surface.Kind.POLISHED ? Math.min(0.8F, Visuals.BLOCKS.mirrors() * 0.8F) : 0.0F)
+                .set("uKind", Math.min(surface.kind().ordinal(), Surface.Kind.GLASS.ordinal()))
                 .set("uAt", (float) (surface.at() - now.viewer[surface.axis()])).set("uBase", block).set("uInBlock", inBlock)
                 .set("uCorner", new int[]{corner[0], corner[1], 0}).set("uPool", view.pool)
+                .vectors("uWaves", view.splashes.waves(now.viewer)).set("uWaveCount", view.splashes.waveCount())
                 .set("uFalling", Minecraft.getMinecraft().theWorld.getRainStrength(view.partialTicks))
                 .set("uPlace", (float) (now.viewer[0] % 1024.0D), (float) (now.viewer[2] % 1024.0D))
                 .set("uTime", view.time).set("uStrength", strength).set("uSolid", solid).set("uLevel", (int) Math.floor(surface.at()) & 7).fill();

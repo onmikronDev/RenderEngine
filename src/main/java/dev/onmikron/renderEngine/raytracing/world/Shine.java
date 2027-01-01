@@ -7,18 +7,16 @@ import net.minecraft.init.Blocks;
 
 import java.util.Map;
 
-/** Which blocks are polished enough to show what is around them, and how much, from 0 to 1. All others stay dull. What they show takes on their color. */
+/** Which blocks are polished enough to shine, and how much, from 0 to 1. All others stay dull. The shine takes on their color. */
 final class Shine {
     private static final Map<Block, Float> BLOCKS = Map.ofEntries(
-            Map.entry(Blocks.iron_block, 0.60F),
-            Map.entry(Blocks.gold_block, 0.60F),
-            Map.entry(Blocks.diamond_block, 0.70F),
-            Map.entry(Blocks.emerald_block, 0.65F),
+            Map.entry(Blocks.iron_block, 1.00F),
+            Map.entry(Blocks.gold_block, 1.00F),
+            Map.entry(Blocks.diamond_block, 0.90F),
+            Map.entry(Blocks.emerald_block, 0.85F),
             Map.entry(Blocks.packed_ice, 0.50F),
             Map.entry(Blocks.obsidian, 0.45F),
             Map.entry(Blocks.lapis_block, 0.35F),
-            Map.entry(Blocks.quartz_block, 0.35F),
-            Map.entry(Blocks.quartz_stairs, 0.35F),
             Map.entry(Blocks.redstone_block, 0.30F),
             Map.entry(Blocks.coal_block, 0.20F),
             Map.entry(Blocks.prismarine, 0.20F));

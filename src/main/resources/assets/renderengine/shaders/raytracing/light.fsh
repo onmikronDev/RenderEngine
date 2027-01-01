@@ -54,7 +54,7 @@ vec3 lightFrom(vec3 o, vec3 d) {
     vec3 n;
     vec4 voxel;
     if (!trace(o, d, 64.0, BLOCKS, t, n, voxel)) {
-        return mix(uEdgeLight, uSkyLight, smoothstep(0.0, 0.5, d.y));
+        return mix(uEdgeLight, uSkyLight, smoothstep(0.0, 0.5, d.y)) * throughGlass(o, d, 64.0);
     }
     int kind = int(voxel.a * 255.0 + 0.5);
     if (kind == 14 || kind == 10) {
@@ -73,9 +73,11 @@ vec3 lightFrom(vec3 o, vec3 d) {
     // Dark dyes give little light. More than real from what has a color, or white walls beside it would stay white.
     float most = max(color.r, max(color.g, color.b));
     float vivid = (most - min(color.r, min(color.g, color.b))) / max(most, 0.001);
-    // But not earth and wood, which are everywhere and would make all stone brown.
+    // But less from earth and wood, which are everywhere and would make all stone brown.
     float brown = color.r > color.g && color.g > color.b ? smoothstep(0.15, 0.4, color.g / color.r) : 0.0;
-    return color * light * (1.0 + 9.0 * smoothstep(0.68, 0.95, vivid) * (1.0 - brown));
+    // Gold, yellow and orange are far more vivid than those.
+    brown *= 1.0 - smoothstep(0.84, 0.91, vivid);
+    return color * light * (1.0 + 9.0 * smoothstep(0.6, 0.92, vivid) * (1.0 - 0.75 * brown));
 }
 
 /** What one of the glowing things, another one each time, gives to a place. */

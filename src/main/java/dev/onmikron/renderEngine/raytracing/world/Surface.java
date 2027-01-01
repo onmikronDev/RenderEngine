@@ -6,6 +6,7 @@ import net.minecraft.block.BlockGlass;
 import net.minecraft.block.BlockPane;
 import net.minecraft.block.BlockStainedGlass;
 import net.minecraft.block.material.Material;
+import net.minecraft.block.state.IBlockState;
 import net.minecraft.init.Blocks;
 import net.minecraft.util.BlockPos;
 import net.minecraft.util.EnumFacing;
@@ -22,7 +23,7 @@ import net.minecraft.world.World;
  */
 record Surface(Kind kind, int axis, int side, double at) {
     enum Kind {
-        WATER, PUDDLE, GLASS
+        WATER, PUDDLE, GLASS, POLISHED
     }
 
     /** Of still water, within its block. */
@@ -35,6 +36,8 @@ record Surface(Kind kind, int axis, int side, double at) {
     private static final int LOWER = 1;
     private static final int UPPER = 2;
     private static final int OPEN = 4;
+    /** The ground is lower there, so water runs down. */
+    private static final int LOWER_GROUND = 8;
 
     /** @return what a look has met, or null if it mirrors nothing. @param pool how much water is on the ground */
     static Surface of(World world, MovingObjectPosition hit, float pool) {
@@ -54,8 +57,21 @@ record Surface(Kind kind, int axis, int side, double at) {
         if (isGlass(block)) {
             return Visuals.GLASS.on.get() ? new Surface(Kind.GLASS, axis, side, place[axis] + (side > 0 ? 1 : 0)) : null;
         }
+        if (isPolished(world, pos)) {
+            return new Surface(Kind.POLISHED, axis, side, place[axis] + (side > 0 ? 1 : 0));
+        }
         return up && pool > 0.0F && holdsWater(world, new BlockPos.MutableBlockPos(), pos.getX(), pos.getY() + 1, pos.getZ())
                 ? new Surface(Kind.PUDDLE, 1, 1, pos.getY() + 1) : null;
+    }
+
+    private static boolean isPolished(World world, BlockPos pos) {
+        IBlockState state = world.getBlockState(pos);
+        return Visuals.BLOCKS.mirrors() > 0.0F && state.getBlock().isFullCube() && Shine.of(state) > 0.0F;
+    }
+
+    /** Also how polished it is, in the upper four bits. */
+    private static int polish(World world, BlockPos pos) {
+        return isPolished(world, pos) ? LOWER | UPPER | Math.round(Shine.of(world.getBlockState(pos)) * 15.0F) << 4 : 0;
     }
 
     private static boolean isPane(Block block) {
@@ -81,7 +97,7 @@ record Surface(Kind kind, int axis, int side, double at) {
     }
 
     /** Whether rain reaches a full block whose top is at this height. */
-    private static boolean holdsWater(World world, BlockPos.MutableBlockPos pos, int x, int y, int z) {
+    static boolean holdsWater(World world, BlockPos.MutableBlockPos pos, int x, int y, int z) {
         pos.set(x, 0, z);
         if (world.getPrecipitationHeight(pos).getY() != y || Rain.whatFalls(world, pos, y) != 1) {
             return false;
@@ -104,7 +120,8 @@ record Surface(Kind kind, int axis, int side, double at) {
                 int a = fromU + u;
                 int b = fromV + v;
                 if (this.kind == Kind.PUDDLE) {
-                    out[v * ROW + u] = (byte) (holdsWater(world, pos, a, (int) this.at, b) ? OPEN : 0);
+                    out[v * ROW + u] = (byte) (holdsWater(world, pos, a, (int) this.at, b) ? OPEN
+                            : world.getPrecipitationHeight(pos.set(a, 0, b)).getY() < (int) this.at ? LOWER_GROUND : 0);
                     continue;
                 }
                 BlockPos here = this.axis == 0 ? pos.set(inside, a, b) : this.axis == 1 ? pos.set(a, inside, b) : pos.set(a, b, inside);
@@ -113,7 +130,7 @@ record Surface(Kind kind, int axis, int side, double at) {
                 if (thin) {
                     out[v * ROW + u] = (byte) (isPane(block) ? pane(world, new BlockPos(here), this.axis) : 0);
                 } else {
-                    out[v * ROW + u] = (byte) (isGlass(block) ? LOWER | UPPER : 0);
+                    out[v * ROW + u] = (byte) (this.kind == Kind.POLISHED ? polish(world, here) : isGlass(block) ? LOWER | UPPER : 0);
                 }
             }
         }

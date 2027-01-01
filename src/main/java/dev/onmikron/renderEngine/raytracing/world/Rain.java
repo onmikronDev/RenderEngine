@@ -40,6 +40,8 @@ public final class Rain {
     private static final int DRIPS = 6000;
     private static final int SPLASHES_ON_BODIES = 40 * 3;
     // As in rain.vsh
+    private static final int DROPS_A_BURST = 90;
+    private static final int DROPS_A_SPILL = 700;
     private static final int WATER = 4;
     private static final int SOFT = 8;
 
@@ -53,16 +55,19 @@ public final class Rain {
     private long lastFrame = System.nanoTime();
 
     /** @param pool how much water is left on the ground, which goes on dripping */
-    public void draw(World world, Shot shot, Target to, int picture, int depth, float pixel, float partialTicks, float pool, float flash) {
+    public void draw(World world, Shot shot, Target to, int picture, int depth, float pixel, float partialTicks, float pool, float flash, Splashes thrown) {
         float falling = world.getRainStrength(partialTicks);
         updateLens(world, shot, falling);
         boolean drops = Visuals.FALLING.on.get() && falling > 0.0F;
         boolean splashes = Visuals.FALLING.splashes.get() && (falling > 0.0F || pool > 0.0F);
         if (!drops && !splashes) {
             this.world = null;
-            return;
+            if (!thrown.hasDrops()) {
+                return;
+            }
+        } else {
+            read(world, shot);
         }
-        read(world, shot);
         GlStateManager.enableBlend();
         GlStateManager.tryBlendFuncSeparate(GL11C.GL_ONE, GL11C.GL_ONE_MINUS_SRC_ALPHA, GL11C.GL_ZERO, GL11C.GL_ONE);
         int[] block = new int[3];
@@ -87,6 +92,10 @@ public final class Rain {
             this.pass.set("uMode", 2).drawShapes(to, Math.round(DRIPS * Math.max(falling, pool)));
             int bodies = fillBodies(world, shot, partialTicks);
             this.pass.set("uMode", 3).set("uBodyCount", bodies).drawShapes(to, Math.round(SPLASHES_ON_BODIES * bodies * amount));
+        }
+        if (thrown.hasDrops()) {
+            this.pass.set("uMode", 4).vectors("uBursts", thrown.bursts(shot.viewer)).drawShapes(to, thrown.burstCount() * DROPS_A_BURST);
+            this.pass.set("uMode", 5).vectors("uSpills", thrown.spills(shot.viewer)).drawShapes(to, thrown.spillCount() * DROPS_A_SPILL);
         }
         this.pass.end();
         GlStateManager.disableBlend();

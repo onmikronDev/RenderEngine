@@ -49,7 +49,7 @@ public final class Visuals {
     public static final WaterPart WATER = new WaterPart();
     public static final BodiesPart BODIES = new BodiesPart();
     public static final GlassPart GLASS = new GlassPart();
-    static final BlocksPart BLOCKS = new BlocksPart();
+    public static final BlocksPart BLOCKS = new BlocksPart();
     static final PlainPart PLAIN = new PlainPart();
     public static final WeatherPart WEATHER = new WeatherPart();
     public static final FallingPart FALLING = new FallingPart();
@@ -60,6 +60,7 @@ public final class Visuals {
     private static final List<VisualPart> PARTS = List.of(SUN, LIGHT, WATER, BODIES, GLASS, BLOCKS, WEATHER, FALLING, LAVA, CLOUDS, PICTURE, PLAIN);
 
     private static VisualRenderer renderer;
+    private static boolean hidesShadows;
     /** Why it does not work here, or null. */
     private static String problem;
 
@@ -137,6 +138,15 @@ public final class Visuals {
     /** Whether the game's own rain has to go, but not its snow. */
     public static boolean hidesRain() {
         return isOn() && FALLING.on.get();
+    }
+
+    /** Before players and mobs are drawn: the game's round shadows below them have to go where real ones are. */
+    public static void prepareShadows() {
+        boolean hides = isOn() && renderer != null && renderer.hasShadows();
+        if (hides || hidesShadows) {
+            Minecraft.getMinecraft().getRenderManager().setRenderShadow(!hides);
+        }
+        hidesShadows = hides;
     }
 
     /** When the world is drawn, but not yet the hand, and nothing of what modules add to it. */

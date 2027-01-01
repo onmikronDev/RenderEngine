@@ -15,6 +15,7 @@ import dev.onmikron.renderEngine.raytracing.world.LavaBlocks;
 import dev.onmikron.renderEngine.raytracing.world.Mirror;
 import dev.onmikron.renderEngine.raytracing.world.Rain;
 import dev.onmikron.renderEngine.raytracing.world.RayWorld;
+import dev.onmikron.renderEngine.raytracing.world.Splashes;
 import dev.onmikron.renderEngine.scene.light.Lamp;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GlStateManager;
@@ -60,6 +61,7 @@ final class VisualRenderer {
     private long turnedNanos;
     private final Mirror mirror = new Mirror();
     private final Rain rain = new Rain();
+    private final Splashes splashes = new Splashes();
     /** Whose pictures were used last, or null. */
     private Shot shown;
     private final Clouds clouds = new Clouds();
@@ -101,7 +103,7 @@ final class VisualRenderer {
             GL30C.glBindVertexArray(this.vertices);
             compose(shown);
             this.rain.draw(mc.theWorld, this.shot, this.composed, this.picture, this.depth, this.pixel, partialTicks,
-                    Visuals.RAYS.get() ? this.rays.getPool() : 0.0F, this.rays.getFlash());
+                    Visuals.RAYS.get() ? this.rays.getPool() : 0.0F, this.rays.getFlash(), this.splashes);
             glow();
             finish(screen);
         } finally {
@@ -114,6 +116,11 @@ final class VisualRenderer {
             GlStateManager.depthMask(true);
             GlStateManager.enableDepth();
         }
+    }
+
+    /** Whether the last picture had shadows of players and mobs. */
+    boolean hasShadows() {
+        return this.shown != null && this.shown.shadows != null;
     }
 
     private float time() {
@@ -226,10 +233,12 @@ final class VisualRenderer {
         boolean clouds = Visuals.CLOUDS.on.get() && world.provider.isSurfaceWorld();
         this.shot.clouds = clouds ? this.clouds.describe(world, this.shot.viewer, partialTicks, time()) : null;
         this.rays.update(world, partialTicks);
+        this.splashes.update(world, this.shot.viewer, this.rays.getPuddles(), Visuals.RAYS.get() && Visuals.WATER.splashes.get());
         this.shot.world = this.rays.getWorlds();
         this.rays.describe(this.shot, world, this.pixel, partialTicks, time(), this.lava != null && this.lava.hasAny(), own);
         if (this.shot.reflections != null) {
-            this.shot.reflections.set("uMirrors", this.mirror.describe(this.shot.viewer)).set("uMirrorCount", this.mirror.count());
+            this.shot.reflections.set("uMirrors", this.mirror.describe(this.shot.viewer)).set("uMirrorCount", this.mirror.count())
+                    .set("uWaves", this.splashes.waves(this.shot.viewer)).set("uWaveCount", this.splashes.waveCount());
         }
         float[] air = RayWorld.airColor(world, partialTicks);
         for (int i = 0; i < 3; i++) {
@@ -259,7 +268,7 @@ final class VisualRenderer {
             GL45C.glCopyTextureSubImage2D(this.depth, 0, 0, 0, 0, 0, this.shot.fullWidth, this.shot.fullHeight);
         }
         this.mirror.draw(new Mirror.View(this.shot, this.shown, texture(Tracer.REFLECTIONS), this.depth, this.small[this.shownSmall].texture(),
-                this.planes, partialTicks, time(), pool));
+                this.planes, partialTicks, time(), pool, this.splashes));
     }
 
     // ---------------------------------------------------------------- who does it

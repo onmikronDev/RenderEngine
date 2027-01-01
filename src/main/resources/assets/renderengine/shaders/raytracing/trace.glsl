@@ -16,6 +16,9 @@ uniform usampler3D uBricks;
 /** The block the viewer is in. */
 uniform ivec3 uBase;
 
+/** Whether there is any glass around that could color light. */
+uniform bool uTinted;
+
 const uint BLOCKS = 1u;
 const uint GLASSES = 2u;
 const uint WATERS = 4u;
@@ -81,6 +84,8 @@ bool hitBlock(vec3 o, vec3 inv, vec3 corner, int what, out float t, out vec3 n) 
         high = vec3(0.58, 0.65, 0.58);
     } else if (shape == 5) {
         high.y = 0.89;
+    } else if (shape == 6) {
+        high.y = 0.0625;
     }
     return hitBox(o, inv, corner + low, corner + high, t, n);
 }
@@ -124,4 +129,30 @@ bool trace(vec3 o, vec3 d, float longest, uint wanted, out float t, out vec3 n, 
     }
     t = longest;
     return false;
+}
+
+/** What glass of this color leaves of light. Clear glass leaves all of it. */
+vec3 tintOf(vec3 glass) {
+    vec3 color = pow(glass, vec3(2.2));
+    float most = max(color.r, max(color.g, color.b));
+    float vivid = (most - min(color.r, min(color.g, color.b))) / max(most, 0.001);
+    return mix(vec3(1.0), color / max(most, 0.001), 0.9 * smoothstep(0.25, 0.5, vivid));
+}
+
+/** The color that light has after all glass on its way. */
+vec3 throughGlass(vec3 o, vec3 d, float longest) {
+    vec3 left = vec3(1.0);
+    for (int i = 0; uTinted && i < 3; i++) {
+        float t;
+        vec3 n;
+        vec4 voxel;
+        if (!trace(o, d, longest, GLASSES, t, n, voxel)) {
+            break;
+        }
+        left *= tintOf(voxel.rgb);
+        // From inside of it only the next one counts.
+        o += d * (t + 0.002);
+        longest -= t;
+    }
+    return left;
 }

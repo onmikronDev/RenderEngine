@@ -5,6 +5,11 @@ const int FALLING = 0;
 const int SPLASHES = 1;
 const int DRIPS = 2;
 const int BODIES = 3;
+/** What players and mobs throw up, and puddles that pour into a hole. See Splashes. */
+const int BURSTS = 4;
+const int SPILLS = 5;
+const int DROPS_A_BURST = 90;
+const int DROPS_A_SPILL = 700;
 const float BOX = 32.0;
 
 uniform int uMode;
@@ -21,6 +26,10 @@ uniform sampler2D uTops;
 /** Middle, top and half the width of players and mobs. */
 uniform vec4 uBodies[24];
 uniform int uBodyCount;
+/** Where it is and how old, then how strong, how wide and its number. */
+uniform vec4 uBursts[24];
+/** Lower corner at the old top and how old, then sides, water of its own, floor and number. */
+uniform vec4 uSpills[12];
 
 out vec2 vAt;
 out float vStrength;
@@ -88,11 +97,105 @@ void jump(int id, int turn, vec3 from, float age, float power) {
     show(p, normalize(speed), 0.012 + length(speed) * 0.006, 0.007 + 0.008 * random(id, turn, 8), 0.85);
 }
 
+/** A crown of drops around what has hit the water, and some that go straight up. */
+void burst(int id) {
+    vec4 place = uBursts[id / DROPS_A_BURST * 2];
+    vec4 how = uBursts[id / DROPS_A_BURST * 2 + 1];
+    int turn = int(how.z);
+    float power = sqrt(how.x);
+    if (random(id, turn, 1) > how.x * 1.1 + 0.15) {
+        hide();
+        return;
+    }
+    bool crown = random(id, turn, 2) < 0.7;
+    float angle = random(id, turn, 3) * 6.2831853;
+    vec2 way = vec2(cos(angle), sin(angle));
+    float aside = (crown ? 0.9 + 1.1 * random(id, turn, 4) : 0.5 * random(id, turn, 4)) * power;
+    float up = (crown ? 1.3 + 1.7 * random(id, turn, 5) : 2.2 + 2.0 * random(id, turn, 5)) * power;
+    float age = place.w - 0.06 * random(id, turn, 6);
+    vec3 p = place.xyz + vec3(way.x, 0.0, way.y) * (how.y * (crown ? 1.0 : 0.4) + aside * age);
+    p.y += up * age - 4.9 * age * age;
+    if (age < 0.0 || p.y < place.y) {
+        hide();
+        return;
+    }
+    vec3 speed = vec3(way.x * aside, up - 9.8 * age, way.y * aside);
+    vRound = 1;
+    float large = (0.010 + 0.020 * random(id, turn, 7) * random(id, turn, 8)) * (0.7 + 0.5 * power);
+    show(p, normalize(speed), large + length(speed) * 0.009, large, 0.95);
+}
+
+/** Water from around a broken block runs over the edge and down, less and less of it. What stood on the block falls at once. */
+void spill(int id) {
+    vec4 place = uSpills[id / DROPS_A_SPILL * 2];
+    vec4 how = uSpills[id / DROPS_A_SPILL * 2 + 1];
+    int one = id % DROPS_A_SPILL;
+    int turn = int(how.w);
+    float deep = place.y - how.z;
+    float falls = sqrt(max(deep, 0.02) / 4.9);
+    vec3 from;
+    vec3 speed = vec3(0.0);
+    float age;
+    float strength = 1.0;
+    if (one < 130) {
+        if (random(one, turn, 1) > how.y * 1.3) {
+            hide();
+            return;
+        }
+        from = place.xyz + vec3(0.08 + 0.84 * random(one, turn, 2), -0.12 * random(one, turn, 3), 0.08 + 0.84 * random(one, turn, 4));
+        age = place.w - 0.10 * random(one, turn, 5);
+    } else {
+        int side = one & 3;
+        float period = falls + 0.35;
+        float clock = place.w / period - random(one, turn, 1);
+        int round_ = int(floor(clock));
+        float started = (float(round_) + random(one, turn, 1)) * period;
+        // For four seconds
+        float left = 1.0 - started / 4.0;
+        if ((int(how.x) >> side & 1) == 0 || round_ < 0 || random(one, turn + round_ * 7, 2) > left) {
+            hide();
+            return;
+        }
+        // As the water finds its way, in a few streams that wander.
+        float stream = float(one >> 2 & 3);
+        float along = 0.14 + stream * 0.24 + 0.05 * sin(started * 2.3 + stream * 2.1) + (random(one, turn + round_, 3) - 0.5) * 0.12 * left;
+        vec2 inwards = vec2[4](vec2(-1.0, 0.0), vec2(1.0, 0.0), vec2(0.0, -1.0), vec2(0.0, 1.0))[side];
+        vec2 edge = vec2(0.5) - inwards * 0.49 + abs(inwards.yx) * (along - 0.5);
+        from = place.xyz + vec3(edge.x, 0.02, edge.y);
+        speed = vec3(inwards.x, 0.0, inwards.y) * (0.15 + 0.45 * random(one, turn + round_, 4)) * (0.4 + 0.6 * left);
+        age = fract(clock) * period;
+        strength = 0.6 + 0.4 * left;
+    }
+    if (age < 0.0) {
+        hide();
+        return;
+    }
+    falls = sqrt(max(from.y - how.z, 0.0) / 4.9);
+    if (age > falls) {
+        // It has landed, and some of it jumps up again.
+        if (random(one, turn, 6) > 0.35 || age - falls > 0.35) {
+            hide();
+            return;
+        }
+        vec3 ground = from + speed * falls;
+        jump(one, turn, vec3(ground.x, how.z + 0.02, ground.z), age - falls, 0.75);
+        return;
+    }
+    vec3 p = from + speed * age - vec3(0.0, 4.9 * age * age, 0.0);
+    vec3 way = speed - vec3(0.0, 0.6 + 9.8 * age, 0.0);
+    vRound = 2;
+    show(p, normalize(way), 0.06 + 0.045 * length(way), 0.007 + 0.010 * random(one, turn, 7), strength);
+}
+
 void main() {
     int id = gl_VertexID / 6;
     vAt = vec2[6](vec2(-1.0, -1.0), vec2(1.0, -1.0), vec2(1.0, 1.0), vec2(-1.0, -1.0), vec2(1.0, 1.0), vec2(-1.0, 1.0))[gl_VertexID % 6];
     vRound = 0;
-    if (uMode == FALLING) {
+    if (uMode == BURSTS) {
+        burst(id);
+    } else if (uMode == SPILLS) {
+        spill(id);
+    } else if (uMode == FALLING) {
         float fast = 13.0 + 7.0 * random(id, 0, 1);
         vec3 speed = vec3(uWind.x, -fast, uWind.y);
         vec3 p;

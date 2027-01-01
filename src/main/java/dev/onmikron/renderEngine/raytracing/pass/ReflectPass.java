@@ -4,7 +4,7 @@ import org.lwjgl.opengl.GL30C;
 
 /** What water, glass, wet ground, lava and polished blocks show. */
 final class ReflectPass extends TracePass {
-    private final Pass reflect = new Pass("trace.glsl", "lava.glsl", "random.glsl", "place.glsl", "puddle.glsl", "seen.glsl", "reflect.fsh");
+    private final Pass reflect = new Pass("trace.glsl", "lava.glsl", "random.glsl", "place.glsl", "puddle.glsl", "skin.glsl", "seen.glsl", "reflect.fsh");
     private Target reflections;
 
     ReflectPass() {

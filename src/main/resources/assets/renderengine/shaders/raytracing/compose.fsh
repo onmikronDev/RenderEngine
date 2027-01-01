@@ -208,7 +208,9 @@ void main() {
             around += texelFetch(uAround, taps[i], 0) * weights[i];
         }
         if (!isSky && !inLava) {
-            color *= around.rgb;
+            // The color of what is around counts more than its light, or white things would only get whiter.
+            float bright = dot(around.rgb, vec3(0.2126, 0.7152, 0.0722));
+            color *= max(mix(vec3(bright), around.rgb, 1.45), vec3(0.0)) / (1.0 + 0.3 * max(bright - 1.0, 0.0));
         }
     }
     if (uHasShadows || uHasReflections || uHasOwn) {

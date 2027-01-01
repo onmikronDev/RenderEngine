@@ -22,5 +22,10 @@ void main() {
             + pow(textureLod(uPicture, clamp(uv + vec2(-vAt.x * 0.06, -0.03), 0.0, 1.0), 0.0).rgb, vec3(2.2));
     vec3 color = seen * 0.6 + uSky * 0.4 + vec3(0.62, 0.72, 1.0) * uFlash * 0.8;
     float alpha = shape * vStrength * 0.75;
+    if (vRound == 2) {
+        // Water that pours is full of air.
+        color = seen * 0.7 + uSky * 0.9 + 0.006;
+        alpha = shape * vStrength * 0.6;
+    }
     oColor = vec4(color * alpha, alpha);
 }

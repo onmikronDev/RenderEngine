@@ -6,9 +6,14 @@ uniform float uTime;
 uniform float uPool;
 /** How much it rains or snows now, while the ground can be wet for longer. */
 uniform float uFalling;
+/** Waves of what moves in water: where from the block of the viewer and how old, how strong. See Splashes. */
+uniform vec4 uWaves[48];
+uniform int uWaveCount;
 
 /** Whether water can stand on the block here, at the height that is looked at. Each shader has its own way to know. */
 bool holdsWater(ivec2 cell);
+/** Whether the ground there is lower, so that water runs down instead of ending before it. */
+bool fallsOff(ivec2 cell);
 /** The block that places are counted from. */
 ivec2 blockOf();
 
@@ -29,7 +34,8 @@ float roomAt(vec2 at) {
             vec2 away = vec2(x == 0 ? 0.0 : x < 0 ? f.x : 1.0 - f.x, y == 0 ? 0.0 : y < 0 ? f.y : 1.0 - f.y);
             float far = length(away);
             if (far < SHORE && !holdsWater(cell + ivec2(x, y))) {
-                room = min(room, far / SHORE);
+                // Over an edge it bends down and goes on along the wall.
+                room = min(room, fallsOff(cell + ivec2(x, y)) ? 0.4 + 0.6 * far / SHORE : far / SHORE);
             }
         }
     }
@@ -73,6 +79,26 @@ float waterAt(vec2 at) {
     return (1.0 - dry * dry * dry) * smoothstep(0.0, 0.1, uPool);
 }
 
+/** Waves from players, mobs and what has poured down: how the water is tilted, and how much foam there is. */
+vec3 wakes(vec3 at) {
+    vec3 sum = vec3(0.0);
+    for (int i = 0; i < uWaveCount; i++) {
+        vec4 wave = uWaves[i * 2];
+        float power = uWaves[i * 2 + 1].x;
+        vec2 away = at.xz - wave.xz;
+        float d = length(away);
+        if (wave.w <= 0.0 || abs(at.y - wave.y) > 0.3 || d > wave.w * 1.7 + 0.6) {
+            continue;
+        }
+        float left = max(1.0 - wave.w / 2.2, 0.0);
+        float ring = d - wave.w * 1.5;
+        float there = exp(-ring * ring * 9.0) * left * left * power / (1.0 + d * 0.7);
+        sum.xy += away / max(d, 0.001) * sin(ring * 20.0) * there;
+        sum.z += (1.0 - smoothstep(0.0, 0.09, abs(ring + 0.04))) * there * max(1.0 - wave.w * 1.3, 0.0);
+    }
+    return sum;
+}
+
 /** Rings where drops have fallen: how the water is tilted, and how much of a splash there is. */
 vec3 rings(vec2 p) {
     vec3 sum = vec3(0.0);
@@ -91,10 +117,10 @@ vec3 rings(vec2 p) {
         vec2 away = q - cell - middle;
         float d = length(away);
         float big = 0.45 + 0.75 * hash(cell + turn * 9.1);
-        float ring = d - age * 0.3 * big;
-        sum.xy += away / max(d, 0.001) * sin(ring * 48.0 / big) * exp(-ring * ring * 420.0 / (big * big)) * (1.0 - age) * (1.0 - age) * big;
+        float ring = d - age * 0.36 * big;
+        sum.xy += away / max(d, 0.001) * sin(ring * 42.0 / big) * exp(-ring * ring * 260.0 / (big * big)) * (1.0 - age) * (1.0 - age) * big * 1.35;
         // The drop itself, and the crown it throws up.
-        sum.z += (1.0 - smoothstep(0.0, 0.035, abs(d - age * 0.3 * big))) * (1.0 - smoothstep(0.05, 0.25, age)) * 0.5;
+        sum.z += (1.0 - smoothstep(0.0, 0.035, abs(d - age * 0.36 * big))) * (1.0 - smoothstep(0.05, 0.25, age)) * 0.5;
     }
     return sum * uFalling;
 }

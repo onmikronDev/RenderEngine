@@ -70,7 +70,7 @@ final class OwnPass extends TracePass {
         if (!this.shaders.containsKey(name)) {
             Pass shader = null;
             try {
-                shader = new Pass("trace.glsl", "lava.glsl", "random.glsl", "place.glsl", "own_head.glsl", "seen.glsl", Pass.OWN_FOLDER + name, "own.fsh");
+                shader = new Pass("trace.glsl", "lava.glsl", "random.glsl", "place.glsl", "own_head.glsl", "skin.glsl", "seen.glsl", Pass.OWN_FOLDER + name, "own.fsh");
             } catch (IllegalStateException e) {
                 if (REPORTED.add(name + e.getMessage())) {
                     LogManager.getLogger("RenderEngine/Visuals").error("The raytracing shader {} is left out: {}", name, e.getMessage());

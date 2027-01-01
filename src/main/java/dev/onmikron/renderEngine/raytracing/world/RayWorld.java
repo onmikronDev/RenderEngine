@@ -12,8 +12,6 @@ import dev.onmikron.renderEngine.scene.light.Lamp;
 import net.minecraft.block.material.Material;
 import net.minecraft.client.Minecraft;
 import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityLivingBase;
-import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.util.BlockPos;
 import net.minecraft.util.Vec3;
 import net.minecraft.world.World;
@@ -31,24 +29,17 @@ public final class RayWorld {
     private static final float SECONDS_TO_FILL = 60.0F;
     private static final float SECONDS_TO_EMPTY = 120.0F;
     private static final float FLASH_SECONDS = 0.35F;
-    private static final double SHADOW_RANGE = 48.0D;
-    private static final int MAX_BODIES = 24;
-    /** As in shadow.fsh. */
-    private static final int MAX_BOXES = 48;
     /** As in light.fsh. */
     private static final int MAX_GLOWS = 16;
 
     private final RayBlocks blocks = new RayBlocks();
     private int nextColumn;
+    private int nextNear;
     private World lastWorld;
     private int worlds;
     private float wet;
     private float pool;
-    private final Figures figures = new Figures();
-    /** Of this frame, see {@link #fillBodies}. */
-    private float[] boxes = new float[0];
-    private float[] boxColors = new float[0];
-    private int boxCount;
+    private final Bodies bodies = new Bodies();
     private float flash;
     /** What modules let glow in the last picture. */
     private List<Lamp> lamps = List.of();
@@ -111,7 +102,7 @@ public final class RayWorld {
         if (!Visuals.RAYS.get()) {
             return;
         }
-        fillBodies(shot, world, partialTicks);
+        this.bodies.fill(shot, world, partialTicks);
         Uniforms sun = new Uniforms();
         float power = light(sun, world, partialTicks);
         if (Visuals.SUN.on.get() && Visuals.SUN.strength.getInt() > 0 && power > 0.0F) {
@@ -123,7 +114,7 @@ public final class RayWorld {
                 default -> 16;
             });
             sun.each(shot.shadows::set);
-            shot.shadows.set("uBoxes", this.boxes).set("uBoxCount", this.boxCount);
+            shot.shadows.set("uBoxes", this.bodies.boxes).set("uBodies", this.bodies.balls).set("uBodyCount", this.bodies.count).set("uLeaves", Visuals.SUN.leaves.get()).set("uTinted", this.blocks.hasPanes());
         }
         describeLight(shot, world, partialTicks);
         Reflections all = new Reflections(this.wet, this.pool, this.blocks.hasGlass(), hasLava);
@@ -131,7 +122,7 @@ public final class RayWorld {
         Entity viewer = Minecraft.getMinecraft().getRenderViewEntity();
         boolean reflects = all.isWanted() && (viewer == null || !viewer.isInsideOfMaterial(Material.water));
         if (reflects || !own.isEmpty()) {
-            shot.seen = all.values.set("uBoxes", this.boxes).set("uBoxColors", this.boxColors).set("uBoxCount", this.boxCount)
+            shot.seen = all.values.set("uBoxes", this.bodies.boxes).set("uBodies", this.bodies.balls).set("uBodyCount", this.bodies.count).set("uTinted", this.blocks.hasPanes())
                     .set("uFalling", world.getRainStrength(partialTicks)).set("uTime", time).set("uPixel", pixel);
             sun.each(shot.seen::set);
             sky(shot.seen, world, partialTicks);
@@ -221,7 +212,7 @@ public final class RayWorld {
             case "High" -> 2;
             default -> 4;
         };
-        shot.light = light.set("uRays", bounce ? rays : 0).set("uBounce", VisualPart.share(Visuals.LIGHT.bounce)).set("uCorners", VisualPart.share(Visuals.LIGHT.corners) * 0.5F).set("uAir", beams)
+        shot.light = light.set("uRays", bounce ? rays : 0).set("uTinted", this.blocks.hasPanes()).set("uBounce", VisualPart.share(Visuals.LIGHT.bounce)).set("uCorners", VisualPart.share(Visuals.LIGHT.corners) * 0.5F).set("uAir", beams)
                 .set("uSunLight", sun).set("uSkyLight", sky).set("uEdgeLight", edge)
                 .set("uLavaLight", Visuals.LAVA.on.get() ? VisualPart.share(Visuals.LAVA.glow) : 1.0F);
         // As the game has made the picture darker, unless the night is as bright as the day with full bright.
@@ -280,57 +271,6 @@ public final class RayWorld {
         return t * t * (3.0F - 2.0F * t);
     }
 
-    // ---------------------------------------------------------------- shadows of players and mobs
-
-    /** Two vectors for each box: its middle and the cosine of its turn, half its size and the sine. */
-    private void fillBodies(Shot shot, World world, float partialTicks) {
-        float[] boxes = new float[MAX_BOXES * 8];
-        float[] colors = new float[MAX_BOXES * 4];
-        int count = 0;
-        List<EntityLivingBase> near = world.loadedEntityList.stream().filter(EntityLivingBase.class::isInstance).map(EntityLivingBase.class::cast)
-                .filter(entity -> !entity.isInvisible() && distance(entity, shot) < SHADOW_RANGE * SHADOW_RANGE)
-                .sorted(Comparator.comparingDouble(entity -> distance(entity, shot))).limit(MAX_BODIES).toList();
-        for (EntityLivingBase entity : near) {
-            float x = (float) (entity.lastTickPosX + (entity.posX - entity.lastTickPosX) * partialTicks - Math.floor(shot.viewer[0]));
-            float y = (float) (entity.lastTickPosY + (entity.posY - entity.lastTickPosY) * partialTicks - Math.floor(shot.viewer[1]));
-            float z = (float) (entity.lastTickPosZ + (entity.posZ - entity.lastTickPosZ) * partialTicks - Math.floor(shot.viewer[2]));
-            float turned = entity.renderYawOffset - entity.prevRenderYawOffset;
-            double yaw = Math.toRadians(entity.prevRenderYawOffset + (turned - 360.0F * Math.round(turned / 360.0F)) * partialTicks);
-            float[][] parts = entity instanceof EntityPlayer
-                    // Legs, chest with arms, head
-                    ? new float[][]{{0.23F, 0.0F, 0.39F, 0.12F}, {0.46F, 0.39F, 0.78F, 0.12F}, {0.23F, 0.78F, 1.02F, 0.23F}}
-                    : new float[][]{{entity.width * 0.42F, 0.05F, 0.95F, entity.width * 0.42F}};
-            float[][] own = Visuals.BODIES.on.get() ? this.figures.colorsOf(entity) : null;
-            for (int i = 0; i < parts.length; i++) {
-                float[] part = parts[i];
-                if (count == MAX_BOXES) {
-                    break;
-                }
-                float bottom = part[1] * entity.height;
-                float top = part[2] * entity.height;
-                if (own != null) {
-                    System.arraycopy(own[i], 0, colors, count * 4, 3);
-                }
-                int at = count++ * 8;
-                boxes[at] = x;
-                boxes[at + 1] = y + (bottom + top) * 0.5F;
-                boxes[at + 2] = z;
-                boxes[at + 3] = (float) Math.cos(yaw);
-                boxes[at + 4] = part[0];
-                boxes[at + 5] = (top - bottom) * 0.5F;
-                boxes[at + 6] = part[3];
-                boxes[at + 7] = (float) Math.sin(yaw);
-            }
-        }
-        this.boxes = boxes;
-        this.boxColors = colors;
-        this.boxCount = count;
-    }
-
-    private static double distance(Entity entity, Shot shot) {
-        return entity.getDistanceSq(shot.viewer[0], shot.viewer[1], shot.viewer[2]);
-    }
-
     // ---------------------------------------------------------------- weather
 
     private void collectFalls(Shot shot, World world) {
@@ -339,17 +279,22 @@ public final class RayWorld {
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         for (int i = 0; i < COLUMNS_A_FRAME; i++) {
             int column = this.nextColumn++ % BlockGrid.COLUMNS;
-            int chunkX = middleX + column % BlockGrid.SIDE - BlockGrid.SIDE / 2;
-            int chunkZ = middleZ + column / BlockGrid.SIDE - BlockGrid.SIDE / 2;
-            byte[] values = new byte[16 * 16 * 2];
-            for (int at = 0; at < 256; at++) {
-                pos.set(chunkX * 16 + (at & 15), 0, chunkZ * 16 + (at >> 4));
-                int height = Math.clamp(world.getPrecipitationHeight(pos).getY(), 0, 255);
-                values[at * 2] = (byte) height;
-                values[at * 2 + 1] = (byte) Rain.whatFalls(world, pos, height);
-            }
-            shot.falls.add(new Shot.Falls(chunkX, chunkZ, values));
+            collectFalls(shot, world, pos, middleX + column % BlockGrid.SIDE - BlockGrid.SIDE / 2, middleZ + column / BlockGrid.SIDE - BlockGrid.SIDE / 2);
         }
+        // Around the viewer blocks get broken, and the water has to notice soon.
+        int near = this.nextNear++ % 4;
+        collectFalls(shot, world, pos, middleX - (near & 1), middleZ - (near >> 1));
+    }
+
+    private static void collectFalls(Shot shot, World world, BlockPos.MutableBlockPos pos, int chunkX, int chunkZ) {
+        byte[] values = new byte[16 * 16 * 2];
+        for (int at = 0; at < 256; at++) {
+            pos.set(chunkX * 16 + (at & 15), 0, chunkZ * 16 + (at >> 4));
+            int height = Math.clamp(world.getPrecipitationHeight(pos).getY(), 0, 255);
+            values[at * 2] = (byte) height;
+            values[at * 2 + 1] = (byte) Rain.whatFalls(world, pos, height);
+        }
+        shot.falls.add(new Shot.Falls(chunkX, chunkZ, values));
     }
 
     public void delete() {

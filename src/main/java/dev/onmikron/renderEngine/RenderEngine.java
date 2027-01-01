@@ -165,6 +165,7 @@ public final class RenderEngine {
     }
 
     private static void prepare() {
+        Visuals.prepareShadows();
         Figures.rest();
         Fade.rest();
         if (!EffectList.refresh()) {
