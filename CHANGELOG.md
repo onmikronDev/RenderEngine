@@ -4,6 +4,12 @@
 
 This is the branch `java-8-lwjgl2`. It has the same as `main`, without the second graphics card.
 
+## Not released yet
+
+### New
+
+- **Example:** `OwnAnimationExample`, an animation of your own on a model, a shape and a panel
+
 ## 1.1.0 (2027-01-01)
 
 ### New

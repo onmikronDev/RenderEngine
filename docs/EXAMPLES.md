@@ -4,7 +4,7 @@
 
 Copy a file from [`examples`](../examples) into your client and turn it on with the line below it. The code in the GIFs is shortened; the whole of it is behind the link.
 
-[ESP](#esp) · [Chams](#chams) · [Target HUD](#target-hud) · [Animations](#animations) · [Card](#card) · [Panels that can be moved](#panels-that-can-be-moved) · [Effects](#effects) · [List](#list) · [Hit marker](#hit-marker) · [Shader of your own](#shader-of-your-own) · [Raytracing of your own](#raytracing-of-your-own)
+[ESP](#esp) · [Chams](#chams) · [Target HUD](#target-hud) · [Animations](#animations) · [Animations of your own](#animations-of-your-own) · [Card](#card) · [Panels that can be moved](#panels-that-can-be-moved) · [Effects](#effects) · [List](#list) · [Hit marker](#hit-marker) · [Shader of your own](#shader-of-your-own) · [Raytracing of your own](#raytracing-of-your-own)
 
 ## ESP
 
@@ -45,6 +45,18 @@ The ways to come and go, side by side. [`AnimationsExample.java`](../examples/An
 ```java
 RenderEngine.add(new AnimationsExample());
 ```
+
+## Animations of your own
+
+One class that turns and floats, on a model, a shape and a panel. Each line that is written moves all three. [`SwordSpin.java`](../examples/SwordSpin.java), [`OwnAnimationExample.java`](../examples/OwnAnimationExample.java)
+
+![Animations of your own](images/own-animation.gif)
+
+```java
+RenderEngine.add(new OwnAnimationExample(x, y, z));
+```
+
+How it works is in [Animations](ANIMATIONS.md#3-one-of-your-own).
 
 ## Card
 
