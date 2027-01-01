@@ -32,6 +32,7 @@ Este é o branch `java-8-lwjgl2`. Ele tem o mesmo que o `main`, sem a segunda pl
 
 ### Corrigido
 
+- O que aparece com animação não fica mais escondido quando o jogo roda a menos de 4 quadros por segundo
 - Letras que a fonte não tem aparecem sem o acento em vez de `?`
 
 ## 1.0.0 (31/12/2026)

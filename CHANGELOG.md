@@ -32,6 +32,7 @@ This is the branch `java-8-lwjgl2`. It has the same as `main`, without the secon
 
 ### Fixed
 
+- What fades or moves in no longer stays hidden when the game runs at less than 4 pictures a second
 - Letters that the font lacks are shown without their accent instead of as `?`
 
 ## 1.0.0 (2026-12-31)

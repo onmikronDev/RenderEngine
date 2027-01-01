@@ -207,6 +207,8 @@ public class Animations {
     private static final int MOST_PLAYED = 64;
     /** What was not drawn for so many nanoseconds comes anew. */
     private static final long FORGOTTEN = 250_000_000L;
+    /** And not in the picture before, which alone may take longer than that. Each one counts twice: before and after the world. */
+    private static final long LAST_PICTURE = 2L;
     /** What goes on from picture to picture though it is made anew each time. */
     private static final Map<Inline, Animations> INLINE = new HashMap<>();
     private static final Map<Class<?>, Integer> MADE = new HashMap<>();
@@ -241,6 +243,7 @@ public class Animations {
     /** Whether somebody says when it comes and goes. Otherwise it does when it is drawn. */
     private boolean told;
     private long asked;
+    private long askedIn;
     private final long made = picture;
     /** The class of the one that it was first. */
     private Class<?> kind = getClass();
@@ -565,11 +568,12 @@ public class Animations {
         if (!this.told) {
             goOn();
             long now = RenderStyle.nanos();
-            if (now - this.asked > FORGOTTEN) {
+            if (now - this.asked > FORGOTTEN && picture - this.askedIn > LAST_PICTURE) {
                 turnTo(false);
                 finish();
             }
             this.asked = now;
+            this.askedIn = picture;
             turnTo(true);
         }
         return isVisible() ? look() : null;
@@ -600,6 +604,7 @@ public class Animations {
         this.seconds = before.seconds;
         this.came = before.came;
         this.asked = before.asked;
+        this.askedIn = before.askedIn;
         for (int i = 0; i < Math.min(this.joined.size(), before.joined.size()); i++) {
             this.joined.get(i).takeOver(before.joined.get(i));
         }
