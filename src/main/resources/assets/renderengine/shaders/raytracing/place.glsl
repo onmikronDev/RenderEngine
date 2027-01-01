@@ -35,11 +35,20 @@ vec2 toScreen(vec2 uv) {
     return (uv - uStart) / uInner;
 }
 
+/** As whole numbers divide, rounded down, but from a fraction that is put right: cards take long to divide whole ones. */
+ivec2 divided(ivec2 a, ivec2 b) {
+    ivec2 q = ivec2(floor(vec2(a) / vec2(b)));
+    ivec2 rest = a - q * b;
+    return q + ivec2(greaterThanEqual(rest, b)) - ivec2(lessThan(rest, ivec2(0)));
+}
+
 /** Where in the shot the pixel of the screen is that this one stands for. @param inner size of the shot without its border */
 vec2 pixelOn(ivec2 pixel, ivec2 inner) {
     // In whole numbers, as small.fsh, for both to round alike.
-    ivec2 at = ((pixel - uBorder.xy) * 2 + 1) * ivec2(uFull);
-    ivec2 on = at / (inner * 2) - ivec2(lessThan(at, ivec2(0)));
+    ivec2 on = pixel - uBorder.xy;
+    if (inner != ivec2(uFull)) {
+        on = divided((on * 2 + 1) * ivec2(uFull), inner * 2);
+    }
     return (vec2(on) + 0.5) / uFull * uInner + uStart;
 }
 

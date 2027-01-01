@@ -1,9 +1,11 @@
 package dev.onmikron.renderEngine.raytracing.part;
 
+import dev.onmikron.renderEngine.setting.BooleanSetting;
 import dev.onmikron.renderEngine.setting.NumberSetting;
 
 /** Colors and light of the whole picture. */
 public final class PicturePart extends VisualPart {
+    public final BooleanSetting edges = toggle("Smooth edges", true, "Smooth edges", "No stairs along the edges of things. Their textures stay sharp");
     public final NumberSetting bloom = percent("Bloom", 35, 100, "Bloom", "Bright things glow");
     public final NumberSetting film = percent("Film tones", 40, 100, "Film tones", "Softer in the brightest and darkest parts");
     public final NumberSetting exposure = number("Exposure", 105, 50, 200, 1, "%", "Exposure", "How bright everything is");

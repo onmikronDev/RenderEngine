@@ -30,6 +30,8 @@ uniform vec2 uInner;
 uniform vec2 uStart;
 /** How far the viewer has gone since. */
 uniform vec3 uMoved;
+/** Whether they are of this very frame. */
+uniform bool uIsNow;
 /** From the viewer up to the clouds, and up to their top. */
 uniform vec2 uCloudHeight;
 
@@ -88,11 +90,18 @@ float knownAt(vec3 p) {
     return 1.0 - smoothstep(0.0, 0.08, max(beyond.x, beyond.y));
 }
 
+/** As in place.glsl. */
+ivec2 divided(ivec2 a, ivec2 b) {
+    ivec2 q = ivec2(floor(vec2(a) / vec2(b)));
+    ivec2 rest = a - q * b;
+    return q + ivec2(greaterThanEqual(rest, b)) - ivec2(lessThan(rest, ivec2(0)));
+}
+
 /** Whether that pixel of a picture of that size was on the same surface, from 0 to 1. */
 float sameAt(ivec2 tap, ivec2 size, vec3 p, vec3 n, bool isSky, float dist) {
     ivec2 deep = textureSize(uOldDepth, 0);
     ivec2 full = textureSize(uDepth, 0);
-    ivec2 from = (tap * 2 + 1) * (deep + uBeyond.xy) / (size * 2) - uBorder.xy;
+    ivec2 from = divided((tap * 2 + 1) * (deep + uBeyond.xy), size * 2) - uBorder.xy;
     if (any(lessThan(from, ivec2(0))) || any(greaterThanEqual(from, deep))) {
         // Rays have found the ground there, and nothing that could stand before it.
         return 1.0;
@@ -101,7 +110,7 @@ float sameAt(ivec2 tap, ivec2 size, vec3 p, vec3 n, bool isSky, float dist) {
     if (isSky || depth >= 1.0) {
         return depth >= 1.0 == isSky ? 1.0 : 0.0;
     }
-    vec2 uv = (vec2((from * 2 + 1) * full / (deep * 2)) + 0.5) / vec2(full);
+    vec2 uv = (vec2(divided((from * 2 + 1) * full, deep * 2)) + 0.5) / vec2(full);
     uv = uv * uInner + uStart;
     vec4 there = uOldToWorld * vec4(vec3(uv, depth) * 2.0 - 1.0, 1.0);
     return 1.0 - smoothstep(0.02, 0.08 + dist * 0.006, abs(dot(there.xyz / there.w - uMoved - p, n)));
@@ -109,6 +118,12 @@ float sameAt(ivec2 tap, ivec2 size, vec3 p, vec3 n, bool isSky, float dist) {
 
 /** The four pixels around a place in a picture of that size, and how much each of them belongs to it. */
 void findOld(ivec2 size, vec3 p, vec3 n, bool isSky, float dist, out ivec2 taps[4], out float weights[4]) {
+    if (uIsNow && size == textureSize(uDepth, 0)) {
+        // Pixel for pixel the same.
+        taps = ivec2[4](ivec2(gl_FragCoord.xy), ivec2(0), ivec2(0), ivec2(0));
+        weights = float[4](1.0, 0.0, 0.0, 0.0);
+        return;
+    }
     vec2 spot = clamp(oldAt(p), vec2(0.0), vec2(1.0)) * vec2(size) - 0.5;
     ivec2 corner = ivec2(floor(spot));
     vec2 part = spot - vec2(corner);

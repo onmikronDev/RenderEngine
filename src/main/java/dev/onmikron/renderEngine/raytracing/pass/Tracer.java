@@ -57,7 +57,7 @@ public final class Tracer {
     private boolean hasTargets;
     int frame;
     /** What {@link #run} was given for this one. */
-    private int depth;
+    int depth;
     private int picture;
     private boolean measures;
 

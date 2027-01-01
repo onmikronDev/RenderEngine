@@ -8,7 +8,10 @@
 uniform sampler3D uVoxels;
 /** Of the sky in the upper four bits, of lamps in the lower ones. */
 uniform usampler3D uLight;
-/** What is in each cube of 4 blocks: BLOCKS, GLASSES, WATERS or more of them. */
+/**
+ * What is in each cube of 4 blocks: BLOCKS, GLASSES, WATERS or more of them. The next three bits say the same of the whole
+ * section of 16 blocks it is in, and OCTANT whether its cube of 8 has anything.
+ */
 uniform usampler3D uBricks;
 /** The block the viewer is in. */
 uniform ivec3 uBase;
@@ -16,6 +19,7 @@ uniform ivec3 uBase;
 const uint BLOCKS = 1u;
 const uint GLASSES = 2u;
 const uint WATERS = 4u;
+const uint OCTANT = 64u;
 const int WATER = 16;
 const int GLASS = 33;
 const int PANE = 34;
@@ -99,8 +103,10 @@ bool trace(vec3 o, vec3 d, float longest, uint wanted, out float t, out vec3 n, 
         if (cell.y > 255 && d.y > 0.0 || cell.y < 0 && d.y < 0.0) {
             break;
         }
-        float size = 4.0;
-        if (cell.y >= 0 && cell.y < 256 && (texelFetch(uBricks, (cell >> 2) & 63, 0).r & wanted) != 0u) {
+        // Far over what is empty, so that the way through air costs next to nothing.
+        uint brick = cell.y >= 0 && cell.y < 256 ? texelFetch(uBricks, (cell >> 2) & 63, 0).r : 0u;
+        float size = ((brick >> 3) & wanted) == 0u ? 16.0 : (brick & OCTANT) == 0u ? 8.0 : 4.0;
+        if ((brick & wanted) != 0u) {
             size = 1.0;
             voxel = texelFetch(uVoxels, cell & 255, 0);
             int kind = int(voxel.a * 255.0 + 0.5);
@@ -112,7 +118,7 @@ bool trace(vec3 o, vec3 d, float longest, uint wanted, out float t, out vec3 n, 
                 }
             }
         }
-        vec3 low = floor((p + vec3(uBase & 3)) / size) * size - vec3(uBase & 3);
+        vec3 low = floor((p + vec3(uBase & 15)) / size) * size - vec3(uBase & 15);
         vec3 next = (low + step(0.0, d) * size - o) * inv;
         at = max(at + 0.0005, min(next.x, min(next.y, next.z)));
     }

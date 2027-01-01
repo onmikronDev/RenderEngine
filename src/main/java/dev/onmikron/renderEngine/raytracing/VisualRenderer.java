@@ -133,7 +133,7 @@ final class VisualRenderer {
             this.depth = Target.picture(w, h, GL14C.GL_DEPTH_COMPONENT24, GL11C.GL_NEAREST);
             this.composed = new Target(w, h, GL30C.GL_RGBA16F);
             for (int i = 0; i < GLOWS; i++) {
-                this.glows[i] = new Target(w >> i + 1, h >> i + 1, GL30C.GL_RGBA16F);
+                this.glows[i] = new Target(w >> i + 1, h >> i + 1, GL30C.GL_R11F_G11F_B10F);
             }
         }
         float share = switch (Visuals.QUALITY.getValue()) {
@@ -400,10 +400,10 @@ final class VisualRenderer {
                 .texture("uOwn", own ? texture(Tracer.OWN) : 0).set("uHasOwn", own)
                 .texture("uAround", around ? texture(Tracer.LIGHT) : 0).set("uHasAround", around).set("uAirColor", this.airColor)
                 .texture("uOldDepth", shown != null ? this.small[this.shownSmall].texture() : 0)
-                .texture("uLavaBlocks", this.lava != null ? this.lava.texture() : 0).set("uLava", this.lava != null)
+                .texture("uLavaBlocks", this.lava != null ? this.lava.texture() : 0).set("uLava", this.lava != null && this.lava.hasAny())
                 .matrix("uToWorld", now.toWorld).set("uEye", now.eye);
         if (shown != null) {
-            shown.tellBorder(this.compose).matrix("uOldView", shown.view).matrix("uOldToWorld", shown.toWorld).set("uMoved", now.movedSince(shown));
+            shown.tellBorder(this.compose).matrix("uOldView", shown.view).matrix("uOldToWorld", shown.toWorld).set("uMoved", now.movedSince(shown)).set("uIsNow", shown == now);
         }
         if (this.lava != null) {
             composeLava();
@@ -459,6 +459,7 @@ final class VisualRenderer {
         screen.bindFramebuffer(true);
         GlStateManager.colorMask(true, true, true, false);
         this.finish.begin().texture("uPicture", this.composed.texture()).texture("uGlow", this.glows[0].texture())
+                .texture("uDepth", this.depth).set("uSmooth", Visuals.PICTURE.edges.get())
                 .set("uBloom", VisualPart.share(Visuals.PICTURE.bloom) * 0.35F).set("uExposure", VisualPart.share(Visuals.PICTURE.exposure))
                 .set("uFilm", VisualPart.share(Visuals.PICTURE.film)).set("uSaturation", VisualPart.share(Visuals.PICTURE.saturation))
                 .set("uContrast", VisualPart.share(Visuals.PICTURE.contrast)).set("uWarmth", VisualPart.share(Visuals.PICTURE.warmth))

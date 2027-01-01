@@ -26,7 +26,9 @@ final class ShadowPass extends TracePass {
 
     @Override
     void draw(Tracer on, Shot shot) {
-        on.begin(this.shadow, shot).all(shot.shadows).draw(this.shadows[0]);
+        // One ray for all, and then more of them where a shadow ends.
+        on.begin(this.shadow, shot).texture("uFound", 0).set("uHasFound", false).all(shot.shadows).draw(this.shadows[1]);
+        on.begin(this.shadow, shot).texture("uFound", this.shadows[1].texture()).set("uHasFound", true).all(shot.shadows).draw(this.shadows[0]);
         for (int i = 0; i < 2; i++) {
             on.begin(this.shade, shot).texture("uShadow", this.shadows[i].texture()).set("uStep", i + 1).set("uLast", i == 1)
                     .all(shot.shadows).draw(this.shadows[1 - i]);

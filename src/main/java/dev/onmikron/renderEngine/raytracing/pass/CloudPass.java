@@ -31,7 +31,7 @@ final class CloudPass extends TracePass {
     void draw(Tracer on, Shot shot) {
         this.now = 1 - this.now;
         float[] moved = shot.movedSince(on.last);
-        this.clouds.begin().texture("uNoise", on.noise).texture("uLast", this.skies[1 - this.now].texture())
+        this.clouds.begin().texture("uNoise", on.noise).texture("uDepth", on.depth).texture("uLast", this.skies[1 - this.now].texture())
                 .matrix("uToWorld", shot.toWorld).matrix("uLastView", on.last.view).set("uMoved", moved).set("uEye", shot.eye)
                 .set("uFrame", on.frame).set("uFirst", !this.hadAny || !on.isNear(shot, moved)).all(shot.clouds).draw(this.skies[this.now]);
         this.hadAny = true;

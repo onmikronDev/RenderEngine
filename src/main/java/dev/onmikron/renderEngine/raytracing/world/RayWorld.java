@@ -116,10 +116,11 @@ public final class RayWorld {
         float power = light(sun, world, partialTicks);
         if (Visuals.SUN.on.get() && Visuals.SUN.strength.getInt() > 0 && power > 0.0F) {
             shot.shadows = new Uniforms().set("uRays", switch (Visuals.QUALITY.getValue()) {
-                case "Low" -> 1;
-                case "Medium" -> 2;
-                case "High" -> 4;
-                default -> 8;
+                // Only for the edges of shadows, so they may be many.
+                case "Low" -> 2;
+                case "Medium" -> 4;
+                case "High" -> 8;
+                default -> 16;
             });
             sun.each(shot.shadows::set);
             shot.shadows.set("uBoxes", this.boxes).set("uBoxCount", this.boxCount);
@@ -220,7 +221,7 @@ public final class RayWorld {
             case "High" -> 2;
             default -> 4;
         };
-        shot.light = light.set("uRays", bounce ? rays : 0).set("uBounce", VisualPart.share(Visuals.LIGHT.bounce)).set("uAir", beams)
+        shot.light = light.set("uRays", bounce ? rays : 0).set("uBounce", VisualPart.share(Visuals.LIGHT.bounce)).set("uCorners", VisualPart.share(Visuals.LIGHT.corners) * 0.5F).set("uAir", beams)
                 .set("uSunLight", sun).set("uSkyLight", sky).set("uEdgeLight", edge)
                 .set("uLavaLight", Visuals.LAVA.on.get() ? VisualPart.share(Visuals.LAVA.glow) : 1.0F);
         // As the game has made the picture darker, unless the night is as bright as the day with full bright.

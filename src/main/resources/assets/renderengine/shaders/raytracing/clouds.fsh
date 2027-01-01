@@ -3,6 +3,8 @@
 
 uniform sampler3D uNoise;
 uniform sampler2D uLast;
+/** Of the world, for what it hides. */
+uniform sampler2D uDepth;
 uniform mat4 uToWorld;
 uniform mat4 uLastView;
 uniform vec3 uMoved;
@@ -35,10 +37,18 @@ float density(vec3 p, bool fine) {
     if (h < 0.0 || h > 1.0) {
         return 0.0;
     }
-    float wide = texture(uNoise, vec3(p.xz / PERIOD, 0.37).xzy).b;
-    float base = texture(uNoise, vec3(p.x, p.y * 1.4, p.z) * 2.0 / PERIOD).r;
     float shape = smoothstep(0.0, 0.12, h) * smoothstep(1.0, 0.35, h);
-    float d = (base * 0.75 + wide * 0.45) * shape - (1.0 - uCover * 0.8) * 0.88;
+    float least = (1.0 - uCover * 0.8) * 0.88;
+    if (shape * 1.2 <= least) {
+        // Too near to the edge for any noise to make a cloud there.
+        return 0.0;
+    }
+    float wide = texture(uNoise, vec3(p.xz / PERIOD, 0.37).xzy).b;
+    if ((0.75 + wide * 0.45) * shape <= least) {
+        return 0.0;
+    }
+    float base = texture(uNoise, vec3(p.x, p.y * 1.4, p.z) * 2.0 / PERIOD).r;
+    float d = (base * 0.75 + wide * 0.45) * shape - least;
     if (d <= 0.0 || !fine) {
         return max(d, 0.0) * 4.0;
     }
@@ -72,6 +82,20 @@ void main() {
     float b = (uLow + uThick - o.y) / d.y;
     float start = max(min(a, b), 0.0);
     float end = min(max(a, b), start + 700.0);
+
+    vec4 before = uLastView * vec4(uEye + d * max(start, 300.0) + uMoved, 1.0);
+    vec2 at = before.xy / before.w * 0.5 + 0.5;
+    bool isKnown = !uFirst && before.w > 0.0 && all(greaterThan(at, vec2(0.0))) && all(lessThan(at, vec2(1.0)));
+    ivec2 square = ivec2(gl_FragCoord.xy) >> 3;
+    // Behind hills and walls only reflections show them. One that is hidden is so all around, or it may come into view.
+    vec2 apart = 6.0 / vec2(textureSize(uDepth, 0));
+    bool isHidden = uPlace.y + uEye.y < uLow && texture(uDepth, vUv).r < 1.0 && texture(uDepth, vUv + apart).r < 1.0 && texture(uDepth, vUv - apart).r < 1.0
+            && texture(uDepth, vUv + vec2(apart.x, -apart.y)).r < 1.0 && texture(uDepth, vUv + vec2(-apart.x, apart.y)).r < 1.0;
+    if (isKnown && (square.x + square.y * (isHidden ? 3 : 1) + uFrame & (isHidden ? 7 : 1)) != 0) {
+        // Half of it rests in turns. In squares, as the card works on groups of pixels.
+        oClouds = texture(uLast, at);
+        return;
+    }
     vec3 light = vec3(0.0);
     float clear = 1.0;
     if (end > start && start < 3500.0) {
@@ -110,10 +134,9 @@ void main() {
     }
 
     vec4 now = vec4(light, clear);
-    vec4 before = uLastView * vec4(uEye + d * max(start, 300.0) + uMoved, 1.0);
-    vec2 at = before.xy / before.w * 0.5 + 0.5;
-    if (!uFirst && before.w > 0.0 && all(greaterThan(at, vec2(0.0))) && all(lessThan(at, vec2(1.0)))) {
-        now = mix(texture(uLast, at), now, 0.08);
+    if (isKnown) {
+        // Twice as much as if each picture had a new one.
+        now = mix(texture(uLast, at), now, isHidden ? 0.5 : 0.154);
     }
     oClouds = now;
 }

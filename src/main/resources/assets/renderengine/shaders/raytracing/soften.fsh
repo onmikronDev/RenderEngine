@@ -5,6 +5,8 @@ uniform sampler2D uSurface;
 uniform int uStep;
 uniform bool uLast;
 uniform float uBounce;
+/** How much darker corners may get that little light reaches. */
+uniform float uCorners;
 
 in vec2 vUv;
 out vec4 oLight;
@@ -17,8 +19,8 @@ vec3 unfolded(vec2 p) {
     return normalize(n + vec3(n.x >= 0.0 ? -t : t, n.y >= 0.0 ? -t : t, 0.0));
 }
 
-vec3 placeHere(ivec2 pixel, ivec2 size) {
-    return placeOf((pixel * 2 + 1) * textureSize(uDepth, 0) / (size * 2));
+ivec2 depthPixel(ivec2 pixel, ivec2 size) {
+    return divided((pixel * 2 + 1) * textureSize(uDepth, 0), size * 2);
 }
 
 void main() {
@@ -26,7 +28,10 @@ void main() {
     ivec2 size = textureSize(uGathered, 0);
     vec4 surface = texelFetch(uSurface, pixel, 0);
     vec3 n = unfolded(surface.xy);
-    vec3 p = placeHere(pixel, size);
+    vec3 p = placeOf(depthPixel(pixel, size));
+    // How far something is from the surface, straight from where it is on the screen: a fraction of these two.
+    vec4 above = vec4(n, -dot(n, p)) * uToWorld;
+    vec4 below = vec4(uToWorld[0].w, uToWorld[1].w, uToWorld[2].w, uToWorld[3].w);
     vec3 light = vec3(0.0);
     float lightSum = 0.0;
     float air = 0.0;
@@ -45,8 +50,12 @@ void main() {
             if (surface.z < 0.0 || other.z < 0.0) {
                 continue;
             }
-            float off = abs(dot(n, placeHere(tap, size) - p));
-            weight *= exp(-off / (0.02 + surface.z * 0.004)) * pow(max(dot(n, unfolded(other.xy)), 0.0), 16.0);
+            ivec2 spot = depthPixel(tap, size);
+            vec4 at = vec4(vec3(pixelAt(spot), min(texelFetch(uDepth, spot, 0).r, 0.99999)) * 2.0 - 1.0, 1.0);
+            float off = abs(dot(above, at) / dot(below, at));
+            // Most of the neighbours look exactly the same way.
+            float alike = other.xy == surface.xy ? 1.0 : pow(max(dot(n, unfolded(other.xy)), 0.0), 16.0);
+            weight *= exp(-off / (0.02 + surface.z * 0.004)) * alike;
             light += there.rgb * weight;
             lightSum += weight;
         }
@@ -60,7 +69,7 @@ void main() {
             float open = lightAt(p + uInBlock + n * 0.05).x;
             float bright = max(dot(all, vec3(0.2126, 0.7152, 0.0722)), 0.001);
             // The color counts everywhere, how dark it is only a little.
-            float least = mix(1.0, 0.9, open);
+            float least = mix(1.0, 1.0 - uCorners, open);
             vec3 tint = clamp(all / bright, vec3(0.3), vec3(2.4));
             all = mix(vec3(1.0), tint * max(bright, least), uBounce);
             all = mix(vec3(1.0), all, clearAt(surface.z) * (1.0 - smoothstep(76.0, 96.0, surface.z)));

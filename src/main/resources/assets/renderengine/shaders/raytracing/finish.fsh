@@ -14,6 +14,9 @@ uniform float uVignette;
 uniform float uGrain;
 uniform float uFringe;
 uniform float uTime;
+/** Of the world, to tell edges of things from those in their textures. */
+uniform sampler2D uDepth;
+uniform bool uSmooth;
 /** How many drops are on the camera, 0 for none. */
 uniform float uLens;
 
@@ -26,6 +29,41 @@ vec3 look(vec2 uv) {
     }
     vec2 off = (uv - 0.5) * dot(uv - 0.5, uv - 0.5) * uFringe * 0.03;
     return vec3(texture(uPicture, uv + off).r, texture(uPicture, uv).g, texture(uPicture, uv - off).b);
+}
+
+/** As the eye tells it apart, also far above 1. */
+float lightness(vec3 color) {
+    float light = dot(color, vec3(0.299, 0.587, 0.114));
+    return sqrt(light / (1.0 + light));
+}
+
+/** Depth goes evenly over anything flat, however it is tilted. */
+bool isEdge(vec2 uv, vec2 pixel) {
+    float here = texture(uDepth, uv).r;
+    float across = texture(uDepth, uv + vec2(pixel.x, 0.0)).r + texture(uDepth, uv - vec2(pixel.x, 0.0)).r - 2.0 * here;
+    float along = texture(uDepth, uv + vec2(0.0, pixel.y)).r + texture(uDepth, uv - vec2(0.0, pixel.y)).r - 2.0 * here;
+    return max(abs(across), abs(along)) > 0.004 * (1.0 - here) + 1.0e-6;
+}
+
+/** The same without stairs: mixed along the edge that goes through here. */
+vec3 smoothed(vec2 uv, vec2 pixel, vec3 here) {
+    float a = lightness(texture(uPicture, uv + vec2(-0.5, -0.5) * pixel).rgb);
+    float b = lightness(texture(uPicture, uv + vec2(0.5, -0.5) * pixel).rgb);
+    float c = lightness(texture(uPicture, uv + vec2(-0.5, 0.5) * pixel).rgb);
+    float d = lightness(texture(uPicture, uv + vec2(0.5, 0.5) * pixel).rgb);
+    float middle = lightness(here);
+    float low = min(middle, min(min(a, b), min(c, d)));
+    float high = max(middle, max(max(a, b), max(c, d)));
+    if (high - low < max(0.03, high * 0.1)) {
+        return here;
+    }
+    vec2 way = vec2(c + d - a - b, a + c - b - d);
+    float least = max((a + b + c + d) * 0.03, 0.008);
+    way = clamp(way / (min(abs(way.x), abs(way.y)) + least), -8.0, 8.0) * pixel;
+    vec3 near = (texture(uPicture, uv - way / 6.0).rgb + texture(uPicture, uv + way / 6.0).rgb) * 0.5;
+    vec3 wide = near * 0.5 + (texture(uPicture, uv - way * 0.5).rgb + texture(uPicture, uv + way * 0.5).rgb) * 0.25;
+    float there = lightness(wide);
+    return there < low || there > high ? near : wide;
 }
 
 vec3 film(vec3 x) {
@@ -66,7 +104,9 @@ void main() {
     vec2 vUv = uLens > 0.0 ? clamp(vUv + throughDrops(vUv), 0.001, 0.999) : vUv;
     vec2 pixel = 1.0 / vec2(textureSize(uPicture, 0));
     vec3 color = look(vUv);
-    if (uSharp > 0.0) {
+    if (uSmooth && isEdge(vUv, pixel)) {
+        color = smoothed(vUv, pixel, color);
+    } else if (uSharp > 0.0) {
         vec3 a = texture(uPicture, vUv + vec2(pixel.x, 0.0)).rgb;
         vec3 b = texture(uPicture, vUv - vec2(pixel.x, 0.0)).rgb;
         vec3 c = texture(uPicture, vUv + vec2(0.0, pixel.y)).rgb;

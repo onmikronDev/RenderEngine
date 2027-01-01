@@ -50,6 +50,9 @@ final class RayBlocks extends BlockGrid {
     private static final int HAS_BLOCKS = 1;
     private static final int HAS_GLASS = 2;
     private static final int HAS_WATER = 4;
+    /** Above those: the same of the whole section, and whether the cube of 8 blocks has anything. */
+    private static final int SECTION_SHIFT = 3;
+    private static final int OCTANT = 64;
 
     private final int[] looks = new int[65536];
     private final boolean[] known = new boolean[65536];
@@ -152,7 +155,28 @@ final class RayBlocks extends BlockGrid {
                 }
             }
         }
+        tellBricks(out, bricks);
         return hasGlass;
+    }
+
+    /** Lets rays know how far they can jump. */
+    private static void tellBricks(ByteBuffer out, int bricks) {
+        int section = 0;
+        int octants = 0;
+        for (int i = 0; i < Shot.BRICKS; i++) {
+            int has = out.get(bricks + i);
+            section |= has;
+            octants |= has != 0 ? 1 << octant(i) : 0;
+        }
+        for (int i = 0; i < Shot.BRICKS; i++) {
+            int octant = (octants >> octant(i) & 1) != 0 ? OCTANT : 0;
+            out.put(bricks + i, (byte) (out.get(bricks + i) | section << SECTION_SHIFT | octant));
+        }
+    }
+
+    /** Which eighth of the section a brick is in. */
+    private static int octant(int brick) {
+        return (brick >> 1 & 1) | (brick >> 3 & 1) << 1 | (brick >> 5 & 1) << 2;
     }
 
     private void learn(int id) {

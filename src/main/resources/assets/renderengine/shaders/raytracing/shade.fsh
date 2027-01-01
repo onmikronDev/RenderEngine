@@ -15,12 +15,22 @@ void main() {
         oShade = uLast ? vec4(1.0) : here;
         return;
     }
+    ivec2 last = textureSize(uShadow, 0) - 1;
+    // Mostly all around is equally bright, and softening would change nothing.
+    bool isEven = true;
+    for (int i = 0; i < 25 && isEven; i++) {
+        vec4 there = texelFetch(uShadow, clamp(pixel + (ivec2(i % 5, i / 5) - 2) * uStep, ivec2(0), last), 0);
+        isEven = there.r == here.r || dot(there.gba, n) < 0.9;
+    }
+    if (isEven && !uLast) {
+        oShade = here;
+        return;
+    }
     vec3 p = placeOf(pixel);
     float dist = distance(p, uEye);
-    ivec2 last = textureSize(uShadow, 0) - 1;
     float sum = here.r;
     float weights = 1.0;
-    for (int i = 0; i < 25; i++) {
+    for (int i = 0; i < 25 && !isEven; i++) {
         ivec2 to = ivec2(i % 5, i / 5) - 2;
         ivec2 tap = pixel + to * uStep;
         if (to == ivec2(0) || any(lessThan(tap, ivec2(0))) || any(greaterThan(tap, last))) {
