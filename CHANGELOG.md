@@ -4,7 +4,7 @@
 
 The branch `java-8-lwjgl2` has the same, without the second graphics card.
 
-## Not released yet
+## 1.1.0 (2027-01-01)
 
 ### New
 

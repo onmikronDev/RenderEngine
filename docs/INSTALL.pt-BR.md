@@ -63,7 +63,7 @@ sh gradlew compileJava
 cd ../RenderEngine
 ./gradlew build -Pgame=../stripped-1.8.9/build/classes/java/main
 mkdir -p ../stripped-1.8.9/libs
-cp build/libs/RenderEngine-1.0.1.jar ../stripped-1.8.9/libs/
+cp build/libs/RenderEngine-1.1.0.jar ../stripped-1.8.9/libs/
 cd ../stripped-1.8.9
 git apply --exclude=build.gradle ../RenderEngine/install/stripped-1.8.9.patch
 ```
@@ -71,7 +71,7 @@ git apply --exclude=build.gradle ../RenderEngine/install/stripped-1.8.9.patch
 E nas `dependencies` do MCP:
 
 ```groovy
-implementation files('libs/RenderEngine-1.0.1.jar')
+implementation files('libs/RenderEngine-1.1.0.jar')
 ```
 
 ## 2. LWJGL EGL
