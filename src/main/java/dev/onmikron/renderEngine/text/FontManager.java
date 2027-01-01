@@ -9,6 +9,7 @@ import net.minecraft.client.renderer.GlStateManager;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
+/** Draws and measures text on the screen in the font that is in use, see {@link TextFont}. */
 public final class FontManager {
     private static final Logger LOGGER = LogManager.getLogger("RenderEngine/FontManager");
     private static final String PNG_PATH = "/assets/renderengine/fonts/google_sans.png";
@@ -19,6 +20,13 @@ public final class FontManager {
     private static MsdfFont msdfFont;
     private static ShaderProgram msdfShader;
     private static ShaderProgram worldShader;
+    /** That of the text being drawn, or null for that of the host. */
+    private static TextFont asked;
+
+    /** Something that is measured, or drawn, in a font. */
+    interface Measure {
+        float get();
+    }
 
     private FontManager() {
     }
@@ -35,8 +43,6 @@ public final class FontManager {
             if (!msdfShader.isValid()) {
                 LOGGER.warn("MSDF shader failed to compile; falling back to vanilla FontRenderer.");
                 msdfFont = null;
-            } else {
-                msdfFont.setUniforms(msdfShader);
             }
         } else {
             LOGGER.warn("MSDF font assets not found at {} / {}; falling back to vanilla FontRenderer.", PNG_PATH, JSON_PATH);
@@ -48,9 +54,50 @@ public final class FontManager {
         return msdfFont != null;
     }
 
-    /** The atlas font for text in the world, or null when it could not be loaded. */
-    public static MsdfFont getWorldFont() {
-        return isUsingMsdf() && getWorldShader().isValid() ? msdfFont : null;
+    /** What is in there has that font; null for that of the host. */
+    static float with(TextFont font, Measure measure) {
+        TextFont before = asked;
+        asked = font;
+        try {
+            return measure.get();
+        } finally {
+            asked = before;
+        }
+    }
+
+    /** What text is drawn with now, for those who keep how wide it is. Null for the game's font. */
+    static Object letters() {
+        return glyphs();
+    }
+
+    /** Null for the game's font. */
+    private static MsdfFont glyphs() {
+        if (!isUsingMsdf()) {
+            return null;
+        }
+        TextFont font = asked != null ? asked : RenderEngine.host().font();
+        return font == TextFont.MINECRAFT ? null : orStandard(font);
+    }
+
+    private static MsdfFont orStandard(TextFont font) {
+        MsdfFont glyphs = font == null ? null : font.glyphs();
+        return glyphs == null ? msdfFont : glyphs;
+    }
+
+    /** Whether text in the font of the host is drawn with the game's. */
+    static boolean isVanilla() {
+        return glyphs() == null;
+    }
+
+    /** Whether the font of the host has that letter, other than the game's. */
+    static boolean has(char letter) {
+        MsdfFont font = glyphs();
+        return font != null && font.hasGlyph(letter);
+    }
+
+    /** The atlas font for text in the world, or null when it could not be loaded. @param font null for that of the host */
+    public static MsdfFont getWorldFont(TextFont font) {
+        return isUsingMsdf() && getWorldShader().isValid() ? orStandard(font != null ? font : RenderEngine.host().font()) : null;
     }
 
     public static ShaderProgram getWorldShader() {
@@ -64,8 +111,9 @@ public final class FontManager {
         if (text == null || text.isEmpty()) {
             return;
         }
-        if (isUsingMsdf()) {
-            msdfFont.add(RenderEngine.host().text(text), x, y, size, color);
+        MsdfFont font = glyphs();
+        if (font != null) {
+            font.add(RenderEngine.host().text(text), x, y, size, color);
             drawUnlessBatched();
         } else {
             drawVanilla(text, x, y, size, color, false);
@@ -81,11 +129,12 @@ public final class FontManager {
         if (text == null || text.isEmpty()) {
             return;
         }
-        if (isUsingMsdf()) {
+        MsdfFont font = glyphs();
+        if (font != null) {
             text = RenderEngine.host().text(text);
             float offset = Math.max(0.5F, size * 0.075F);
-            msdfFont.add(text, x + offset, y + offset, size, at -> shadow(colors.at(at - offset)));
-            msdfFont.add(text, x, y, size, colors);
+            font.add(text, x + offset, y + offset, size, at -> shadow(colors.at(at - offset)));
+            font.add(text, x, y, size, colors);
             drawUnlessBatched();
         } else {
             drawVanilla(text, x, y, size, colors.at(x), true);
@@ -104,8 +153,8 @@ public final class FontManager {
     }
 
     /** For {@link Batch2D}: its shader and the atlas. */
-    public static void bindForBatch(int backdropUnit) {
-        msdfFont.bind(msdfShader);
+    public static void bindForBatch(MsdfFont font, int backdropUnit) {
+        (font == null ? msdfFont : font).bind(msdfShader);
         msdfShader.setUniform1i("uBackdrop", backdropUnit);
     }
 
@@ -118,8 +167,9 @@ public final class FontManager {
         if (text == null || text.isEmpty()) {
             return 0.0F;
         }
-        if (isUsingMsdf()) {
-            return msdfFont.getStringWidth(RenderEngine.host().text(text), size);
+        MsdfFont font = glyphs();
+        if (font != null) {
+            return font.getStringWidth(RenderEngine.host().text(text), size);
         }
         FontRenderer fr = Minecraft.getMinecraft().fontRendererObj;
         if (fr == null) {
@@ -130,11 +180,13 @@ public final class FontManager {
 
     /** From the top of a text to the line its letters stand on. */
     public static float getAscent(float size) {
-        return isUsingMsdf() ? msdfFont.getAscent(size) : size * 0.875F;
+        MsdfFont font = glyphs();
+        return font != null ? font.getAscent(size) : size * 0.875F;
     }
 
     public static float getHeight(float size) {
-        return isUsingMsdf() ? msdfFont.getHeight(size) : size;
+        MsdfFont font = glyphs();
+        return font != null ? font.getHeight(size) : size;
     }
 
     public static String truncate(String text, float maxWidth, float size, String ellipsis) {
@@ -168,6 +220,11 @@ public final class FontManager {
         if (fr == null || Batch2D.faded(0xFF000000) != 0xFF000000 && color >>> 24 < 4) {
             return;
         }
+        boolean batched = Batch2D.isActive();
+        if (batched) {
+            FormattedText.beginVanilla();
+            GlStateManager.enableTexture2D();
+        }
         float scale = size / VANILLA_BASE_SIZE;
         GlStateManager.pushMatrix();
         GlStateManager.translate(x, y, 0.0F);
@@ -175,5 +232,8 @@ public final class FontManager {
         fr.drawString(text, 0.0F, 0.0F, color, shadow);
         GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
         GlStateManager.popMatrix();
+        if (batched) {
+            FormattedText.endVanilla();
+        }
     }
 }

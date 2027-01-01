@@ -13,7 +13,8 @@ varying float vSnapped;
 varying float vWeight;     // for text, how much bolder it is drawn, in em
 varying float vTint;       // for a box over the blurred picture, how much of it its color covers; otherwise -1
 
-const float X_HEIGHT = 0.51; // of the font, in em
+uniform float uXHeight; // of the font, in em
+
 const float STEM = 0.085;
 
 vec2 toPixels(vec2 position) {
@@ -49,7 +50,7 @@ void main() {
             // The baseline and the top of the small letters fall between two rows of pixels.
             float em = shape.z * -perUnit.y;
             float baseline = toPixels(vec2(gl_Vertex.x, shape.y)).y;
-            float height = X_HEIGHT * em;
+            float height = uXHeight * em;
             float stretch = em < 32.0 ? max(1.0, floor(height + 0.6)) / height : 1.0;
             // A pixel more on each side, for the pixels the outline only touches.
             vec2 side = sign(vTexCoord - (vBorderColor.xy + vBorderColor.zw) * 0.5);

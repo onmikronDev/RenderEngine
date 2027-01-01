@@ -1,6 +1,8 @@
 package dev.onmikron.renderEngine.setting;
 
 import com.google.common.collect.ImmutableList;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonPrimitive;
 
 import java.util.HashMap;
 import java.util.List;
@@ -110,5 +112,15 @@ public class ModeSetting extends Setting<String> {
         List<String> shown = getShownModes();
         int next = Math.floorMod(shown.indexOf(getValue()) + (forward ? 1 : -1), shown.size());
         setValue(shown.get(next));
+    }
+
+    @Override
+    public JsonElement write() {
+        return new JsonPrimitive(getStored());
+    }
+
+    @Override
+    public void read(JsonElement saved) {
+        setValue(saved.getAsString());
     }
 }

@@ -37,6 +37,7 @@ screen.panel(10, 100, panel -> panel.row(row -> {
 | Em um painel | |
 |---|---|
 | `text(text)`, `text(text, size, argb)` | uma linha |
+| `text(Text.of(text).wrap(120))` | texto que cabe no espaço, veja [Texto](TEXT.pt-BR.md) |
 | `bar(part)`, `bar(part, argb)` | de 0 a 1, da largura que houver |
 | `ring(part, size)`, `ring(part, size, argb)` | o mesmo, como um anel |
 | `item(stack)`, `item(stack, size)` | um item; nada se for null |
@@ -86,4 +87,4 @@ screen.panel(10, 100, panel -> panel.text("Combo 5"))
 
 ---
 
-← [Na tela](SCREEN.pt-BR.md) · [Mídia](MEDIA.pt-BR.md) →
+← [Na tela](SCREEN.pt-BR.md) · [Texto e fontes](TEXT.pt-BR.md) →

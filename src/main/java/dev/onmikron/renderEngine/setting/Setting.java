@@ -1,5 +1,7 @@
 package dev.onmikron.renderEngine.setting;
 
+import com.google.gson.JsonElement;
+
 import java.util.Objects;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -83,6 +85,15 @@ public abstract class Setting<T> {
 
     public void reset() {
         setValue(this.defaultValue);
+    }
+
+    /** For a file, to be given to {@link #read} again. Null for a setting that is not kept. */
+    public JsonElement write() {
+        return null;
+    }
+
+    /** Takes what {@link #write} gave. What cannot be read throws a RuntimeException and changes nothing. */
+    public void read(JsonElement saved) {
     }
 
     /** The section of the menu the setting is folded away in, or null if it is always listed. */

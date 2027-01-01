@@ -11,6 +11,8 @@ Comece pelas duas primeiras. O resto está aqui para quando você precisar.
 | [No mundo](SCENE.pt-BR.md) | Caixas, anéis, luz, texto, itens e players no mundo |
 | [Na tela](SCREEN.pt-BR.md) | Texto, barras, itens e formas no HUD |
 | [Painéis](PANELS.pt-BR.md) | Painéis do tamanho do conteúdo, que o player pode mover: `movable` |
+| [Texto e fontes](TEXT.pt-BR.md) | Texto que cabe no espaço, várias linhas, e qualquer fonte |
+| [Configurações](SETTINGS.pt-BR.md) | Cores, teclas e fontes para o player escolher, com seletores para o seu menu |
 | [Imagens, GIFs e vídeos](MEDIA.pt-BR.md) | `Media` de um arquivo, um link ou do jogo, na tela e no mundo |
 | [Animações](ANIMATIONS.pt-BR.md) | Entrar e sair, girar, e as suas próprias animações |
 | [Efeitos](EFFECTS.pt-BR.md) | Blur, brilho, sombra, contorno, gradiente, cor, `opacity`, e os seus próprios efeitos |

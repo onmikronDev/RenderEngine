@@ -106,6 +106,27 @@ Um painel em cada canto da tela, em cada borda e no meio. [`CornerExample.java`]
 RenderEngine.add(new CornerExample());
 ```
 
+## Texto e fontes
+
+Texto que cabe em uma caixa que muda de tamanho, e outras fontes. [`TextExample.java`](../examples/TextExample.java)
+
+![Texto que cabe](images/text.png)
+
+```java
+RenderEngine.add(new TextExample());
+```
+
+## Cores, teclas e fontes para escolher
+
+Um menu com todos os seletores. [`PickersExample.java`](../examples/PickersExample.java)
+
+![Todos os seletores](images/pickers.png)
+
+```java
+RenderEngine.add(PickersExample.effect());            // uma vez
+mc.displayGuiScreen(new PickersExample());            // abre
+```
+
 ## Várias coisas com um efeito
 
 Linhas e modelos com luz e contorno em volta do conjunto, com `group`. [`GroupExample.java`](../examples/GroupExample.java)

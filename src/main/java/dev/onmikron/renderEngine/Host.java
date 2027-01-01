@@ -1,6 +1,7 @@
 package dev.onmikron.renderEngine;
 
 import dev.onmikron.renderEngine.style.Theme;
+import dev.onmikron.renderEngine.text.TextFont;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiChat;
 import net.minecraft.entity.Entity;
@@ -22,6 +23,11 @@ public interface Host {
     /** Of panels and text. */
     default Theme theme() {
         return STANDARD;
+    }
+
+    /** That of all text which does not say another. Any font can be it, see {@link TextFont#of(String)}. */
+    default TextFont font() {
+        return TextFont.STANDARD;
     }
 
     /** ARGB: the color of everything that does not say another. It may move. */

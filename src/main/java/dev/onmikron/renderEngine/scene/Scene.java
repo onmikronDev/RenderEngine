@@ -27,8 +27,6 @@ import dev.onmikron.renderEngine.scene.shape.Shape;
 import dev.onmikron.renderEngine.scene.shape.TexturedMesh;
 import dev.onmikron.renderEngine.scene.shape.Trace;
 import dev.onmikron.renderEngine.scene.shape.WorldPicture;
-import dev.onmikron.renderEngine.text.FontManager;
-import dev.onmikron.renderEngine.text.MsdfFont;
 import dev.onmikron.renderEngine.text.WorldText;
 import dev.onmikron.renderEngine.util.Numbers;
 import net.minecraft.block.state.IBlockState;
@@ -374,7 +372,7 @@ public final class Scene {
         if (this.texts == null) {
             List<WorldText> next = new ArrayList<>();
             this.texts = next;
-            this.steps.add(() -> drawTexts(next));
+            this.steps.add(() -> WorldText.draw(next));
         }
         WorldText added = new WorldText(text, (float) (x - this.frame.originX()), (float) (y - this.frame.originY()), (float) (z - this.frame.originZ()), (float) size);
         this.texts.add(added);
@@ -849,14 +847,6 @@ public final class Scene {
             });
         }
         return this.batch;
-    }
-
-    private static void drawTexts(List<WorldText> texts) {
-        MsdfFont font = FontManager.getWorldFont();
-        if (font == null) {
-            return;
-        }
-        WorldText.draw(texts, font);
     }
 
     private void corners(Batch to, AxisAlignedBB box, int[] which) {

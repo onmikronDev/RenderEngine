@@ -19,6 +19,7 @@ import dev.onmikron.renderEngine.style.Corner;
 import dev.onmikron.renderEngine.style.RenderStyle;
 import dev.onmikron.renderEngine.style.Theme;
 import dev.onmikron.renderEngine.text.FontManager;
+import dev.onmikron.renderEngine.text.Text;
 import dev.onmikron.renderEngine.util.Numbers;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Gui;
@@ -28,6 +29,7 @@ import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.ResourceLocation;
+import org.lwjgl.input.Mouse;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.util.glu.Project;
 
@@ -116,6 +118,15 @@ public final class Screen {
 
     public float height() {
         return UiScale.height();
+    }
+
+    /** Where the mouse is, such as for a menu with a {@link dev.onmikron.renderEngine.screen.picker.Picker Picker}. */
+    public float mouseX() {
+        return Mouse.getX() / UiScale.pixels();
+    }
+
+    public float mouseY() {
+        return (Minecraft.getMinecraft().displayHeight - Mouse.getY()) / UiScale.pixels();
     }
 
     public Theme theme() {
@@ -354,6 +365,11 @@ public final class Screen {
 
     public void text(String text, float x, float y, float size, int argb) {
         FontManager.drawStringWithShadow(text, x, y, size, argb);
+    }
+
+    /** Text that fits into its room, in one line or several, or in a font of its own. */
+    public void text(Text text, float x, float y) {
+        text.draw(x, y);
     }
 
     public void centered(String text, float x, float y, float size, int argb) {

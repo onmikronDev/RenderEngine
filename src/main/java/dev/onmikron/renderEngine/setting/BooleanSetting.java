@@ -1,5 +1,8 @@
 package dev.onmikron.renderEngine.setting;
 
+import com.google.gson.JsonElement;
+import com.google.gson.JsonPrimitive;
+
 public class BooleanSetting extends Setting<Boolean> {
     public BooleanSetting(String name, boolean defaultValue) {
         super(name, defaultValue);
@@ -21,5 +24,15 @@ public class BooleanSetting extends Setting<Boolean> {
 
     public void toggle() {
         setValue(!get());
+    }
+
+    @Override
+    public JsonElement write() {
+        return new JsonPrimitive(getStored());
+    }
+
+    @Override
+    public void read(JsonElement saved) {
+        setValue(saved.getAsBoolean());
     }
 }

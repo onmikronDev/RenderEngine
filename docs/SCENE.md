@@ -23,7 +23,7 @@ All shapes, lights, texts and models also have [`.animation(..)`](ANIMATIONS.md)
 | `light(Light.STAR, x, y, z, reach)` | `.colors(a, b)`, `.alpha(..)`, `.age(..)`, `.flat()`, `.turned(..)` |
 | `light(Light.WAVE, a, b, c, d)`, `streak`, `ribbon`, `band` | lights between corners, along a line, or along many points without gaps |
 | `sides()`, `lines(width)` | free corners, each with its own color |
-| `text("KO!", x, y, z, size)` | faces the viewer, or lies in a plane with `.facing(plane)`; `.color`, `.shadow(argb, away)`, `.turned`, `.stretched` |
+| `text("KO!", x, y, z, size)` | faces the viewer, or lies in a plane with `.facing(plane)`; `.color`, `.shadow(argb, away)`, `.turned`, `.stretched`, [`.font`](TEXT.md) |
 | `player(...)` | the model of a player in one color |
 | `figures()`, then `.player(player)` or `.box(box)` | bodies in plain colors, one picture for all of them (chams, glow): `.color(..)`, or `.hidden(..)` and `.visible(..)` for behind walls and not; see below |
 | `lamp(x, y, z, rgb, strength)`, also with a `radius` before `rgb` | not seen itself, lights blocks with raytracing; for one picture, so ask every time |

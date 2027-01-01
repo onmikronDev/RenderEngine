@@ -5,9 +5,6 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import dev.onmikron.renderEngine.RenderEngine;
-import dev.onmikron.renderEngine.setting.BooleanSetting;
-import dev.onmikron.renderEngine.setting.ModeSetting;
-import dev.onmikron.renderEngine.setting.NumberSetting;
 import dev.onmikron.renderEngine.setting.Setting;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -44,13 +41,7 @@ public final class VisualsFile {
                     continue;
                 }
                 try {
-                    if (setting instanceof BooleanSetting) {
-                        ((BooleanSetting) setting).setValue(value.getAsBoolean());
-                    } else if (setting instanceof NumberSetting) {
-                        ((NumberSetting) setting).setValue(value.getAsDouble());
-                    } else if (setting instanceof ModeSetting) {
-                        ((ModeSetting) setting).setValue(value.getAsString());
-                    }
+                    setting.read(value);
                 } catch (RuntimeException e) {
                     // The others still count.
                     LOGGER.warn("Cannot read {} in {}: {}", setting.getName(), file(), value);
@@ -65,12 +56,9 @@ public final class VisualsFile {
     public static void save() {
         JsonObject json = read;
         for (Setting<?> setting : Visuals.settings()) {
-            if (setting instanceof BooleanSetting) {
-                json.addProperty(setting.getName(), ((BooleanSetting) setting).get());
-            } else if (setting instanceof NumberSetting) {
-                json.addProperty(setting.getName(), ((NumberSetting) setting).getValue());
-            } else if (setting instanceof ModeSetting) {
-                json.addProperty(setting.getName(), ((ModeSetting) setting).getValue());
+            JsonElement value = setting.write();
+            if (value != null) {
+                json.add(setting.getName(), value);
             }
         }
         VisualLooks.save(json);

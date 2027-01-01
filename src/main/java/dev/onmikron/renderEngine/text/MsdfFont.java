@@ -15,6 +15,7 @@ import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL12;
 
+import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -22,13 +23,22 @@ import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.text.Normalizer;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
-import javax.imageio.ImageIO;
+import java.util.Set;
 
+/** The letters of a font in one picture, see {@link TextFont}. */
 public final class MsdfFont {
     private static final Logger LOGGER = LogManager.getLogger("RenderEngine/MsdfFont");
 
     private static final int COMMON = 128;
+    /** Of the picture for a font that is read while the game runs. */
+    private static final int ATLAS = 1024;
+    /** All fonts stand on the same line and are as far apart, so that what was made for one is right for the others. */
+    private static final float ASCENDER = 0.966F;
+    private static final float LINE = 1.252F;
+    private static final float X_HEIGHT = 0.51F;
 
     private final int textureId;
     private final float unitRangeX;
@@ -45,6 +55,15 @@ public final class MsdfFont {
     /** The characters below {@link #COMMON} again, without the cost of a map. */
     private final Glyph[] commonGlyphs = new Glyph[COMMON];
     private final float[] commonKerning = new float[COMMON * COMMON];
+    /** Height of the small letters in em. */
+    private float xHeight = X_HEIGHT;
+    /** Makes the letters that are not there yet; null for a font that came as a picture. */
+    private final Outlines outlines;
+    private final Set<Integer> absent = new HashSet<>();
+    /** Where the next one goes in the picture, and how high the row is. */
+    private int nextX;
+    private int nextY;
+    private int rowHeight;
 
     private MsdfFont(int textureId, float unitRangeX, float unitRangeY, float atlasEm, float lineHeight, float ascender, boolean yOriginBottom) {
         this.textureId = textureId;
@@ -54,6 +73,72 @@ public final class MsdfFont {
         this.lineHeight = lineHeight;
         this.ascender = Math.abs(ascender);
         this.yOriginBottom = yOriginBottom;
+        this.outlines = null;
+    }
+
+    /** One whose other letters are made when they are needed. */
+    MsdfFont(Outlines outlines, List<Outlines.Picture> first) {
+        this.textureId = createTexture(ATLAS, ATLAS, null);
+        this.unitRangeX = Outlines.RANGE / ATLAS;
+        this.unitRangeY = this.unitRangeX;
+        this.atlasEm = (float) Outlines.EM / ATLAS;
+        this.lineHeight = LINE;
+        this.ascender = ASCENDER;
+        this.yOriginBottom = false;
+        this.outlines = outlines;
+        first.forEach(this::put);
+        float small = outlines.height('x');
+        if (small > 0.0F) {
+            this.xHeight = small;
+        }
+    }
+
+    void delete() {
+        GlStateManager.deleteTexture(this.textureId);
+    }
+
+    /** Adds it to the picture, if there is room. */
+    private Glyph put(Outlines.Picture picture) {
+        Glyph glyph;
+        if (picture.distances == null) {
+            glyph = new Glyph(picture.advance, false, 0, 0, 0, 0, 0, 0, 0, 0);
+        } else {
+            int w = picture.w;
+            int h = picture.h;
+            if (this.nextX + w > ATLAS) {
+                this.nextX = 0;
+                this.nextY += this.rowHeight;
+                this.rowHeight = 0;
+            }
+            if (w > ATLAS || this.nextY + h > ATLAS) {
+                return null;
+            }
+            upload(picture, this.nextX, this.nextY);
+            float em = Outlines.EM;
+            // From the middle of the outermost pixels on, or those beside them would show.
+            glyph = new Glyph(picture.advance, true, (picture.left + 0.5F) / em, (picture.top + 0.5F) / em,
+                    (picture.left + w - 0.5F) / em, (picture.top + h - 0.5F) / em, (this.nextX + 0.5F) / ATLAS, (this.nextY + 0.5F) / ATLAS,
+                    (this.nextX + w - 0.5F) / ATLAS, (this.nextY + h - 0.5F) / ATLAS);
+            this.nextX += w;
+            this.rowHeight = Math.max(this.rowHeight, h);
+        }
+        addGlyph(picture.letter, glyph);
+        return glyph;
+    }
+
+    private void upload(Outlines.Picture picture, int x, int y) {
+        ByteBuffer buffer = BufferUtils.createByteBuffer(picture.distances.length * 4);
+        for (byte distance : picture.distances) {
+            buffer.put(distance).put(distance).put(distance).put((byte) 255);
+        }
+        buffer.flip();
+        int before = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
+        GL11.glBindTexture(GL11.GL_TEXTURE_2D, this.textureId);
+        GL11.glPixelStorei(GL11.GL_UNPACK_ROW_LENGTH, 0);
+        GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_ROWS, 0);
+        GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_PIXELS, 0);
+        GL11.glTexSubImage2D(GL11.GL_TEXTURE_2D, 0, x, y, picture.w, picture.h, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, buffer);
+        GL11.glBindTexture(GL11.GL_TEXTURE_2D, before);
     }
 
     public static MsdfFont load(String pngResource, String jsonResource) {
@@ -146,6 +231,11 @@ public final class MsdfFont {
         }
         buffer.flip();
 
+        return createTexture(width, height, buffer);
+    }
+
+    private static int createTexture(int width, int height, ByteBuffer buffer) {
+        int before = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
         int texId = GL11.glGenTextures();
         GL11.glBindTexture(GL11.GL_TEXTURE_2D, texId);
         GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR);
@@ -153,21 +243,16 @@ public final class MsdfFont {
         GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL12.GL_CLAMP_TO_EDGE);
         GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, GL12.GL_CLAMP_TO_EDGE);
         GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, GL11.GL_RGBA8, width, height, 0, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, buffer);
-        GL11.glBindTexture(GL11.GL_TEXTURE_2D, 0);
+        GL11.glBindTexture(GL11.GL_TEXTURE_2D, before);
         return texId;
-    }
-
-    /** Prepares {@link #bind}; once per shader. */
-    void setUniforms(ShaderProgram shader) {
-        shader.bind();
-        shader.setUniform1i("uAtlas", 0);
-        shader.setUniform2f("uUnitRange", this.unitRangeX, this.unitRangeY);
-        ShaderProgram.unbind();
     }
 
     void bind(ShaderProgram shader) {
         GlStateManager.bindTexture(this.textureId);
         shader.bind();
+        shader.setUniform1i("uAtlas", 0);
+        shader.setUniform2f("uUnitRange", this.unitRangeX, this.unitRangeY);
+        shader.setUniform1f("uXHeight", this.xHeight);
         Minecraft mc = Minecraft.getMinecraft();
         shader.setUniform2f("uScreen", mc.displayWidth, mc.displayHeight);
     }
@@ -179,6 +264,7 @@ public final class MsdfFont {
 
     /** @param colors asked once for each glyph, with the place where it starts */
     void add(String text, float x, float y, float size, TextColor colors) {
+        Batch2D.useFont(this);
         float cursorX = x;
         float baselineY = y + this.ascender * size;
         int prevChar = -1;
@@ -214,7 +300,17 @@ public final class MsdfFont {
     }
 
     private Glyph find(int codePoint) {
-        return codePoint < COMMON ? this.commonGlyphs[codePoint] : this.glyphs.get(codePoint);
+        Glyph glyph = codePoint < COMMON ? this.commonGlyphs[codePoint] : this.glyphs.get(codePoint);
+        return glyph != null || this.outlines == null || this.absent.contains(codePoint) ? glyph : make(codePoint);
+    }
+
+    private Glyph make(int codePoint) {
+        Outlines.Picture picture = Character.isISOControl(codePoint) ? null : this.outlines.draw(codePoint);
+        Glyph glyph = picture == null ? null : put(picture);
+        if (glyph == null) {
+            this.absent.add(codePoint);
+        }
+        return glyph;
     }
 
     private float kerning(int first, int second) {

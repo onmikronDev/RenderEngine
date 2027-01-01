@@ -2,6 +2,7 @@ package dev.onmikron.renderEngine.screen;
 
 import dev.onmikron.renderEngine.picture.Media;
 import dev.onmikron.renderEngine.text.FontManager;
+import dev.onmikron.renderEngine.text.Text;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.item.ItemStack;
 
@@ -79,6 +80,11 @@ public final class Content {
 
     public Content text(String text, float size, int argb) {
         return piece(Screen.get().textWidth(text, size), FontManager.getHeight(size), (screen, x, y, w, h) -> screen.text(text, x, y, size, argb));
+    }
+
+    /** Text that fits into its room, in one line or several, or in a font of its own. */
+    public Content text(Text text) {
+        return piece(text.width(), text.height(), (screen, x, y, w, h) -> screen.text(text, x, y));
     }
 
     /** As wide as the panel. @param part how full it is, from 0 to 1 */
