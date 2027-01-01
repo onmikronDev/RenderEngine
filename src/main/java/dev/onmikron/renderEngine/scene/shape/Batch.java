@@ -1,6 +1,6 @@
 package dev.onmikron.renderEngine.scene.shape;
 
-import dev.onmikron.renderEngine.anim.Animation;
+import dev.onmikron.renderEngine.anim.Pose;
 import dev.onmikron.renderEngine.gl.GlArrays;
 import dev.onmikron.renderEngine.scene.Frame;
 import dev.onmikron.renderEngine.scene.model.Tint;
@@ -61,14 +61,31 @@ public final class Batch {
     }
 
     /** Puts what is in it where an {@link dev.onmikron.renderEngine.scene.Scene#animated Scene#animated} has it now. The place is the one that it grows around. */
-    public void animate(Animation.Look look, float x, float y, float z) {
+    public void animate(Pose pose, float x, float y, float z) {
+        float[] to = pose.inWorld(x, y, z);
         for (int i = 0; i < this.size; i++) {
             int at = i * VALUES;
-            this.places[at] = x + look.x() + (this.places[at] - x) * look.size();
-            this.places[at + 1] = y + look.y() + (this.places[at + 1] - y) * look.size();
-            this.places[at + 2] = z + look.z() + (this.places[at + 2] - z) * look.size();
-            this.colors[i] = Tint.of(this.colors[i], look.opacity());
+            float cornerX = this.places[at];
+            float cornerY = this.places[at + 1];
+            float cornerZ = this.places[at + 2];
+            for (int row = 0; row < VALUES; row++) {
+                this.places[at + row] = to[row] * cornerX + to[row + 4] * cornerY + to[row + 8] * cornerZ + to[row + 12];
+            }
+            this.colors[i] = Tint.of(this.colors[i], pose.opacity());
         }
+    }
+
+    /** The corners of a box around all that is in it, the lower one first, or null if there is nothing. */
+    public float[] bounds() {
+        if (this.size == 0) {
+            return null;
+        }
+        float[] box = {Float.MAX_VALUE, Float.MAX_VALUE, Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE};
+        for (int i = 0; i < this.size * VALUES; i++) {
+            box[i % VALUES] = Math.min(box[i % VALUES], this.places[i]);
+            box[i % VALUES + VALUES] = Math.max(box[i % VALUES + VALUES], this.places[i]);
+        }
+        return box;
     }
 
     public Material material() {

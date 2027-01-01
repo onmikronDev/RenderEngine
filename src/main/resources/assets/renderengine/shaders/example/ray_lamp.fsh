@@ -1,4 +1,4 @@
-// The example of docs/RENDER.md: a lamp in the air whose light blocks keep away, for rays.custom.
+// The example of docs/RAYTRACING.md: a lamp in the air whose light blocks keep away, for rays.custom.
 
 /** Where it is, and its color. */
 uniform vec3 uLamp;

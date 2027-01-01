@@ -61,6 +61,14 @@ public enum Easing {
             float inv = x - 1.0F;
             return 1.0F + c3 * inv * inv * inv + c1 * inv * inv;
         }
+    },
+    /** Swings around the goal a few times, like something on a spring. */
+    SPRING {
+        @Override
+        public float apply(float t) {
+            float x = clamp01(t);
+            return (float) (1.0D - Math.exp(-5.0D * x) * Math.cos(x * Math.PI * 4.0D) * (1.0D - x));
+        }
     };
 
     /** What is left after so many of its time constants cannot be seen. */

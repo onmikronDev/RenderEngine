@@ -1,12 +1,15 @@
 package dev.onmikron.renderEngine.scene.light;
 
 import dev.onmikron.renderEngine.camera.WorldProjection;
+import dev.onmikron.renderEngine.scene.Drawn;
 import dev.onmikron.renderEngine.scene.WorldPlane;
 import dev.onmikron.renderEngine.style.RenderStyle;
 import org.lwjgl.opengl.GL11;
 
+import java.util.List;
+
 /** One light in a {@link dev.onmikron.renderEngine.scene.Scene Scene}. Faces the viewer and has the colors of the {@link RenderStyle} unless it is told otherwise. */
-public final class Glow {
+public final class Glow extends Drawn<Glow> {
     private static final WorldPlane GROUND = WorldPlane.fromRotation(0.0F, 90.0F);
 
     public final Light light;
@@ -109,8 +112,64 @@ public final class Glow {
         return this;
     }
 
+    /** All of them in order, which have the same shader. */
+    public static void draw(List<Glow> lights) {
+        boolean open = false;
+        for (Glow light : lights) {
+            if (light.isPlain()) {
+                if (!open && !light.begin()) {
+                    return;
+                }
+                open = true;
+                light.draw();
+                continue;
+            }
+            if (open) {
+                light.end();
+                open = false;
+            }
+            float[] middle = light.middle();
+            light.draw(middle[0], middle[1], middle[2], middle[3], () -> {
+                if (light.begin()) {
+                    light.draw();
+                    light.end();
+                }
+            });
+        }
+        if (open) {
+            lights.get(0).end();
+        }
+    }
+
+    private boolean begin() {
+        return this.light.aura ? AuraLight.begin() : HitLight.begin();
+    }
+
+    private void end() {
+        if (this.light.aura) {
+            AuraLight.end();
+        } else {
+            HitLight.end();
+        }
+    }
+
+    /** And how far it reaches from there. */
+    private float[] middle() {
+        if (this.corners == null) {
+            return new float[]{this.x, this.y, this.z, this.reach};
+        }
+        float[] middle = new float[4];
+        for (int i = 0; i < 12; i++) {
+            middle[i % 3] += this.corners[i] / 4.0F;
+        }
+        for (int i = 0; i < 12; i++) {
+            middle[3] = Math.max(middle[3], Math.abs(this.corners[i] - middle[i % 3]));
+        }
+        return middle;
+    }
+
     /** With the shader of its light in use. */
-    public void draw() {
+    private void draw() {
         WorldPlane plane = this.corners == null ? this.facing.at(this.x, this.y, this.z) : null;
         float shape = this.light.shape + 8.0F * this.seed;
         if (this.light.aura) {

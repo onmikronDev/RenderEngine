@@ -2,6 +2,7 @@ package dev.onmikron.renderEngine.scene.shape;
 
 import dev.onmikron.renderEngine.camera.WorldProjection;
 import dev.onmikron.renderEngine.gl.ShaderProgram;
+import dev.onmikron.renderEngine.scene.Drawn;
 import dev.onmikron.renderEngine.scene.WorldPlane;
 import dev.onmikron.renderEngine.scene.light.AuraLight;
 import dev.onmikron.renderEngine.style.RenderStyle;
@@ -23,7 +24,7 @@ import java.util.function.Consumer;
  * the lower left in the world and the upper left on the screen, and the uniforms {@code uColor}, {@code uSecond}
  * ({@link RenderStyle}, unless told otherwise), {@code uTime} in seconds and {@code uAspect}, its width by its height.
  */
-public final class ShaderShape {
+public final class ShaderShape extends Drawn<ShaderShape> {
     private static final WorldPlane GROUND = WorldPlane.fromRotation(0.0F, 90.0F);
     private static final Map<String, ShaderProgram> SHADERS = new HashMap<>();
 
@@ -115,6 +116,22 @@ public final class ShaderShape {
 
     /** Nothing happens if the shader does not work here, which is in the log then. */
     public void draw() {
+        if (isPlain()) {
+            drawPlain();
+            return;
+        }
+        float[] middle = {this.x, this.y, this.z};
+        float far = this.reach;
+        if (this.corners != null) {
+            for (int i = 0; i < 3; i++) {
+                middle[i] = (this.corners[i] + this.corners[i + 3] + this.corners[i + 6] + this.corners[i + 9]) / 4.0F;
+                far = Math.max(far, Math.abs(this.corners[i] - middle[i]));
+            }
+        }
+        draw(middle[0], middle[1], middle[2], far, this::drawPlain);
+    }
+
+    private void drawPlain() {
         ShaderProgram program = SHADERS.computeIfAbsent(this.shader, name -> new ShaderProgram("scene/shape.vsh", name));
         if (!program.isValid()) {
             return;

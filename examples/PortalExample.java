@@ -4,7 +4,7 @@ import dev.onmikron.renderEngine.effect.RenderEffect;
 import dev.onmikron.renderEngine.scene.Scene;
 import dev.onmikron.renderEngine.screen.Screen;
 
-/** The example of docs/RENDER.md: a portal with a shader of its own. */
+/** The example of docs/SHADERS.md: a portal with a shader of its own. */
 public final class PortalExample extends RenderEffect {
     private final double x;
     private final double y;

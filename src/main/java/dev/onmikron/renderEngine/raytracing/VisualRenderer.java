@@ -10,10 +10,13 @@ import dev.onmikron.renderEngine.raytracing.pass.Shot;
 import dev.onmikron.renderEngine.raytracing.pass.Target;
 import dev.onmikron.renderEngine.raytracing.pass.Tracer;
 import dev.onmikron.renderEngine.raytracing.world.Clouds;
+import dev.onmikron.renderEngine.raytracing.world.Footprints;
 import dev.onmikron.renderEngine.raytracing.world.LavaBlocks;
 import dev.onmikron.renderEngine.raytracing.world.Mirror;
+import dev.onmikron.renderEngine.raytracing.world.Mist;
 import dev.onmikron.renderEngine.raytracing.world.Rain;
 import dev.onmikron.renderEngine.raytracing.world.RayWorld;
+import dev.onmikron.renderEngine.raytracing.world.Splashes;
 import dev.onmikron.renderEngine.scene.light.Lamp;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GlStateManager;
@@ -27,6 +30,7 @@ import org.lwjgl.opengl.GL30;
 import org.lwjgl.opengl.GL45;
 
 import java.util.List;
+import java.util.Locale;
 
 /** Puts shadows, reflections, clouds, lava, glow and other colors on the picture of the world. */
 final class VisualRenderer {
@@ -47,8 +51,12 @@ final class VisualRenderer {
     private final float[] airColor = new float[3];
     private final Mirror mirror = new Mirror();
     private final Rain rain = new Rain();
+    private final Splashes splashes = new Splashes();
     /** Whose pictures were used last, or null. */
     private Shot shown;
+    private final Footprints footprints = new Footprints();
+    private final Mist mist = new Mist();
+    private final Resolution resolution = new Resolution();
     private final Clouds clouds = new Clouds();
     private final RayWorld rays = new RayWorld();
     /** Null while lava looks as the game has it. */
@@ -86,7 +94,7 @@ final class VisualRenderer {
             GL30.glBindVertexArray(this.vertices);
             compose(shown);
             this.rain.draw(mc.theWorld, this.shot, this.composed, this.picture, this.depth, this.pixel, partialTicks,
-                    Visuals.RAYS.get() ? this.rays.getPool() : 0.0F, this.rays.getFlash());
+                    Visuals.RAYS.get() ? this.rays.getPool() : 0.0F, this.rays.getFlash(), this.splashes);
             glow();
             finish(screen);
         } finally {
@@ -99,6 +107,11 @@ final class VisualRenderer {
             GlStateManager.depthMask(true);
             GlStateManager.enableDepth();
         }
+    }
+
+    /** Whether the last picture had shadows of players and mobs. */
+    boolean hasShadows() {
+        return this.shown != null && this.shown.shadows != null;
     }
 
     private float time() {
@@ -118,11 +131,14 @@ final class VisualRenderer {
             this.depth = Target.picture(w, h, GL14.GL_DEPTH_COMPONENT24, GL11.GL_NEAREST);
             this.composed = new Target(w, h, GL30.GL_RGBA16F);
             for (int i = 0; i < GLOWS; i++) {
-                this.glows[i] = new Target(w >> i + 1, h >> i + 1, GL30.GL_RGBA16F);
+                this.glows[i] = new Target(w >> i + 1, h >> i + 1, GL30.GL_R11F_G11F_B10F);
             }
         }
         float share = Visuals.byQuality(0.5F, 0.75F, 1.0F, 1.0F);
         float skyShare = Visuals.byQuality(0.34F, 0.5F, 0.67F, 1.0F);
+        float less = this.resolution.update(Visuals.isTraced() && Visuals.SPEED.auto.get(), Visuals.SPEED.target.getFloat());
+        share *= less;
+        skyShare *= less;
         int width = Math.max(16, Math.round(w * share));
         int height = Math.max(16, Math.round(h * share));
         this.shot.width = width;
@@ -199,10 +215,14 @@ final class VisualRenderer {
         boolean clouds = Visuals.CLOUDS.on.get() && world.provider.isSurfaceWorld();
         this.shot.clouds = clouds ? this.clouds.describe(world, this.shot.viewer, partialTicks, time()) : null;
         this.rays.update(world, partialTicks);
+        this.splashes.update(world, this.shot.viewer, this.rays.getPuddles(), Visuals.RAYS.get() && Visuals.WATER.splashes.get());
+        this.footprints.update(world, this.shot.viewer, this.rays.getPool(), this.rays.getWet());
+        this.shot.fog = this.mist.describe(world, this.shot.viewer, partialTicks);
         this.shot.world = this.rays.getWorlds();
         this.rays.describe(this.shot, world, this.pixel, partialTicks, time(), this.lava != null && this.lava.hasAny(), own);
         if (this.shot.reflections != null) {
-            this.shot.reflections.set("uMirrors", this.mirror.describe(this.shot.viewer)).set("uMirrorCount", this.mirror.count());
+            this.shot.reflections.set("uMirrors", this.mirror.describe(this.shot.viewer)).set("uMirrorCount", this.mirror.count())
+                    .set("uWaves", this.splashes.waves(this.shot.viewer)).set("uWaveCount", this.splashes.waveCount());
         }
         float[] air = RayWorld.airColor(world, partialTicks);
         for (int i = 0; i < 3; i++) {
@@ -232,7 +252,7 @@ final class VisualRenderer {
             GL45.glCopyTextureSubImage2D(this.depth, 0, 0, 0, 0, 0, this.shot.fullWidth, this.shot.fullHeight);
         }
         this.mirror.draw(new Mirror.View(this.shot, this.shown, texture(Tracer.REFLECTIONS), this.depth, this.small[this.shownSmall].texture(),
-                this.planes, partialTicks, time(), pool));
+                this.planes, partialTicks, time(), pool, this.splashes));
     }
 
     // ---------------------------------------------------------------- who does it
@@ -279,7 +299,7 @@ final class VisualRenderer {
 
     /** For the menu. */
     String getStatus() {
-        return "On";
+        return this.resolution.share() < 1.0F ? String.format(Locale.ROOT, "On, at %.0f%% of the resolution", this.resolution.share() * 100.0F) : "On";
     }
 
     // ---------------------------------------------------------------- the picture
@@ -291,6 +311,7 @@ final class VisualRenderer {
         boolean shadows = shown != null && shown.shadows != null && now.shadows != null;
         boolean around = shown != null && shown.light != null && now.light != null;
         boolean reflections = shown != null && shown.reflections != null && now.reflections != null;
+        boolean mist = shown != null && shown.fog != null && now.fog != null;
         boolean own = shown != null && !shown.own.isEmpty() && !now.own.isEmpty();
         // All pictures are named even if they are not there: two kinds of them must not share a unit.
         this.compose.begin().texture("uPicture", this.picture).texture("uDepth", this.depth)
@@ -299,12 +320,22 @@ final class VisualRenderer {
                 .texture("uReflections", reflections ? texture(Tracer.REFLECTIONS) : 0).set("uHasReflections", reflections)
                 .texture("uOwn", own ? texture(Tracer.OWN) : 0).set("uHasOwn", own)
                 .texture("uAround", around ? texture(Tracer.LIGHT) : 0).set("uHasAround", around).set("uAirColor", this.airColor)
+                .texture("uMist", mist ? texture(Tracer.FOG) : 0).set("uHasMist", mist)
+                .vectors("uPrints", this.footprints.values()).set("uPrintCount", this.footprints.count()).vectors("uPrintBox", this.footprints.box())
+                .set("uPrintStrength", VisualPart.share(Visuals.FOOTPRINTS.strength))
                 .texture("uOldDepth", shown != null ? this.small[this.shownSmall].texture() : 0)
-                .texture("uLavaBlocks", this.lava != null ? this.lava.texture() : 0).set("uLava", this.lava != null)
+                .texture("uLavaBlocks", this.lava != null ? this.lava.texture() : 0).set("uLava", this.lava != null && this.lava.hasAny())
                 .matrix("uToWorld", now.toWorld).set("uEye", now.eye);
         if (shown != null) {
-            shown.tellBorder(this.compose).matrix("uOldView", shown.view).matrix("uOldToWorld", shown.toWorld).set("uMoved", now.movedSince(shown));
+            shown.tellBorder(this.compose).matrix("uOldView", shown.view).matrix("uOldToWorld", shown.toWorld).set("uMoved", now.movedSince(shown)).set("uIsNow", shown == now);
         }
+        int[] block = new int[3];
+        float[] inBlock = new float[3];
+        for (int i = 0; i < 3; i++) {
+            block[i] = (int) Math.floor(now.viewer[i]);
+            inBlock[i] = (float) (now.viewer[i] - block[i]);
+        }
+        this.compose.set("uBase", block).set("uInBlock", inBlock);
         if (this.lava != null) {
             composeLava();
         }
@@ -319,19 +350,12 @@ final class VisualRenderer {
     }
 
     private void composeLava() {
-        Shot view = this.shot;
-        int[] block = new int[3];
-        float[] inBlock = new float[3];
-        for (int i = 0; i < 3; i++) {
-            block[i] = (int) Math.floor(view.viewer[i]);
-            inBlock[i] = (float) (view.viewer[i] - block[i]);
-        }
         FogRenderer fog = dev.onmikron.renderEngine.RenderEngine.fog();
         float[] color = fog.getColor();
         for (int i = 0; i < 3; i++) {
             color[i] = (float) Math.pow(color[i], 2.2D);
         }
-        this.compose.set("uBase", block).set("uInBlock", inBlock).set("uTime", time())
+        this.compose.set("uTime", time())
                 .set("uLavaGlow", VisualPart.share(Visuals.LAVA.glow)).set("uLavaHeat", VisualPart.share(Visuals.LAVA.heat))
                 .set("uPixel", this.pixel).vectors("uFog", fog.getRange()).set("uFogColor", color);
     }
@@ -359,6 +383,7 @@ final class VisualRenderer {
         screen.bindFramebuffer(true);
         GlStateManager.colorMask(true, true, true, false);
         this.finish.begin().texture("uPicture", this.composed.texture()).texture("uGlow", this.glows[0].texture())
+                .texture("uDepth", this.depth).set("uSmooth", Visuals.PICTURE.edges.get())
                 .set("uBloom", VisualPart.share(Visuals.PICTURE.bloom) * 0.35F).set("uExposure", VisualPart.share(Visuals.PICTURE.exposure))
                 .set("uFilm", VisualPart.share(Visuals.PICTURE.film)).set("uSaturation", VisualPart.share(Visuals.PICTURE.saturation))
                 .set("uContrast", VisualPart.share(Visuals.PICTURE.contrast)).set("uWarmth", VisualPart.share(Visuals.PICTURE.warmth))

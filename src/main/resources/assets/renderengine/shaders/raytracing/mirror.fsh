@@ -31,6 +31,8 @@ uniform vec3 uInBlock;
 /** Of the viewer, within what the waves repeat after. */
 uniform vec2 uPlace;
 uniform float uStrength;
+/** How strong polished blocks are, 0 for all else. As in reflect.fsh. */
+uniform float uPolished;
 /** Models hide what is behind them, the drawings of modules cover it as far as they are bright. */
 uniform bool uSolid;
 /** The last three bits of how high the water is, as reflect.fsh writes them. */
@@ -49,6 +51,10 @@ ivec2 blockOf() {
 
 bool holdsWater(ivec2 at) {
     return (mapAt(at + uBase.xz - uCorner.xy) & 4u) != 0u;
+}
+
+bool fallsOff(ivec2 at) {
+    return (mapAt(at + uBase.xz - uCorner.xy) & 8u) != 0u;
 }
 
 /** How much of the water here the picture with it has. */
@@ -74,14 +80,15 @@ float findWater(vec3 hit, float behind) {
     return smoothstep(0.0, 0.02, water);
 }
 
-bool isGlass(vec3 hit) {
+/** How much there is of glass, or how polished a block is. */
+float glassAt(vec3 hit) {
     vec2 on = uAxis == 0 ? hit.yz : uAxis == 1 ? hit.xz : hit.xy;
     ivec2 base = uAxis == 0 ? uBase.yz : uAxis == 1 ? uBase.xz : uBase.xy;
     vec2 cell = floor(on);
     uint there = mapAt(ivec2(cell) + base - uCorner.xy);
     // Panes may fill only one half.
     float along = uAxis == 0 ? on.y - cell.y : on.x - cell.x;
-    return (there & (along < 0.5 ? 1u : 2u)) != 0u;
+    return (there & (along < 0.5 ? 1u : 2u)) == 0u ? 0.0 : uPolished > 0.0 ? float(there >> 4u) / 15.0 * uPolished : 1.0;
 }
 
 void main() {
@@ -101,9 +108,9 @@ void main() {
         vec2 place = hit.xz + uPlace;
         vec2 wave = vec2(sin(place.x * 1.7 + place.y * 0.9 + uTime * 1.6) + sin(place.y * 3.1 - place.x * 1.3 + uTime * 2.3),
                 cos(place.y * 1.9 - place.x * 0.7 + uTime * 1.4) + cos(place.x * 2.7 + place.y * 2.1 + uTime * 2.0));
-        bent = wave * 0.0011 * min(1.0, 5.0 / t);
+        bent = wave * 0.0011 * min(1.0, 5.0 / t) + wakes(hit + uInBlock).xy * 0.05 * min(1.0, 4.0 / t);
     } else if (uKind == GLASS) {
-        there = isGlass(hit + uInBlock) ? 1.0 : 0.0;
+        there = glassAt(hit + uInBlock);
         bent = vec2(0.0);
     } else {
         vec2 at = hit.xz + uInBlock.xz;
@@ -113,7 +120,7 @@ void main() {
         // Drops shake what is seen in it, and its edge bends it.
         const float NEAR = 0.03;
         vec2 slope = vec2(waterAt(at + vec2(NEAR, 0.0)) - height, waterAt(at + vec2(0.0, NEAR)) - height);
-        bent = there <= 0.0 ? vec2(0.0) : (rings(place).xy * 0.035 + slope * 0.10) * min(1.0, 4.0 / t);
+        bent = there <= 0.0 ? vec2(0.0) : ((rings(place).xy + wakes(hit + uInBlock).xy * 1.4) * 0.035 + slope * 0.10) * min(1.0, 4.0 / t);
     }
     if (there <= 0.001) {
         discard;
@@ -122,11 +129,11 @@ void main() {
     float share = 0.03 + 0.97 * pow(1.0 - clamp(abs(way[uAxis]), 0.0, 1.0), 5.0);
     // More than the real things would, as these are there to be seen.
     if (uSolid) {
-        float least = uKind == GLASS ? 0.42 : uKind == PUDDLE ? 0.5 : 0.45;
+        float least = uPolished > 0.0 ? 0.7 : uKind == GLASS ? 0.42 : uKind == PUDDLE ? 0.5 : 0.45;
         oColor = vec4(color.rgb / max(color.a, 0.01), 1.0) * smoothstep(0.1, 0.6, color.a) * uStrength * mix(least, 1.0, share) * there;
         return;
     }
-    float shown = uStrength * mix(uKind == GLASS ? 0.6 : 0.85, 1.0, share) * there;
+    float shown = uStrength * mix(uPolished > 0.0 ? 0.7 : uKind == GLASS ? 0.6 : 0.85, 1.0, share) * there;
     // Covers the water as far as it is bright. Only added to it, orange on blue would be grey.
     oColor = vec4(color.rgb, max(color.r, max(color.g, color.b))) * shown;
 }

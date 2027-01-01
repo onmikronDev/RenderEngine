@@ -28,7 +28,8 @@ public final class Tracer {
     public static final int LIGHT = 3;
     /** From shaders of effects. */
     public static final int OWN = 4;
-    public static final int PICTURES = 5;
+    public static final int FOG = 5;
+    public static final int PICTURES = 6;
     /** As in reflect.fsh: how many states of blocks are in a row of {@link #skins}. */
     private static final int SKINS_A_ROW = 146;
     private static final int NOISE = 128;
@@ -37,13 +38,13 @@ public final class Tracer {
 
     private final int vertices = GL45.glCreateVertexArrays();
     private final int voxels = volume(BlockGrid.SIZE, GL11.GL_RGBA8, GL11.GL_NEAREST);
-    private final int ids = volume(BlockGrid.SIZE, GL30.GL_R16UI, GL11.GL_NEAREST);
+    final int ids = volume(BlockGrid.SIZE, GL30.GL_R16UI, GL11.GL_NEAREST);
     private final int light = volume(BlockGrid.SIZE, GL30.GL_R8UI, GL11.GL_NEAREST);
     private final int bricks = volume(BlockGrid.SIZE / 4, GL30.GL_R8UI, GL11.GL_NEAREST);
     final int noise = volume(NOISE, GL11.GL_RGBA8, GL11.GL_LINEAR);
-    private final int skins = Target.picture(SKINS_A_ROW * Shot.SKIN_TEXELS, 65536 / SKINS_A_ROW + 1, GL30.GL_RGBA32F, GL11.GL_NEAREST);
+    final int skins = Target.picture(SKINS_A_ROW * Shot.SKIN_TEXELS, 65536 / SKINS_A_ROW + 1, GL30.GL_RGBA32F, GL11.GL_NEAREST);
     private final int falls = Target.picture(BlockGrid.SIZE, BlockGrid.SIZE, GL30.GL_RG8UI, GL11.GL_NEAREST);
-    private int atlas;
+    int atlas;
     private final Pass widen = new Pass("trace.glsl", "place.glsl", "widen.fsh");
     /** Null without a border. */
     private Target wide;
@@ -51,16 +52,17 @@ public final class Tracer {
     private final ShadowPass shadows = new ShadowPass();
     private final LightPass lights = new LightPass();
     private final ReflectPass reflections = new ReflectPass();
+    private final FogPass fog = new FogPass();
     private final OwnPass own = new OwnPass();
     /** In the order they are drawn: reflections show clouds and shadows. */
-    private final List<TracePass> passes = ImmutableList.of(this.clouds, this.shadows, this.lights, this.reflections, this.own);
+    private final List<TracePass> passes = ImmutableList.of(this.clouds, this.shadows, this.lights, this.reflections, this.fog, this.own);
     private final Clock clock;
     /** The one before this. */
     final Shot last = new Shot();
     private boolean hasTargets;
     int frame;
     /** What {@link #run} was given for this one. */
-    private int depth;
+    int depth;
     private int picture;
     private boolean measures;
 
@@ -232,7 +234,7 @@ public final class Tracer {
         return shot.world == this.last.world && Math.abs(moved[0]) + Math.abs(moved[1]) + Math.abs(moved[2]) < 16.0F;
     }
 
-    /** What the last {@link #run} made, one of {@link #CLOUDS}, {@link #SHADOWS}, {@link #REFLECTIONS}, {@link #LIGHT} and {@link #OWN}. */
+    /** What the last {@link #run} made, one of {@link #CLOUDS}, {@link #SHADOWS}, {@link #REFLECTIONS}, {@link #LIGHT}, {@link #OWN} and {@link #FOG}. */
     public int texture(int which) {
         switch (which) {
             case CLOUDS:
@@ -243,6 +245,8 @@ public final class Tracer {
                 return this.lights.texture();
             case OWN:
                 return this.own.texture();
+            case FOG:
+                return this.fog.texture();
             default:
                 return this.reflections.texture();
         }

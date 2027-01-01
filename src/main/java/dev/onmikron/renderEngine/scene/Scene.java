@@ -2,17 +2,17 @@ package dev.onmikron.renderEngine.scene;
 
 import com.google.common.collect.ImmutableList;
 import dev.onmikron.renderEngine.RenderEngine;
-import dev.onmikron.renderEngine.anim.Animation;
+import dev.onmikron.renderEngine.anim.Animations;
+import dev.onmikron.renderEngine.anim.Pose;
 import dev.onmikron.renderEngine.camera.WorldProjection;
 import dev.onmikron.renderEngine.effect.EffectList;
+import dev.onmikron.renderEngine.effect.Surface;
 import dev.onmikron.renderEngine.entity.Figures;
 import dev.onmikron.renderEngine.entity.PlayerBody;
 import dev.onmikron.renderEngine.gl.GlState;
-import dev.onmikron.renderEngine.post.Fade;
-import dev.onmikron.renderEngine.scene.light.AuraLight;
+import dev.onmikron.renderEngine.post.EffectCanvas;
 import dev.onmikron.renderEngine.scene.light.AuraMesh;
 import dev.onmikron.renderEngine.scene.light.Glow;
-import dev.onmikron.renderEngine.scene.light.HitLight;
 import dev.onmikron.renderEngine.scene.light.Lamp;
 import dev.onmikron.renderEngine.scene.light.Light;
 import dev.onmikron.renderEngine.scene.model.WorldModel;
@@ -527,7 +527,7 @@ public final class Scene {
      * @param show whether it should be there; call this also while not, or it cannot go
      * @param x    the place that it grows around, also y and z
      */
-    public void animated(Animation animation, boolean show, double x, double y, double z, Runnable drawing) {
+    public void animated(Animations animation, boolean show, double x, double y, double z, Runnable drawing) {
         animation.show(show);
         if (animation.isVisible()) {
             animated(animation.look(), new Vec3(x, y, z), drawing);
@@ -540,33 +540,56 @@ public final class Scene {
      * @param what null for nothing. On the way out the others are given the last one, so keep in it what must not change then
      * @param at   the place that it grows around
      */
-    public <T> void animated(Animation animation, T what, Function<T, Vec3> at, Consumer<T> drawing) {
+    public <T> void animated(Animations animation, T what, Function<T, Vec3> at, Consumer<T> drawing) {
         T last = animation.show(what);
         if (last != null) {
             animated(animation.look(), at.apply(last), () -> drawing.accept(last));
         }
     }
 
-    /** What {@link Animation#play} has begun, each until it is gone. */
-    public <T> void animated(Animation animation, Function<T, Vec3> at, Consumer<T> drawing) {
-        for (Animation.Shown<T> each : animation.<T>played()) {
+    /** What {@link Animations#play} has begun, each until it is gone. */
+    public <T> void animated(Animations animation, Function<T, Vec3> at, Consumer<T> drawing) {
+        for (Animations.Shown<T> each : animation.<T>played()) {
             animated(each.look(), at.apply(each.what()), () -> drawing.accept(each.what()));
         }
     }
 
     /** The same if places were played. */
-    public void animated(Animation animation, Consumer<Vec3> drawing) {
+    public void animated(Animations animation, Consumer<Vec3> drawing) {
         animated(animation, (Vec3 at) -> at, drawing);
     }
 
-    private void animated(Animation.Look look, Vec3 around, Runnable drawing) {
-        if (look.opacity() <= 0.0F || look.size() <= 0.0F) {
+    private void animated(Pose pose, Vec3 around, Runnable drawing) {
+        if (pose.isGone()) {
             return;
         }
+        float x = (float) (around.x - this.frame.originX());
+        float y = (float) (around.y - this.frame.originY());
+        float z = (float) (around.z - this.frame.originZ());
+        int lampsBefore = this.lamps.size();
+        alone(pose, x, y, z, drawing, own -> Drawn.posed(pose, x, y, z, own));
+        float[] to = pose.inWorld(x, y, z);
+        this.lamps.subList(lampsBefore, this.lamps.size()).replaceAll(lamp -> {
+            double fromX = lamp.middle().x - this.frame.originX();
+            double fromY = lamp.middle().y - this.frame.originY();
+            double fromZ = lamp.middle().z - this.frame.originZ();
+            return new Lamp(new Vec3(this.frame.originX() + to[0] * fromX + to[4] * fromY + to[8] * fromZ + to[12],
+                    this.frame.originY() + to[1] * fromX + to[5] * fromY + to[9] * fromZ + to[13],
+                    this.frame.originZ() + to[2] * fromX + to[6] * fromY + to[10] * fromZ + to[14]),
+                    lamp.radius() * pose.size(), lamp.color(), lamp.strength() * pose.opacity());
+        });
+    }
+
+    /**
+     * Keeps what {@code drawing} asks for apart from the rest.
+     *
+     * @param pose   where the light around shapes goes, which is drawn later
+     * @param around draws all of it, and is given how
+     */
+    private void alone(Pose pose, float x, float y, float z, Runnable drawing, Consumer<Runnable> around) {
         close();
         endRow();
         List<Runnable> before = ImmutableList.copyOf(this.steps);
-        int lampsBefore = this.lamps.size();
         Map<Float, List<Batch>> glowingBefore = this.glowing;
         this.steps.clear();
         this.glowing = new HashMap<>();
@@ -581,27 +604,34 @@ public final class Scene {
             this.steps.addAll(before);
             this.glowing = glowingBefore;
         }
-        float x = (float) (around.x - this.frame.originX());
-        float y = (float) (around.y - this.frame.originY());
-        float z = (float) (around.z - this.frame.originZ());
-        float size = look.size();
         glowingOwn.forEach((reach, batches) -> {
-            batches.forEach(batch -> batch.animate(look, x, y, z));
+            batches.forEach(batch -> batch.animate(pose, x, y, z));
             this.glowing.computeIfAbsent(reach, key -> new ArrayList<>()).addAll(batches);
         });
-        this.lamps.subList(lampsBefore, this.lamps.size()).replaceAll(lamp -> new Lamp(
-                new Vec3(around.x + look.x() + (lamp.middle().x - around.x) * size, around.y + look.y() + (lamp.middle().y - around.y) * size,
-                        around.z + look.z() + (lamp.middle().z - around.z) * size),
-                lamp.radius() * size, lamp.color(), lamp.strength() * look.opacity()));
-        if (own.isEmpty()) {
+        if (!own.isEmpty()) {
+            this.steps.add(() -> around.accept(() -> own.forEach(Runnable::run)));
+        }
+    }
+
+    /** A shape that moves or looks in a way of its own. */
+    private void closeAlone(Shape shape) {
+        Pose pose = shape.now();
+        if (pose == null || pose.isGone()) {
             return;
         }
-        this.steps.add(() -> GlState.guard(() -> Fade.draw(look.opacity(), RenderEngine.getPlace(), null, () -> {
-            GlStateManager.translate(x + look.x(), y + look.y(), z + look.z());
-            GlStateManager.scale(size, size, size);
-            GlStateManager.translate(-x, -y, -z);
-            own.forEach(Runnable::run);
-        })));
+        Surface surface = shape.look();
+        Batch all = new Batch(shape, this.frame, 0.0F);
+        shape.addSides(all);
+        shape.addLines(all);
+        float[] box = all.bounds();
+        if (box == null) {
+            return;
+        }
+        float x = (box[0] + box[3]) * 0.5F;
+        float y = (box[1] + box[4]) * 0.5F;
+        float z = (box[2] + box[5]) * 0.5F;
+        alone(pose, x, y, z, () -> addTo(shape), own -> Drawn.posed(pose, x, y, z, surface == null ? own
+                : () -> EffectCanvas.draw(surface, RenderEngine.getPlace(), box, true, own)));
     }
 
     // ---------------------------------------------------------------- for the engine
@@ -680,7 +710,7 @@ public final class Scene {
         if (this.lights == null || this.lights.get(0).light.aura != glow.light.aura) {
             List<Glow> next = new ArrayList<>();
             this.lights = next;
-            this.steps.add(() -> drawLights(next));
+            this.steps.add(() -> Glow.draw(next));
         }
         this.lights.add(glow);
         return glow;
@@ -698,6 +728,14 @@ public final class Scene {
         if (shape == null) {
             return;
         }
+        if (shape.isAlone()) {
+            closeAlone(shape);
+        } else {
+            addTo(shape);
+        }
+    }
+
+    private void addTo(Shape shape) {
         if (shape.fill >>> 24 != 0) {
             Batch to = batch(shape, 0.0F);
             to.color(shape.fill);
@@ -746,28 +784,12 @@ public final class Scene {
         return this.batch;
     }
 
-    private static void drawLights(List<Glow> lights) {
-        boolean aura = lights.get(0).light.aura;
-        if (!(aura ? AuraLight.begin() : HitLight.begin())) {
-            return;
-        }
-        lights.forEach(Glow::draw);
-        if (aura) {
-            AuraLight.end();
-        } else {
-            HitLight.end();
-        }
-    }
-
     private static void drawTexts(List<WorldText> texts) {
         MsdfFont font = FontManager.getWorldFont();
         if (font == null) {
             return;
         }
-        font.beginWorld(FontManager.getWorldShader());
-        texts.forEach(text -> text.draw(font));
-        font.endWorld();
-        texts.forEach(text -> text.drawLacking(font));
+        WorldText.draw(texts, font);
     }
 
     private void corners(Batch to, AxisAlignedBB box, int[] which) {

@@ -3,7 +3,7 @@ package dev.onmikron.example;
 import dev.onmikron.renderEngine.effect.RenderEffect;
 import dev.onmikron.renderEngine.raytracing.Rays;
 
-/** The example of docs/RENDER.md for raytracing of one's own: a lamp that casts shadows. */
+/** The example of docs/RAYTRACING.md for raytracing of one's own: a lamp that casts shadows. */
 public final class LampExample extends RenderEffect {
     private final double x;
     private final double y;

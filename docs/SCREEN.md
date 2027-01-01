@@ -1,0 +1,42 @@
+# On the screen
+
+**English** | [Português](SCREEN.pt-BR.md) · [All pages](README.md)
+
+`Screen` is all there is for drawing on the screen: effects get it in `draw2D(Screen screen)`. Menus and helpers have it in a field, `private static final Screen screen = Screen.get();`.
+
+```java
+@Override
+public void draw2D(Screen screen) {
+    screen.panel(x, y, w, h);
+    screen.text(target.getName(), x + 40, y + 5);
+    screen.bar(x + 40, y + 42, w - 44, 5, target.getHealth() / target.getMaxHealth());
+    screen.entity(target, x + 20, y + 47, 21);
+}
+```
+
+| Call | What it draws |
+|---|---|
+| `panel(x, y, panel -> ...)` | a panel as large as what is in it, see [Panels](PANELS.md) |
+| `panel`, `frame(x, y, w, h, color, border)`, `rect`, `gradient`, `strip` | backgrounds; `strip` is the bar along the top of a panel |
+| `bar(x, y, w, h, part)`, also with a color | how full something is, from 0 to 1 |
+| `text`, `centered`, `textWidth` | text |
+| `item(stack, x, y, size)`, `picture(texture, x, y, w, h, alpha)` | items and pictures, also a part of one |
+| `entity(entity, x, feet, size)` | the 3D model of a player or mob without its name; with two more numbers, where it looks |
+| `line`, `loop`, `triangle`, `turned`, `arrow` | thin lines and shapes |
+| `within(x, y, w, h, () -> ...)`, `scaled`, `inGameUnits` | clips or resizes what is drawn in there |
+| `moved(x, y, () -> ...)`, `raised(distance, () -> ...)` | what is in there starts at that place, or is in front of items |
+| `inSpace(matrix, () -> ...)` | a panel that stands in the world |
+| `overGame(() -> ...)`, `flat`, `withoutDepth`, `gameText`, `gameIcon` | in between the game's own drawing: what replaces a part of its HUD, inside of its menus, and in its font and icons |
+| `shader`, `shaded`, `custom` | shaders and OpenGL of your own |
+
+`screen.at(x, y, z)` tells where a place in the world is on the screen, or null. `layer()` moves the effect further back or forward: `HUD` is for windows, `PICKING` is above those, and `TOP` above menus too, also without a world (notifications).
+
+An effect that draws several things that have nothing to do with each other draws each in `screen.part(owner, () -> ...)`: costs of its own, and an error only takes away that one. After an error `ScreenState` puts matrices, clipping and opacity back.
+
+## Between the game's own drawing
+
+`screen.gameRect`, `gameText` and `gameIcon` draw in the game's units, inside `screen.overGame` where they replace a part of its HUD. An effect in `Layer.FINISHED` is called when nothing is drawn any more. There are no events for drawing.
+
+---
+
+← [In the world](SCENE.md) · [Panels](PANELS.md) →

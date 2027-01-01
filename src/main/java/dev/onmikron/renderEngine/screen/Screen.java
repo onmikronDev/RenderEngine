@@ -1,10 +1,13 @@
 package dev.onmikron.renderEngine.screen;
 
 import dev.onmikron.renderEngine.RenderEngine;
-import dev.onmikron.renderEngine.anim.Animation;
+import dev.onmikron.renderEngine.anim.Animations;
+import dev.onmikron.renderEngine.anim.Pose;
 import dev.onmikron.renderEngine.camera.WorldProjection;
+import dev.onmikron.renderEngine.effect.Surface;
 import dev.onmikron.renderEngine.gl.GlState;
 import dev.onmikron.renderEngine.gl.ShaderProgram;
+import dev.onmikron.renderEngine.post.EffectCanvas;
 import dev.onmikron.renderEngine.post.Fade;
 import dev.onmikron.renderEngine.scene.Place;
 import dev.onmikron.renderEngine.scene.model.Tint;
@@ -123,8 +126,25 @@ public final class Screen {
         ScreenShapes.drawRect(x, y, w, h, argb);
     }
 
-    /** A window like those of the HUD, with the game blurred behind it if the user wants that. */
-    public void panel(float x, float y, float w, float h) {
+    /** A window like those of the HUD, with the game blurred behind it if the user wants that. See {@link Panel} for what it can do. */
+    public Panel panel(float x, float y, float w, float h) {
+        int before = Batch2D.mark();
+        drawPanel(x, y, w, h);
+        return new Panel(this, x, y, w, h, before);
+    }
+
+    /** One that is as large as what is in it, which is said in there, from the top down. */
+    public Panel panel(float x, float y, Consumer<Content> content) {
+        Batch2D.settle();
+        return new Panel(this, x, y, Content.of(content));
+    }
+
+    /** How much of what is behind a panel it covers, from 0 to 1. */
+    static float solid(boolean blurs) {
+        return Math.min(1.0F, PANEL_ALPHA * RenderEngine.host().panelOpacity()) * (blurs ? BLUR_TINT : 1.0F);
+    }
+
+    void drawPanel(float x, float y, float w, float h) {
         Theme theme = theme();
         float opacity = RenderEngine.host().panelOpacity();
         float solid = Math.min(1.0F, PANEL_ALPHA * opacity);
@@ -300,7 +320,7 @@ public final class Screen {
      *
      * @param show whether it should be there; call this also while not, or it cannot go
      */
-    public void animated(Animation animation, boolean show, float x, float y, float w, float h, Runnable drawing) {
+    public void animated(Animations animation, boolean show, float x, float y, float w, float h, Runnable drawing) {
         animation.show(show);
         if (animation.isVisible()) {
             animated(animation.look(), x, y, w, h, drawing);
@@ -312,7 +332,7 @@ public final class Screen {
      *
      * @param what    null for nothing. On the way out {@code drawing} is given the last one, so keep in it what must not change then
      */
-    public <T> void animated(Animation animation, T what, float x, float y, float w, float h, Consumer<T> drawing) {
+    public <T> void animated(Animations animation, T what, float x, float y, float w, float h, Consumer<T> drawing) {
         T last = animation.show(what);
         if (last != null) {
             animated(animation.look(), x, y, w, h, () -> drawing.accept(last));
@@ -320,12 +340,12 @@ public final class Screen {
     }
 
     /**
-     * What {@link Animation#play} has begun, each until it is gone.
+     * What {@link Animations#play} has begun, each until it is gone.
      *
      * @param drawing is given what was played
      */
-    public <T> void animated(Animation animation, float x, float y, float w, float h, Consumer<T> drawing) {
-        for (Animation.Shown<T> each : animation.<T>played()) {
+    public <T> void animated(Animations animation, float x, float y, float w, float h, Consumer<T> drawing) {
+        for (Animations.Shown<T> each : animation.<T>played()) {
             animated(each.look(), x, y, w, h, () -> drawing.accept(each.what()));
         }
     }
@@ -337,9 +357,9 @@ public final class Screen {
      * @param drawing draws a row as if it were alone and at 0, 0
      * @return how high all of them are now, which changes as smoothly, such as for a panel around them in the next picture
      */
-    public <T> float animatedList(Animation animation, List<T> rows, float x, float y, float w, float rowHeight, Consumer<T> drawing) {
+    public <T> float animatedList(Animations animation, List<T> rows, float x, float y, float w, float rowHeight, Consumer<T> drawing) {
         float high = 0.0F;
-        for (Animation.Shown<T> each : animation.rows(rows)) {
+        for (Animations.Shown<T> each : animation.rows(rows)) {
             high += Numbers.clamp(each.value(), 0.0F, 1.0F) * rowHeight;
             moved(UiScale.snap(x), UiScale.snap(y + each.place() * rowHeight),
                     () -> animated(each.look(), 0.0F, 0.0F, w, rowHeight, () -> drawing.accept(each.what())));
@@ -349,11 +369,12 @@ public final class Screen {
 
     /** What is drawn in there is see-through as one, for what knows by itself how much. @param opacity from 0 to 1 */
     public void faded(float opacity, Runnable drawing) {
-        animated(new Animation.Look(Numbers.clamp(opacity, 0.0F, 1.0F), 0.0F, 0.0F, 0.0F, 1.0F, 1.0F), 0.0F, 0.0F, 0.0F, 0.0F, drawing);
+        animated(new Pose().opacity(opacity), 0.0F, 0.0F, 0.0F, 0.0F, drawing);
     }
 
-    private void animated(Animation.Look look, float x, float y, float w, float h, Runnable drawing) {
-        if (look.opacity() <= 0.0F || look.size() <= 0.0F || look.unfolded() <= 0.0F) {
+    void animated(Pose look, float x, float y, float w, float h, Runnable drawing) {
+        Batch2D.settle();
+        if (look.isGone()) {
             return;
         }
         float shownBefore = shown;
@@ -362,6 +383,10 @@ public final class Screen {
         Batch2D.setOpacity(opacityBefore * look.opacity());
         try {
             Runnable unfolded = look.unfolded() >= 1.0F ? drawing : () -> within(x, y, w, h * look.unfolded(), drawing);
+            if (!look.isStraight()) {
+                turned(look, x, y, w, h, unfolded);
+                return;
+            }
             float size = look.size();
             // Whole pixels, or what belongs together moves against each other.
             float right = UiScale.snap(look.x()) + (x + w * 0.5F) * (1.0F - size);
@@ -371,6 +396,45 @@ public final class Screen {
             } else {
                 moved(right, down, 0.0F, () -> scaled(size, unfolded));
             }
+        } finally {
+            shown = shownBefore;
+            Batch2D.setOpacity(opacityBefore);
+        }
+    }
+
+    private static void turned(Pose pose, float x, float y, float w, float h, Runnable drawing) {
+        Batch2D.flush();
+        GlStateManager.pushMatrix();
+        GL11.glMultMatrix(Pose.buffer(pose.onScreen(x + w * 0.5F, y + h * 0.5F, Math.max(w, h))));
+        try {
+            drawing.run();
+            Batch2D.flush();
+        } finally {
+            GlStateManager.popMatrix();
+        }
+    }
+
+    /** What is drawn in there looks like that, all of it as one. The bounds are for a gradient. */
+    void affected(Surface surface, float x, float y, float w, float h, Runnable drawing) {
+        if (surface.isPlain() || !EffectCanvas.isPossible()) {
+            drawing.run();
+            return;
+        }
+        Batch2D.flush();
+        if (RenderEngine.host().blursPanels()) {
+            // Or it would be made in the middle, from what is not the screen.
+            Backdrop.prepare();
+        }
+        float shownBefore = shown;
+        float opacityBefore = Batch2D.getOpacity();
+        surface.opacity(shownBefore);
+        shown = 1.0F;
+        Batch2D.setOpacity(1.0F);
+        try {
+            EffectCanvas.draw(surface, Place.ask(), new float[]{x, y, 0.0F, x + w, y + h, 0.0F}, false, () -> {
+                drawing.run();
+                Batch2D.flush();
+            });
         } finally {
             shown = shownBefore;
             Batch2D.setOpacity(opacityBefore);
@@ -506,7 +570,7 @@ public final class Screen {
 
     private static void blend() {
         GlStateManager.enableBlend();
-        GlStateManager.tryBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
+        GlStateManager.tryBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
     }
 
     /** What is drawn in there is in the units of the game's own menus, as {@link WorldProjection} and ScaledResolution have them. */

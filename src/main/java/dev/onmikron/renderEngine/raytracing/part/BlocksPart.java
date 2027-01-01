@@ -13,7 +13,7 @@ public final class BlocksPart extends VisualPart {
     private static final String ALL = "All";
 
     private final ModeSetting mode = choice("Block reflections", "Blocks",
-            "Metal, gems and polished stone show what is around, or only lamps. In water: blocks as bright as lamps there", OFF, MIRROR, LIGHTS, IN_WATER, ALL);
+            "Metal, gems and polished stone shine, or only show lamps. In water: blocks as bright as lamps there", OFF, MIRROR, LIGHTS, IN_WATER, ALL);
     private final NumberSetting strength = percent("Block reflection strength", 50, 100, "Strength of blocks", "How much of it there is");
 
     public BlocksPart() {
@@ -24,6 +24,11 @@ public final class BlocksPart extends VisualPart {
     @Override
     public void reflect(Reflections to) {
         to.strength("uBlocks", in(MIRROR)).strength("uLights", in(LIGHTS)).set("uBright", in(IN_WATER));
+    }
+
+    /** How much metal, gems and polished stone shine, and show the visuals of modules. */
+    public float mirrors() {
+        return in(MIRROR);
     }
 
     /** How strong that one is, 0 while another is chosen. */

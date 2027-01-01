@@ -1,6 +1,6 @@
 # Installing RenderEngine in an MCP 1.8.9 with LWJGL 2
 
-**English** | [Português](INSTALL.pt-BR.md)
+**English** | [Português](INSTALL.pt-BR.md) · [All pages](README.md)
 
 This branch is for the classic MCP 1.8.9: Java 8, LWJGL 2 and the original names of classes, with OptiFine in it.
 
@@ -184,7 +184,7 @@ public final class MyClient implements Host {
 
 In `Minecraft#startGame`, replace the call of `RenderEngine.start` with `client.MyClient.start();`. Enter a world and press F5: there is a ring on the ground and a panel in the corner.
 
-Keep the effect in a variable to turn it off with `RenderEngine.remove(effect)`. The rest is in [How to make effects](RENDER.md).
+Keep the effect in a variable to turn it off with `RenderEngine.remove(effect)`. The rest is in the [documentation](README.md).
 
 ## 4. Raytracing
 

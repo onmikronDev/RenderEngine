@@ -1,18 +1,18 @@
 package dev.onmikron.example;
 
-import dev.onmikron.renderEngine.anim.Animation;
+import dev.onmikron.renderEngine.anim.Animations;
 import dev.onmikron.renderEngine.effect.RenderEffect;
 import dev.onmikron.renderEngine.screen.Screen;
 
 import java.util.ArrayList;
 import java.util.List;
 
-/** The example of docs/RENDER.md: rows that slide in, and close up when one of them goes. */
+/** The example of docs/ANIMATIONS.md: rows that slide in, and close up when one of them goes. */
 public final class ListExample extends RenderEffect {
     private static final float ROW = 14.0F;
 
     public final List<String> names = new ArrayList<>();
-    private final Animation rows = Animation.of(0.2F).fade().slide(20.0F, 0.0F);
+    private final Animations rows = Animations.of(0.2F).fade().slide(20.0F, 0.0F);
 
     @Override
     public void draw2D(Screen screen) {

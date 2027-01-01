@@ -5,7 +5,7 @@ import dev.onmikron.renderEngine.util.Numbers;
 
 /**
  * Something that is there for a while and then gone, such as a ring on the ground: how much of its time has passed, as fast as the
- * {@link RenderStyle} says. For what looks different all the time; what comes, stays and goes is an {@link Animation}.
+ * {@link RenderStyle} says. For what looks different all the time; what comes, stays and goes is an {@link Animations}.
  *
  * <pre>
  * final class Ring { final double x, y, z; final Life life; ... }

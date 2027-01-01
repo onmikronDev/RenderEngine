@@ -38,6 +38,8 @@ final class RayBlocks extends BlockGrid {
     private static final int TOP = 3;
     private static final int POST = 4;
     private static final int TORCH = 5;
+    /** As thin as a carpet. */
+    private static final int THIN = 7;
     private static final int GLOWS = 8;
     private static final int WATER = 1 + 5 + 16;
     /** Where it has run so far that it is no higher than half a block. */
@@ -50,12 +52,19 @@ final class RayBlocks extends BlockGrid {
     private static final int HAS_BLOCKS = 1;
     private static final int HAS_GLASS = 2;
     private static final int HAS_WATER = 4;
+    /** Above those: the same of the whole section, and whether the cube of 8 blocks has anything. */
+    private static final int SECTION_SHIFT = 3;
+    private static final int OCTANT = 64;
 
     private final int[] looks = new int[65536];
     private final boolean[] known = new boolean[65536];
     /** Of each part of the grid. */
     private final boolean[] glass = new boolean[COLUMNS * 16];
     private int glassCount;
+    /** The same without water. */
+    private final boolean[] panes = new boolean[COLUMNS * 16];
+    private int paneCount;
+    private boolean filledPanes;
     private ByteBuffer atlas;
     /** One of its pictures. A resource pack makes them all anew, even if the atlas keeps its texture and size. */
     private TextureAtlasSprite atlasSample;
@@ -72,6 +81,11 @@ final class RayBlocks extends BlockGrid {
     /** Whether there is any glass or water. */
     boolean hasGlass() {
         return this.glassCount > 0;
+    }
+
+    /** Whether there is any glass. */
+    boolean hasPanes() {
+        return this.paneCount > 0;
     }
 
     /** For a tracer that has nothing yet. */
@@ -106,6 +120,11 @@ final class RayBlocks extends BlockGrid {
             this.glass[slot] = hasGlass;
             this.glassCount += hasGlass ? 1 : -1;
         }
+        boolean hasPanes = storage != null && this.filledPanes;
+        if (this.panes[slot] != hasPanes) {
+            this.panes[slot] = hasPanes;
+            this.paneCount += hasPanes ? 1 : -1;
+        }
         if (storage == null) {
             this.shot.emptied[this.shot.emptiedCount++] = slot;
         } else {
@@ -126,6 +145,7 @@ final class RayBlocks extends BlockGrid {
         NibbleArray lamps = storage.getBlocklightArray();
         NibbleArray sky = storage.getSkylightArray();
         boolean hasGlass = false;
+        this.filledPanes = false;
         for (int y = 0; y < 16; y++) {
             for (int z = 0; z < 16; z++) {
                 for (int x = 0; x < 16; x++) {
@@ -146,13 +166,35 @@ final class RayBlocks extends BlockGrid {
                         int kind = look >>> 24;
                         int has = kind >= GLASS ? HAS_GLASS : kind == WATER || kind == LOW_WATER ? HAS_WATER : HAS_BLOCKS;
                         hasGlass |= has != HAS_BLOCKS;
+                        this.filledPanes |= has == HAS_GLASS;
                         int brick = bricks + (z >> 2 << 4 | y >> 2 << 2 | x >> 2);
                         out.put(brick, (byte) (out.get(brick) | has));
                     }
                 }
             }
         }
+        tellBricks(out, bricks);
         return hasGlass;
+    }
+
+    /** Lets rays know how far they can jump. */
+    private static void tellBricks(ByteBuffer out, int bricks) {
+        int section = 0;
+        int octants = 0;
+        for (int i = 0; i < Shot.BRICKS; i++) {
+            int has = out.get(bricks + i);
+            section |= has;
+            octants |= has != 0 ? 1 << octant(i) : 0;
+        }
+        for (int i = 0; i < Shot.BRICKS; i++) {
+            int octant = (octants >> octant(i) & 1) != 0 ? OCTANT : 0;
+            out.put(bricks + i, (byte) (out.get(bricks + i) | section << SECTION_SHIFT | octant));
+        }
+    }
+
+    /** Which eighth of the section a brick is in. */
+    private static int octant(int brick) {
+        return (brick >> 1 & 1) | (brick >> 3 & 1) << 1 | (brick >> 5 & 1) << 2;
     }
 
     private void learn(int id) {
@@ -226,7 +268,10 @@ final class RayBlocks extends BlockGrid {
         if (block instanceof BlockGlass || block instanceof BlockStainedGlass || block == Blocks.ice) {
             return GLASS;
         }
-        if (material == Material.carpet || material == Material.portal) {
+        if (material == Material.carpet || block == Blocks.snow_layer) {
+            return THIN;
+        }
+        if (material == Material.portal) {
             return 0;
         }
         if (block instanceof BlockSlab && !((BlockSlab) block).isDouble()) {

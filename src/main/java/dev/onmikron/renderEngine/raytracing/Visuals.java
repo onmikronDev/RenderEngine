@@ -5,11 +5,14 @@ import dev.onmikron.renderEngine.raytracing.part.BlocksPart;
 import dev.onmikron.renderEngine.raytracing.part.BodiesPart;
 import dev.onmikron.renderEngine.raytracing.part.CloudsPart;
 import dev.onmikron.renderEngine.raytracing.part.FallingPart;
+import dev.onmikron.renderEngine.raytracing.part.FogPart;
+import dev.onmikron.renderEngine.raytracing.part.FootprintsPart;
 import dev.onmikron.renderEngine.raytracing.part.GlassPart;
 import dev.onmikron.renderEngine.raytracing.part.LavaPart;
 import dev.onmikron.renderEngine.raytracing.part.LightPart;
 import dev.onmikron.renderEngine.raytracing.part.PicturePart;
 import dev.onmikron.renderEngine.raytracing.part.PlainPart;
+import dev.onmikron.renderEngine.raytracing.part.SpeedPart;
 import dev.onmikron.renderEngine.raytracing.part.SunPart;
 import dev.onmikron.renderEngine.raytracing.part.VisualPart;
 import dev.onmikron.renderEngine.raytracing.part.WaterPart;
@@ -43,22 +46,26 @@ public final class Visuals {
     public static final ModeSetting QUALITY = new ModeSetting("Quality", "Medium", "Low", "Medium", "High", "Ultra");
     public static final BooleanSetting RAYS = new BooleanSetting("Raytracing", true);
 
+    public static final SpeedPart SPEED = new SpeedPart();
     public static final SunPart SUN = new SunPart();
     public static final LightPart LIGHT = new LightPart();
     public static final WaterPart WATER = new WaterPart();
     public static final BodiesPart BODIES = new BodiesPart();
     public static final GlassPart GLASS = new GlassPart();
-    static final BlocksPart BLOCKS = new BlocksPart();
+    public static final BlocksPart BLOCKS = new BlocksPart();
     static final PlainPart PLAIN = new PlainPart();
     public static final WeatherPart WEATHER = new WeatherPart();
     public static final FallingPart FALLING = new FallingPart();
     public static final LavaPart LAVA = new LavaPart();
     public static final CloudsPart CLOUDS = new CloudsPart();
+    public static final FogPart FOG = new FogPart();
+    public static final FootprintsPart FOOTPRINTS = new FootprintsPart();
     static final PicturePart PICTURE = new PicturePart();
     /** In the order of the menu. */
-    private static final List<VisualPart> PARTS = ImmutableList.of(SUN, LIGHT, WATER, BODIES, GLASS, BLOCKS, WEATHER, FALLING, LAVA, CLOUDS, PICTURE, PLAIN);
+    private static final List<VisualPart> PARTS = ImmutableList.of(SPEED, SUN, LIGHT, WATER, BODIES, GLASS, BLOCKS, WEATHER, FALLING, LAVA, FOOTPRINTS, FOG, CLOUDS, PICTURE, PLAIN);
 
     private static VisualRenderer renderer;
+    private static boolean hidesShadows;
     /** Why it does not work here, or null. */
     private static String problem;
 
@@ -136,6 +143,15 @@ public final class Visuals {
     /** Whether the game's own rain has to go, but not its snow. */
     public static boolean hidesRain() {
         return isOn() && FALLING.on.get();
+    }
+
+    /** Before players and mobs are drawn: the game's round shadows below them have to go where real ones are. */
+    public static void prepareShadows() {
+        boolean hides = isOn() && renderer != null && renderer.hasShadows();
+        if (hides || hidesShadows) {
+            Minecraft.getMinecraft().getRenderManager().setRenderShadow(!hides);
+        }
+        hidesShadows = hides;
     }
 
     /** When the world is drawn, but not yet the hand, and nothing of what modules add to it. */

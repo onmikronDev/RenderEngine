@@ -19,6 +19,14 @@ uniform bool uHasShadows;
 uniform sampler2D uAround;
 uniform bool uHasAround;
 uniform vec3 uAirColor;
+/** Fog on the ground, and in alpha what it leaves of all behind it. As large as the light from around. */
+uniform sampler2D uMist;
+uniform bool uHasMist;
+/** See Footprints. */
+uniform vec4 uPrints[128];
+uniform int uPrintCount;
+uniform vec4 uPrintBox;
+uniform float uPrintStrength;
 /** The depth that these pictures were made with, which may be a few frames old, and the camera of then. */
 uniform sampler2D uOldDepth;
 uniform mat4 uOldView;
@@ -30,6 +38,8 @@ uniform vec2 uInner;
 uniform vec2 uStart;
 /** How far the viewer has gone since. */
 uniform vec3 uMoved;
+/** Whether they are of this very frame. */
+uniform bool uIsNow;
 /** From the viewer up to the clouds, and up to their top. */
 uniform vec2 uCloudHeight;
 
@@ -88,11 +98,18 @@ float knownAt(vec3 p) {
     return 1.0 - smoothstep(0.0, 0.08, max(beyond.x, beyond.y));
 }
 
+/** As in place.glsl. */
+ivec2 divided(ivec2 a, ivec2 b) {
+    ivec2 q = ivec2(floor(vec2(a) / vec2(b)));
+    ivec2 rest = a - q * b;
+    return q + ivec2(greaterThanEqual(rest, b)) - ivec2(lessThan(rest, ivec2(0)));
+}
+
 /** Whether that pixel of a picture of that size was on the same surface, from 0 to 1. */
 float sameAt(ivec2 tap, ivec2 size, vec3 p, vec3 n, bool isSky, float dist) {
     ivec2 deep = textureSize(uOldDepth, 0);
     ivec2 full = textureSize(uDepth, 0);
-    ivec2 from = (tap * 2 + 1) * (deep + uBeyond.xy) / (size * 2) - uBorder.xy;
+    ivec2 from = divided((tap * 2 + 1) * (deep + uBeyond.xy), size * 2) - uBorder.xy;
     if (any(lessThan(from, ivec2(0))) || any(greaterThanEqual(from, deep))) {
         // Rays have found the ground there, and nothing that could stand before it.
         return 1.0;
@@ -101,7 +118,7 @@ float sameAt(ivec2 tap, ivec2 size, vec3 p, vec3 n, bool isSky, float dist) {
     if (isSky || depth >= 1.0) {
         return depth >= 1.0 == isSky ? 1.0 : 0.0;
     }
-    vec2 uv = (vec2((from * 2 + 1) * full / (deep * 2)) + 0.5) / vec2(full);
+    vec2 uv = (vec2(divided((from * 2 + 1) * full, deep * 2)) + 0.5) / vec2(full);
     uv = uv * uInner + uStart;
     vec4 there = uOldToWorld * vec4(vec3(uv, depth) * 2.0 - 1.0, 1.0);
     return 1.0 - smoothstep(0.02, 0.08 + dist * 0.006, abs(dot(there.xyz / there.w - uMoved - p, n)));
@@ -109,6 +126,12 @@ float sameAt(ivec2 tap, ivec2 size, vec3 p, vec3 n, bool isSky, float dist) {
 
 /** The four pixels around a place in a picture of that size, and how much each of them belongs to it. */
 void findOld(ivec2 size, vec3 p, vec3 n, bool isSky, float dist, out ivec2 taps[4], out float weights[4]) {
+    if (uIsNow && size == textureSize(uDepth, 0)) {
+        // Pixel for pixel the same.
+        taps = ivec2[4](ivec2(gl_FragCoord.xy), ivec2(0), ivec2(0), ivec2(0));
+        weights = float[4](1.0, 0.0, 0.0, 0.0);
+        return;
+    }
     vec2 spot = clamp(oldAt(p), vec2(0.0), vec2(1.0)) * vec2(size) - 0.5;
     ivec2 corner = ivec2(floor(spot));
     vec2 part = spot - vec2(corner);
@@ -169,6 +192,29 @@ vec2 heatAt(float dist) {
     return vUv + wave * vec2(0.0045, 0.003) * strength * uLavaHeat;
 }
 
+/** What footprints make of the color of the ground. @param at from the block of the viewer */
+float printsAt(vec3 at) {
+    if (any(lessThan(at.xz, uPrintBox.xy)) || any(greaterThan(at.xz, uPrintBox.zw))) {
+        return 1.0;
+    }
+    float deep = 0.0;
+    float rim = 0.0;
+    for (int i = 0; i < uPrintCount; i++) {
+        vec4 print = uPrints[i * 2];
+        vec4 how = uPrints[i * 2 + 1];
+        vec2 away = (at.xz - print.xz) / how.z;
+        if (abs(at.y - print.y) > 0.1 || dot(away, away) > 0.07) {
+            continue;
+        }
+        vec2 on = vec2(dot(away, how.xy), dot(away, vec2(-how.y, how.x)));
+        // The ball of the foot and the heel.
+        float edge = min(length((on - vec2(0.045, 0.0)) / vec2(0.095, 0.056)), length((on + vec2(0.085, 0.0)) / vec2(0.055, 0.045)));
+        deep = max(deep, (1.0 - smoothstep(0.72, 1.0, edge)) * print.w * mix(1.0, 0.75, how.w));
+        rim = max(rim, smoothstep(0.9, 1.1, edge) * (1.0 - smoothstep(1.1, 1.45, edge)) * print.w * (1.0 - how.w));
+    }
+    return 1.0 - deep * 0.6 * uPrintStrength + rim * (1.0 - deep) * 0.16 * uPrintStrength;
+}
+
 void main() {
     vec2 from = vUv;
     bool inLava = uLava && isLava(uEye);
@@ -184,16 +230,30 @@ void main() {
 
     ivec2 taps[4];
     float weights[4];
-    vec3 side = isSky || !uHasShadows && !uHasReflections && !uHasOwn && !uHasAround ? vec3(0.0) : sideAt(p);
+    vec3 side = isSky || !uHasShadows && !uHasReflections && !uHasOwn && !uHasAround && !uHasMist && uPrintCount == 0 ? vec3(0.0) : sideAt(p);
     vec4 around = vec4(1.0, 1.0, 1.0, 0.0);
+    vec4 mist = vec4(0.0, 0.0, 0.0, 1.0);
+    if (uHasAround || uHasMist) {
+        findOld(uHasAround ? textureSize(uAround, 0) : textureSize(uMist, 0), p, side, isSky, dist, taps, weights);
+    }
+    if (uHasMist) {
+        mist = vec4(0.0);
+        for (int i = 0; i < 4; i++) {
+            mist += texelFetch(uMist, taps[i], 0) * weights[i];
+        }
+    }
+    if (uPrintCount > 0 && !isSky && side.y > 0.8 && dist < 32.0) {
+        color *= printsAt(p + uInBlock);
+    }
     if (uHasAround) {
-        findOld(textureSize(uAround, 0), p, side, isSky, dist, taps, weights);
         around = vec4(0.0);
         for (int i = 0; i < 4; i++) {
             around += texelFetch(uAround, taps[i], 0) * weights[i];
         }
         if (!isSky && !inLava) {
-            color *= around.rgb;
+            // The color of what is around counts more than its light, or white things would only get whiter.
+            float bright = dot(around.rgb, vec3(0.2126, 0.7152, 0.0722));
+            color *= max(mix(vec3(bright), around.rgb, 1.45), vec3(0.0)) / (1.0 + 0.3 * clamp(bright - 1.0, 0.0, 1.0));
         }
     }
     if (uHasShadows || uHasReflections || uHasOwn) {
@@ -254,6 +314,7 @@ void main() {
     }
     if (!inLava) {
         color += around.a * uAirColor;
+        color = color * mist.a + mist.rgb;
     }
 
     float entry = way.y == 0.0 ? 1.0e5 : max(0.0, min((uCloudHeight.x - uEye.y) / way.y, (uCloudHeight.y - uEye.y) / way.y));

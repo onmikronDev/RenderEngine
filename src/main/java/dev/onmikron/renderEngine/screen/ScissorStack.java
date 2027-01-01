@@ -42,6 +42,17 @@ public final class ScissorStack {
         apply(next);
     }
 
+    /** The same in pixels of what is drawn on, from the lower left. */
+    public static void pushPixels(int left, int bottom, int width, int height) {
+        Batch2D.flush();
+        Rect next = new Rect(left, bottom, width, height);
+        if (!STACK.isEmpty()) {
+            next = intersect(STACK.peek(), next);
+        }
+        STACK.push(next);
+        apply(next);
+    }
+
     public static void pop() {
         Batch2D.flush();
         STACK.poll();

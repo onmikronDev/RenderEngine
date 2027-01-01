@@ -4,14 +4,15 @@
 
 Uma engine de renderização com raytracing para clientes de Minecraft 1.8.9. Você diz o que desenhar; ela cuida do OpenGL, da ordem, das animações, dos erros e dos reflexos.
 
-![Raytracing com efeitos no mundo e na tela](docs/images/raytracing.png)
+![Raytracing sendo ligado](docs/images/raytracing.gif)
 
 ## Recursos
 
 - **Mundo:** caixas, anéis, linhas, luzes, texto, itens, blocos, modelos, chams e contornos, com brilho e através das paredes
-- **Tela:** painéis com blur, texto nítido em qualquer tamanho, barras, gradientes, itens e players em 3D
+- **Tela:** painéis do tamanho do conteúdo que podem ser arrastados, blur, texto nítido em qualquer tamanho, barras, gradientes, itens e players em 3D
 - **Raytracing:** sombras, lâmpadas, reflexos na água, no vidro e nas poças, nuvens, chuva e lava
-- **Animações:** fade, slide, grow e listas que entram e saem
+- **Animações:** fade, slide, grow, giro, listas que entram e saem, e as suas
+- **Efeitos:** blur, brilho, sombra, contorno, opacidade e shaders seus, iguais em painéis, formas e modelos
 - **Seus próprios shaders:** no mundo, na tela, sobre a imagem inteira ou com raios
 
 ## Exemplo
@@ -28,26 +29,43 @@ RenderEngine.add(RenderEffect.screen(screen -> {
 
 ## Exemplos de código
 
-![ESP, chams e target HUD](docs/images/examples.png)
+Prontos para copiar para o seu client. Todos os onze estão em [Exemplos](docs/EXAMPLES.pt-BR.md).
 
-Prontos para copiar para o seu client:
+### Painéis que o player pode mover
 
-| Exemplo | O que mostra |
-|---|---|
-| [`EspExample`](examples/EspExample.java) | caixas através das paredes, e uma moldura com nome, vida e distância |
-| [`ChamsExample`](examples/ChamsExample.java) | players em cores lisas, com outra cor atrás das paredes |
-| [`TargetHudExample`](examples/TargetHudExample.java) | um painel sobre quem você enfrenta, com modelo, armadura e vida |
-| [`CardExample`](examples/CardExample.java) | um cartão pequeno que entra e sai |
-| [`ListExample`](examples/ListExample.java) | uma lista com linhas que deslizam |
-| [`HitExample`](examples/HitExample.java) | um anel onde algo foi atingido |
-| [`PortalExample`](examples/PortalExample.java) | um shader seu no mundo |
-| [`LampExample`](examples/LampExample.java) | raios seus: uma lâmpada que faz sombra |
+![Painéis](docs/images/movable.gif)
 
-```java
-RenderEngine.add(new EspExample());
-RenderEngine.add(new ChamsExample());
-RenderEngine.add(new TargetHudExample());
-```
+[`PanelsExample.java`](examples/PanelsExample.java)
+
+### Efeitos
+
+![Efeitos](docs/images/effects.gif)
+
+[`EffectsExample.java`](examples/EffectsExample.java)
+
+### ESP
+
+![ESP](docs/images/esp.gif)
+
+[`EspExample.java`](examples/EspExample.java)
+
+### Chams
+
+![Chams](docs/images/chams.gif)
+
+[`ChamsExample.java`](examples/ChamsExample.java)
+
+### Target HUD
+
+![Target HUD](docs/images/target-hud.gif)
+
+[`TargetHudExample.java`](examples/TargetHudExample.java)
+
+### Animações
+
+![Animações](docs/images/animations.gif)
+
+[`AnimationsExample.java`](examples/AnimationsExample.java)
 
 > Esta é a branch `java-8-lwjgl2`, para o MCP clássico. A `main` é para Java 25 com LWJGL 3, e só ela faz o raytracing em uma segunda placa de vídeo.
 
@@ -65,9 +83,13 @@ Copie `src/main/java/dev` e `src/main/resources/assets/renderengine` para o seu 
 
 ## Documentação
 
-- [Instalação](docs/INSTALL.pt-BR.md)
-- [Como criar efeitos](docs/RENDER.pt-BR.md)
-- [Exemplos de código](#exemplos-de-código)
+Todas as páginas estão na **[documentação](docs/README.pt-BR.md)**.
+
+- **Começar:** [Instalação](docs/INSTALL.pt-BR.md) · [Primeiro efeito](docs/START.pt-BR.md) · [Exemplos](docs/EXAMPLES.pt-BR.md)
+- **Desenhar:** [No mundo](docs/SCENE.pt-BR.md) · [Na tela](docs/SCREEN.pt-BR.md) · [Painéis e `movable`](docs/PANELS.pt-BR.md)
+- **Deixar bonito:** [Animações](docs/ANIMATIONS.pt-BR.md) · [Efeitos e `opacity`](docs/EFFECTS.pt-BR.md)
+- **Ir além:** [Shaders](docs/SHADERS.pt-BR.md) · [Raytracing](docs/RAYTRACING.pt-BR.md) · [Avançado](docs/ADVANCED.pt-BR.md)
+- **O que mudou:** [Mudanças](CHANGELOG.pt-BR.md)
 
 ## Estrutura
 

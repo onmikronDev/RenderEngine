@@ -3,7 +3,6 @@ package dev.onmikron.renderEngine.anim;
 import com.google.common.collect.ImmutableList;
 import dev.onmikron.renderEngine.style.RenderStyle;
 import dev.onmikron.renderEngine.util.Numbers;
-
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;
@@ -16,7 +15,7 @@ import java.util.Objects;
  * How something comes and goes. What is drawn stays as if it did not move, {@code screen.animated} does the rest:
  *
  * <pre>
- * private final Animation card = Animation.of(0.25F).fade().slide(0.0F, 8.0F);
+ * private final Animations card = Animations.of(0.25F).fade().slide(0.0F, 8.0F);
  *
  * screen.animated(this.card, target, x, y, w, h, t -> screen.text(t.name(), x + 6.0F, y + 5.0F));
  * </pre>
@@ -24,9 +23,9 @@ import java.util.Objects;
  * It keeps its own time, as fast as the {@link RenderStyle} says, and goes on from where it is when it has to turn around. Every
  * thing that comes and goes by itself needs one of its own. Client thread only.
  */
-public final class Animation {
-    /** How something looks at one moment. @param opacity from 0 to 1. @param size 1 as designed. @param unfolded the part of its height that shows */
-    public static final class Look {
+public class Animations {
+    /** How something looks while it is gone. @param opacity from 0 to 1. @param size 1 as designed. @param unfolded the part of its height that shows */
+    private static final class Look {
         private final float opacity;
         private final float x;
         private final float y;
@@ -34,7 +33,7 @@ public final class Animation {
         private final float size;
         private final float unfolded;
 
-        public Look(float opacity, float x, float y, float z, float size, float unfolded) {
+        private Look(float opacity, float x, float y, float z, float size, float unfolded) {
             this.opacity = opacity;
             this.x = x;
             this.y = y;
@@ -43,35 +42,35 @@ public final class Animation {
             this.unfolded = unfolded;
         }
 
-        public float opacity() {
+        float opacity() {
             return this.opacity;
         }
 
-        public float x() {
+        float x() {
             return this.x;
         }
 
-        public float y() {
+        float y() {
             return this.y;
         }
 
-        public float z() {
+        float z() {
             return this.z;
         }
 
-        public float size() {
+        float size() {
             return this.size;
         }
 
-        public float unfolded() {
+        float unfolded() {
             return this.unfolded;
         }
 
         static final Look REST = new Look(1.0F, 0.0F, 0.0F, 0.0F, 1.0F, 1.0F);
 
         /** That much of the way to the other one, also a little further. */
-        Look to(Look other, float part) {
-            return new Look(Numbers.clamp(mix(this.opacity, other.opacity, part), 0.0F, 1.0F), mix(this.x, other.x, part), mix(this.y, other.y, part),
+        Pose to(Look other, float part) {
+            return new Pose(Numbers.clamp(mix(this.opacity, other.opacity, part), 0.0F, 1.0F), mix(this.x, other.x, part), mix(this.y, other.y, part),
                     mix(this.z, other.z, part), Math.max(0.0F, mix(this.size, other.size, part)), Numbers.clamp(mix(this.unfolded, other.unfolded, part), 0.0F, 1.0F));
         }
     }
@@ -89,16 +88,51 @@ public final class Animation {
         Way(float seconds) {
             this.seconds = seconds;
         }
+
+        Way copy() {
+            Way copy = new Way(this.seconds);
+            copy.hidden = this.hidden;
+            copy.easing = this.easing;
+            copy.forward = this.forward;
+            copy.delay = this.delay;
+            return copy;
+        }
+    }
+
+    /** What something does while it is there. */
+    private interface Move {
+        void apply(Pose pose, Moment now);
+    }
+
+    /** One that was made while this picture was drawn, and will be made anew in the next one. */
+    private static final class Inline {
+        private final Class<?> kind;
+        private final int nth;
+
+        private Inline(Class<?> kind, int nth) {
+            this.kind = kind;
+            this.nth = nth;
+        }
+
+        @Override
+        public boolean equals(Object other) {
+            return other instanceof Inline && Objects.equals(this.kind, ((Inline) other).kind) && this.nth == ((Inline) other).nth;
+        }
+
+        @Override
+        public int hashCode() {
+            return Objects.hash(this.kind, this.nth);
+        }
     }
 
     /** One of several. @param place which row it is in, also in between two */
     public static final class Shown<T> {
         private final T what;
-        private final Look look;
+        private final Pose look;
         private final float value;
         private final float place;
 
-        public Shown(T what, Look look, float value, float place) {
+        private Shown(T what, Pose look, float value, float place) {
             this.what = what;
             this.look = look;
             this.value = value;
@@ -109,7 +143,7 @@ public final class Animation {
             return this.what;
         }
 
-        public Look look() {
+        public Pose look() {
             return this.look;
         }
 
@@ -124,10 +158,10 @@ public final class Animation {
 
     private static final class Played {
         private final Object what;
-        private final Animation animation;
+        private final Animations animation;
         private final long begun;
 
-        private Played(Object what, Animation animation, long begun) {
+        private Played(Object what, Animations animation, long begun) {
             this.what = what;
             this.animation = animation;
             this.begun = begun;
@@ -146,11 +180,7 @@ public final class Animation {
 
         @Override
         public boolean equals(Object other) {
-            if (!(other instanceof Key)) {
-                return false;
-            }
-            Key that = (Key) other;
-            return Objects.equals(this.what, that.what) && this.nth == that.nth;
+            return other instanceof Key && Objects.equals(this.what, ((Key) other).what) && this.nth == ((Key) other).nth;
         }
 
         @Override
@@ -160,13 +190,13 @@ public final class Animation {
     }
 
     private static final class Row {
-        final Animation animation;
+        final Animations animation;
         final Smooth place = new Smooth(GLIDE);
         Object what;
         int index;
         boolean there;
 
-        Row(Animation animation) {
+        Row(Animations animation) {
             this.animation = animation;
         }
     }
@@ -175,6 +205,12 @@ public final class Animation {
     private static final float GLIDE = 14.0F;
     /** More at once are too many to see. */
     private static final int MOST_PLAYED = 64;
+    /** What was not drawn for so many nanoseconds comes anew. */
+    private static final long FORGOTTEN = 250_000_000L;
+    /** What goes on from picture to picture though it is made anew each time. */
+    private static final Map<Inline, Animations> INLINE = new HashMap<>();
+    private static final Map<Class<?>, Integer> MADE = new HashMap<>();
+    private static long picture;
 
     private final Way in;
     private Way out;
@@ -184,6 +220,8 @@ public final class Animation {
     private boolean shown;
     /** Where it was when it last turned around. */
     private Look from = Look.REST;
+    /** When it began to come. */
+    private long came;
     private float fromValue;
     private long since;
     /** How long the way from there takes; 0 if it has arrived. */
@@ -195,93 +233,230 @@ public final class Animation {
     private final List<Played> played = new ArrayList<>(0);
     private final Map<Key, Row> rows = new LinkedHashMap<>(0);
 
-    private Animation(Way in, Way out) {
+    private final List<Move> moves;
+    /** Those that do their part at the same time. */
+    private final List<Animations> joined = new ArrayList<>(0);
+    /** See {@link #then}. */
+    private final List<Animations> next;
+    /** Whether somebody says when it comes and goes. Otherwise it does when it is drawn. */
+    private boolean told;
+    private long asked;
+    private final long made = picture;
+    /** The class of the one that it was first. */
+    private Class<?> kind = getClass();
+
+    private Animations(Way in, Way out, List<Move> moves, List<Animations> next) {
         this.in = in;
         this.out = out;
         this.described = out;
+        this.moves = moves;
+        this.next = next;
+    }
+
+    /**
+     * For an animation of one's own: override {@link #apply}, and say in the constructor how it comes and goes, as with {@link #of}.
+     *
+     * <pre>
+     * public final class SwordSpin extends Animations {
+     *     public SwordSpin() {
+     *         super(0.3F);
+     *         fade();
+     *     }
+     *
+     *     protected void apply(Pose pose, Moment now) {
+     *         pose.turnY(now.seconds() * 180.0F);
+     *     }
+     * }
+     * </pre>
+     *
+     * @param seconds as in {@link #of}; 0 to be there at once
+     */
+    protected Animations(float seconds) {
+        this(new Way(seconds));
+    }
+
+    private Animations(Way both) {
+        this(both, both, new ArrayList<>(0), new ArrayList<>(0));
+        // The ones that lists and play make of it have the same list, so they do it too.
+        this.moves.add(this::apply);
+    }
+
+    /**
+     * What it does while it is there. Called for each picture, and for each thing that it is used for: so keep nothing in
+     * fields, all that it needs is in {@code now}.
+     */
+    protected void apply(Pose pose, Moment now) {
     }
 
     /** That long for the way in, and as long for the way out unless {@link #out} says otherwise. */
-    public static Animation of(float seconds) {
-        Way both = new Way(seconds);
-        return new Animation(both, both);
+    public static Animations of(float seconds) {
+        return new Animations(seconds);
+    }
+
+    /**
+     * One of one's own, or several at once. It comes and goes like the first one, and what is said after this is added to that:
+     *
+     * <pre>Animations.of(new SwordSpin()).slide(0.0F, 8.0F)</pre>
+     */
+    public static Animations of(Animations first, Animations... more) {
+        Way in = first.in.copy();
+        Animations all = new Animations(in, first.out == first.in ? in : first.out.copy(), new ArrayList<>(first.moves), new ArrayList<>(first.next));
+        all.hold = first.hold;
+        all.kind = first.kind;
+        first.joined.forEach(each -> all.joined.add(each.another()));
+        for (Animations each : more) {
+            all.joined.add(each.another());
+        }
+        return all;
+    }
+
+    /** One that looks the same and has a time of its own. */
+    private Animations another() {
+        Animations other = new Animations(this.in, this.out, this.moves, this.next);
+        other.hold = this.hold;
+        this.joined.forEach(each -> other.joined.add(each.another()));
+        return other;
     }
 
     /** Quick at first and then slower and slower, both ways, as most of the HUD. @param speed as that of a {@link Smooth} */
-    public static Animation smooth(float speed) {
-        Animation animation = of(Easing.SMOOTH_LENGTH / speed);
+    public static Animations smooth(float speed) {
+        Animations animation = of(Easing.SMOOTH_LENGTH / speed);
         return animation.ease(Easing.SMOOTH).forward();
     }
 
     // ---------------------------------------------------------------- how it comes and goes
 
     /** See-through at first. */
-    public Animation fade() {
+    public Animations fade() {
         Look was = this.described.hidden;
         return hidden(new Look(0.0F, was.x, was.y, was.z, was.size, was.unfolded));
     }
 
     /** Begins that far from its place: to the right and down on the screen, east and up in the world, in blocks there. */
-    public Animation slide(float x, float y) {
+    public Animations slide(float x, float y) {
         return slide(x, y, 0.0F);
     }
 
     /** The same in the world, also to the south. */
-    public Animation slide(float x, float y, float z) {
+    public Animations slide(float x, float y, float z) {
         Look was = this.described.hidden;
         return hidden(new Look(was.opacity, x, y, z, was.size, was.unfolded));
     }
 
     /** Grows out of its middle. */
-    public Animation grow() {
+    public Animations grow() {
         return grow(0.0F);
     }
 
     /** The same from that size on, 1 as designed. */
-    public Animation grow(float from) {
+    public Animations grow(float from) {
         Look was = this.described.hidden;
         return hidden(new Look(was.opacity, was.x, was.y, was.z, from, was.unfolded));
     }
 
     /** Opens from its top edge. Only on the screen. */
-    public Animation unfold() {
+    public Animations unfold() {
         Look was = this.described.hidden;
         return hidden(new Look(was.opacity, was.x, was.y, was.z, was.size, 0.0F));
     }
 
-    private Animation hidden(Look look) {
+    private Animations hidden(Look look) {
         this.described.hidden = look;
         return this;
     }
 
     /** How the way is spread over the time; for the way out it runs backwards. */
-    public Animation ease(Easing easing) {
+    public Animations ease(Easing easing) {
         this.described.easing = easing;
         this.described.forward = false;
         return this;
     }
 
     /** Begins the way out like the way in instead of running it backwards, and takes the whole time wherever it turns around. */
-    public Animation forward() {
+    public Animations forward() {
         this.described.forward = true;
         return this;
     }
 
     /** Waits that long before it sets off, for parts that follow one another. */
-    public Animation after(float seconds) {
+    public Animations after(float seconds) {
         this.described.delay = seconds;
         return this;
     }
 
     /** What is said after this is only about the way out, which otherwise is the way in backwards. */
-    public Animation out(float seconds) {
+    public Animations out(float seconds) {
         this.out = new Way(seconds);
         this.described = this.out;
         return this;
     }
 
+    // ---------------------------------------------------------------- what it does meanwhile
+
+    /** Turns all the time: clockwise on the screen, like a carousel in the world. */
+    public Animations spin(float degreesPerSecond) {
+        return move((pose, now) -> pose.turn(now.seconds() * degreesPerSecond));
+    }
+
+    /** Grows and shrinks all the time. @param amount 0.1 for a tenth more and less @param seconds for once */
+    public Animations pulse(float amount, float seconds) {
+        return move((pose, now) -> pose.size(1.0F + amount * (float) Math.sin(now.seconds() / seconds * Math.PI * 2.0D)));
+    }
+
+    /** Trembles when it comes, less and less. @param far in interface units, or blocks in the world */
+    public Animations shake(float far, float seconds) {
+        return move((pose, now) -> {
+            float left = 1.0F - now.seconds() / seconds;
+            if (left > 0.0F) {
+                double at = now.seconds() * 55.0D;
+                pose.move(far * left * left * (float) Math.sin(at), far * left * left * 0.6F * (float) Math.cos(at * 1.31D));
+            }
+        });
+    }
+
+    /**
+     * Does what that one does once this one has come and its {@link #hold} is over, for several things after one another:
+     *
+     * <pre>Animations.of(0.3F).grow().then(Animations.of(0.5F).shake(3.0F, 0.5F)).then(Animations.of(1.0F).spin(90.0F))</pre>
+     *
+     * Each has its seconds and its hold, and the last one goes on. Only what it does meanwhile counts, not how it comes and goes.
+     */
+    public Animations then(Animations next) {
+        this.next.add(next);
+        return this;
+    }
+
+    private Animations move(Move move) {
+        this.moves.add(move);
+        return this;
+    }
+
+    /** How long it has the word before the {@link #next} one. */
+    private float turnSeconds() {
+        return this.in.delay + this.in.seconds + this.hold;
+    }
+
+    private void doMoves(Pose pose, Moment now) {
+        this.moves.forEach(move -> move.apply(pose, now));
+    }
+
+    private Pose posed(Pose pose, float value, float seconds) {
+        float begun = this.next.isEmpty() ? Float.MAX_VALUE : turnSeconds();
+        doMoves(pose, new Moment(value, Math.min(seconds, begun)));
+        for (int i = 0; i < this.next.size() && seconds >= begun; i++) {
+            Animations step = this.next.get(i);
+            float length = i == this.next.size() - 1 ? Float.MAX_VALUE : step.turnSeconds();
+            // What is over stays as it ended.
+            Moment now = new Moment(value, Math.min(seconds - begun, length));
+            step.doMoves(pose, now);
+            step.joined.forEach(each -> each.doMoves(pose, now));
+            begun += length;
+        }
+        return pose;
+    }
+
     /** How long what was {@link #play}ed stays there in between; otherwise it goes as soon as it has come. */
-    public Animation hold(float seconds) {
+    public Animations hold(float seconds) {
         this.hold = seconds;
         return this;
     }
@@ -297,7 +472,7 @@ public final class Animation {
         if (this.played.size() >= MOST_PLAYED) {
             this.played.remove(0);
         }
-        Animation one = new Animation(this.in, this.out);
+        Animations one = another();
         one.show(true);
         this.played.add(new Played(what, one, one.since));
     }
@@ -316,6 +491,7 @@ public final class Animation {
                 one.animation.show(false);
                 // Also if nobody has looked for a while.
                 one.animation.since = one.begun + until;
+                one.animation.joined.forEach(each -> each.since = one.begun + until);
             }
             if (one.animation.isVisible()) {
                 shown.add(new Shown<>((T) one.what, one.animation.look(), one.animation.value(), 0.0F));
@@ -333,7 +509,7 @@ public final class Animation {
         Map<T, Integer> equal = new HashMap<>();
         for (int i = 0; i < now.size(); i++) {
             T what = now.get(i);
-            Row row = this.rows.computeIfAbsent(new Key(what, equal.merge(what, 1, Integer::sum)), key -> new Row(new Animation(this.in, this.out)));
+            Row row = this.rows.computeIfAbsent(new Key(what, equal.merge(what, 1, Integer::sum)), key -> new Row(another()));
             row.what = what;
             row.index = i;
             row.there = true;
@@ -357,13 +533,23 @@ public final class Animation {
 
     /** Whether it should be there from now on. {@code screen.animated} does this itself. */
     public void show(boolean show) {
+        this.told = true;
+        turnTo(show);
+    }
+
+    private void turnTo(boolean show) {
+        this.joined.forEach(each -> each.turnTo(show));
         if (this.shown == show) {
             return;
         }
         float value = Numbers.clamp(value(), 0.0F, 1.0F);
-        this.from = isVisible() ? look() : this.in.hidden;
+        boolean there = isOwnVisible();
+        this.from = there ? resting() : this.in.hidden;
         this.fromValue = value;
         this.since = RenderStyle.nanos();
+        if (!there) {
+            this.came = this.since;
+        }
         this.shown = show;
         // Half of the way takes half of the time.
         Way way = show ? this.in : this.out;
@@ -371,8 +557,57 @@ public final class Animation {
         this.seconds = way.forward && left > 0.0F ? way.seconds : way.seconds * left;
     }
 
+    /**
+     * What something looks like that is drawn with it, null while it is gone. If nobody says when it comes and goes, it comes when it
+     * is drawn for the first time, and again after it was not for a moment. For the engine.
+     */
+    public Pose drawn() {
+        if (!this.told) {
+            goOn();
+            long now = RenderStyle.nanos();
+            if (now - this.asked > FORGOTTEN) {
+                turnTo(false);
+                finish();
+            }
+            this.asked = now;
+            turnTo(true);
+        }
+        return isVisible() ? look() : null;
+    }
+
+    /** One that is made where it is used begins anew with each picture, so it takes over from the one in its place before. */
+    private void goOn() {
+        if (this.asked != 0L || this.made != picture) {
+            return;
+        }
+        Animations before = INLINE.put(new Inline(this.kind, MADE.merge(this.kind, 1, Integer::sum)), this);
+        if (before != null) {
+            takeOver(before);
+        }
+    }
+
+    /** Before anything is drawn. For the engine. */
+    public static void nextPicture() {
+        picture++;
+        MADE.clear();
+    }
+
+    private void takeOver(Animations before) {
+        this.shown = before.shown;
+        this.from = before.from;
+        this.fromValue = before.fromValue;
+        this.since = before.since;
+        this.seconds = before.seconds;
+        this.came = before.came;
+        this.asked = before.asked;
+        for (int i = 0; i < Math.min(this.joined.size(), before.joined.size()); i++) {
+            this.joined.get(i).takeOver(before.joined.get(i));
+        }
+    }
+
     /** Jumps to where it is going. */
     public void finish() {
+        this.joined.forEach(Animations::finish);
         this.seconds = 0.0F;
     }
 
@@ -389,6 +624,10 @@ public final class Animation {
 
     /** Whether anything of it is to be seen, also on its way out. */
     public boolean isVisible() {
+        return isOwnVisible() || this.joined.stream().anyMatch(Animations::isVisible);
+    }
+
+    private boolean isOwnVisible() {
         return this.shown || passed(0.0F) < 1.0F;
     }
 
@@ -408,21 +647,46 @@ public final class Animation {
     }
 
     /** Only while it {@link #isVisible}. */
-    public Look look() {
+    public Pose look() {
+        Pose pose = posed(way(), value(), (RenderStyle.nanos() - this.came) / 1.0E9F);
+        this.joined.forEach(each -> pose.and(each.look()));
+        return pose;
+    }
+
+    private Pose way() {
         return this.from.to(this.shown ? Look.REST : this.out.hidden, part(this.shown ? this.in : this.out, this.shown, passed(0.0F)));
     }
 
+    /** Without what it does meanwhile, which goes on by itself when it turns around. */
+    private Look resting() {
+        Pose pose = way();
+        return new Look(pose.opacity(), pose.x(), pose.y(), pose.z(), pose.size(), pose.unfolded());
+    }
+
     /** What one that was {@link #play}ed looks like that many seconds after it began, for what keeps its own time. Null once it is gone. */
-    public Look at(float age) {
+    public Pose at(float age) {
+        Pose pose = ownAt(age);
+        if (pose != null) {
+            for (Animations each : this.joined) {
+                Pose other = each.ownAt(age);
+                pose.and(other != null ? other : Look.REST.to(each.out.hidden, 1.0F));
+            }
+        }
+        return pose;
+    }
+
+    private Pose ownAt(float age) {
         float in = age - this.in.delay;
         if (in < this.in.seconds) {
-            return this.in.hidden.to(Look.REST, part(this.in, true, Math.max(0.0F, in / this.in.seconds)));
+            float part = part(this.in, true, Math.max(0.0F, in / this.in.seconds));
+            return posed(this.in.hidden.to(Look.REST, part), part, age);
         }
         float out = in - this.in.seconds - this.hold - this.out.delay;
         if (out >= this.out.seconds) {
             return null;
         }
-        return Look.REST.to(this.out.hidden, part(this.out, false, Math.max(0.0F, out / this.out.seconds)));
+        float part = part(this.out, false, Math.max(0.0F, out / this.out.seconds));
+        return posed(Look.REST.to(this.out.hidden, part), 1.0F - part, age);
     }
 
     /** What to draw: that, or on the way out what it was last. Null once it is gone. */

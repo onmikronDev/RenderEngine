@@ -8,14 +8,21 @@
 uniform sampler3D uVoxels;
 /** Of the sky in the upper four bits, of lamps in the lower ones. */
 uniform usampler3D uLight;
-/** What is in each cube of 4 blocks: BLOCKS, GLASSES, WATERS or more of them. */
+/**
+ * What is in each cube of 4 blocks: BLOCKS, GLASSES, WATERS or more of them. The next three bits say the same of the whole
+ * section of 16 blocks it is in, and OCTANT whether its cube of 8 has anything.
+ */
 uniform usampler3D uBricks;
 /** The block the viewer is in. */
 uniform ivec3 uBase;
 
+/** Whether there is any glass around that could color light. */
+uniform bool uTinted;
+
 const uint BLOCKS = 1u;
 const uint GLASSES = 2u;
 const uint WATERS = 4u;
+const uint OCTANT = 64u;
 const int WATER = 16;
 const int GLASS = 33;
 const int PANE = 34;
@@ -77,6 +84,8 @@ bool hitBlock(vec3 o, vec3 inv, vec3 corner, int what, out float t, out vec3 n) 
         high = vec3(0.58, 0.65, 0.58);
     } else if (shape == 5) {
         high.y = 0.89;
+    } else if (shape == 6) {
+        high.y = 0.0625;
     }
     return hitBox(o, inv, corner + low, corner + high, t, n);
 }
@@ -99,8 +108,10 @@ bool trace(vec3 o, vec3 d, float longest, uint wanted, out float t, out vec3 n, 
         if (cell.y > 255 && d.y > 0.0 || cell.y < 0 && d.y < 0.0) {
             break;
         }
-        float size = 4.0;
-        if (cell.y >= 0 && cell.y < 256 && (texelFetch(uBricks, (cell >> 2) & 63, 0).r & wanted) != 0u) {
+        // Far over what is empty, so that the way through air costs next to nothing.
+        uint brick = cell.y >= 0 && cell.y < 256 ? texelFetch(uBricks, (cell >> 2) & 63, 0).r : 0u;
+        float size = ((brick >> 3) & wanted) == 0u ? 16.0 : (brick & OCTANT) == 0u ? 8.0 : 4.0;
+        if ((brick & wanted) != 0u) {
             size = 1.0;
             voxel = texelFetch(uVoxels, cell & 255, 0);
             int kind = int(voxel.a * 255.0 + 0.5);
@@ -112,10 +123,36 @@ bool trace(vec3 o, vec3 d, float longest, uint wanted, out float t, out vec3 n, 
                 }
             }
         }
-        vec3 low = floor((p + vec3(uBase & 3)) / size) * size - vec3(uBase & 3);
+        vec3 low = floor((p + vec3(uBase & 15)) / size) * size - vec3(uBase & 15);
         vec3 next = (low + step(0.0, d) * size - o) * inv;
         at = max(at + 0.0005, min(next.x, min(next.y, next.z)));
     }
     t = longest;
     return false;
+}
+
+/** What glass of this color leaves of light. Clear glass leaves all of it. */
+vec3 tintOf(vec3 glass) {
+    vec3 color = pow(glass, vec3(2.2));
+    float most = max(color.r, max(color.g, color.b));
+    float vivid = (most - min(color.r, min(color.g, color.b))) / max(most, 0.001);
+    return mix(vec3(1.0), color / max(most, 0.001), 0.9 * smoothstep(0.25, 0.5, vivid));
+}
+
+/** The color that light has after all glass on its way. */
+vec3 throughGlass(vec3 o, vec3 d, float longest) {
+    vec3 left = vec3(1.0);
+    for (int i = 0; uTinted && i < 3; i++) {
+        float t;
+        vec3 n;
+        vec4 voxel;
+        if (!trace(o, d, longest, GLASSES, t, n, voxel)) {
+            break;
+        }
+        left *= tintOf(voxel.rgb);
+        // From inside of it only the next one counts.
+        o += d * (t + 0.002);
+        longest -= t;
+    }
+    return left;
 }
