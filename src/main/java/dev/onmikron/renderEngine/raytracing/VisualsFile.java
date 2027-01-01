@@ -1,9 +1,6 @@
 package dev.onmikron.renderEngine.raytracing;
 
 import dev.onmikron.renderEngine.RenderEngine;
-import dev.onmikron.renderEngine.setting.BooleanSetting;
-import dev.onmikron.renderEngine.setting.ModeSetting;
-import dev.onmikron.renderEngine.setting.NumberSetting;
 import dev.onmikron.renderEngine.setting.Setting;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
@@ -43,12 +40,7 @@ public final class VisualsFile {
                     continue;
                 }
                 try {
-                    switch (setting) {
-                        case BooleanSetting flag -> flag.setValue(value.getAsBoolean());
-                        case NumberSetting number -> number.setValue(value.getAsDouble());
-                        case ModeSetting mode -> mode.setValue(value.getAsString());
-                        default -> { }
-                    }
+                    setting.read(value);
                 } catch (RuntimeException e) {
                     // The others still count.
                     LOGGER.warn("Cannot read {} in {}: {}", setting.getName(), file(), value);
@@ -63,11 +55,9 @@ public final class VisualsFile {
     public static void save() {
         JsonObject json = read;
         for (Setting<?> setting : Visuals.settings()) {
-            switch (setting) {
-                case BooleanSetting flag -> json.addProperty(setting.getName(), flag.get());
-                case NumberSetting number -> json.addProperty(setting.getName(), number.getValue());
-                case ModeSetting mode -> json.addProperty(setting.getName(), mode.getValue());
-                default -> { }
+            JsonElement value = setting.write();
+            if (value != null) {
+                json.add(setting.getName(), value);
             }
         }
         VisualLooks.save(json);

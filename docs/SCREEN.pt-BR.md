@@ -24,6 +24,8 @@ public void draw2D(Screen screen) {
 | `arc(x, y, radius, width, degrees, sweep, argb)` | uma parte de um anel com pontas redondas, a partir de `degrees` no sentido horário, contando do topo |
 | `circle(x, y, radius, argb)` | um círculo cheio |
 | `text`, `centered`, `textWidth` | texto |
+| `text(Text.of(..), x, y)` | texto que cabe no espaço, em várias linhas ou em outra fonte, veja [Texto](TEXT.pt-BR.md) |
+| `mouseX()`, `mouseY()` | onde está o mouse, para menus, veja [Configurações](SETTINGS.pt-BR.md) |
 | `item(stack, x, y, size)`, `picture(texture, x, y, w, h, alpha)` | itens e imagens, também uma parte de uma |
 | `picture(media, x, y, w, h)` | uma imagem, GIF ou vídeo de um arquivo ou link, veja [Mídia](MEDIA.pt-BR.md) |
 | `group(x, y, w, h, () -> ...)` | várias coisas como uma só, com `.effect`, `.animation` e `.opacity`, veja [Efeitos](EFFECTS.pt-BR.md) |

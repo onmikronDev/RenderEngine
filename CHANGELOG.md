@@ -14,7 +14,11 @@ The branch `java-8-lwjgl2` has the same, without the second graphics card.
 - **Rings on the screen:** `screen.ring(..)` for progress, `arc(..)` and `circle(..)`, and `panel.ring(..)`. See [On the screen](docs/SCREEN.md)
 - **`Notifications`:** short messages that come and go by themselves, with a `corner`, a `size` and a `look` of your own if you like. See [On the screen](docs/SCREEN.md#notifications)
 - **`Corner`:** `screen.panel(Corner.TOP_RIGHT, 8, 8, ..)`, also for `screen.group(..)` and notifications. See [On the screen](docs/SCREEN.md#in-a-corner-corner)
-- **Examples:** `GroupExample`, `MediaExample`, `RingExample`, `NotificationsExample`, `NotificationLookExample`, `CornerExample`
+- **Accents:** text on the screen has ã, ç, é and the like, and Greek and Cyrillic
+- **`Text`:** text that fits into its room, with `wrap`, `resize` and `autoResize`, in one line or several. See [Text and fonts](docs/TEXT.md)
+- **Any font:** `TextFont.of(..)` from a file, a link, your client or the computer, for one text or with `Host.font()` for everything. See [Text and fonts](docs/TEXT.md#any-font-textfont)
+- **Settings for colors, keys and fonts:** `ColorSetting`, `KeySetting` and `FontSetting`, with `ColorPicker` in four styles, `KeyPicker` in two, and `ListPicker` for your menu. Every setting has `write()` and `read(..)` for your file. See [Settings](docs/SETTINGS.md)
+- **Examples:** `GroupExample`, `MediaExample`, `RingExample`, `NotificationsExample`, `NotificationLookExample`, `CornerExample`, `TextExample`, `PickersExample`
 
 ### Changed: what to do in your code
 

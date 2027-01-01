@@ -65,4 +65,4 @@ Fica do maior tamanho que couber, sem distorcer. `.turned(degrees)` e `.throughW
 
 ---
 
-← [Painéis](PANELS.pt-BR.md) · [Animações](ANIMATIONS.pt-BR.md) →
+← [Configurações](SETTINGS.pt-BR.md) · [Animações](ANIMATIONS.pt-BR.md) →

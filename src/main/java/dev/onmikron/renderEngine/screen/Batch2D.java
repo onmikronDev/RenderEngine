@@ -2,6 +2,7 @@ package dev.onmikron.renderEngine.screen;
 
 import dev.onmikron.renderEngine.gl.ShaderProgram;
 import dev.onmikron.renderEngine.text.FontManager;
+import dev.onmikron.renderEngine.text.MsdfFont;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.OpenGlHelper;
 import org.lwjgl.BufferUtils;
@@ -44,6 +45,8 @@ public final class Batch2D {
     private static boolean active;
     /** Whether something collected shows the {@link Backdrop}. */
     private static boolean blurred;
+    /** Of the glyphs collected, which all have to be in the same atlas; null for none yet. */
+    private static MsdfFont font;
     private static float opacity = 1.0F;
     /** Something that is drawn before whatever comes next. */
     private static Runnable waiting;
@@ -185,6 +188,15 @@ public final class Batch2D {
         vertex(right, y, 1.0F, 0.0F, rgba, width, height, corner, border, borderRedGreen, borderBlueAlpha);
     }
 
+    /** Before its glyphs. Draws what was collected first if there are some of another one. */
+    public static void useFont(MsdfFont next) {
+        settle();
+        if (font != null && font != next) {
+            flush();
+        }
+        font = next;
+    }
+
     /**
      * A part of the font's atlas.
      *
@@ -305,7 +317,8 @@ public final class Batch2D {
         if (backdrop) {
             Backdrop.bind();
         }
-        FontManager.bindForBatch(Backdrop.UNIT);
+        FontManager.bindForBatch(font, Backdrop.UNIT);
+        font = null;
 
         if (vbo == 0) {
             vbo = GL15.glGenBuffers();

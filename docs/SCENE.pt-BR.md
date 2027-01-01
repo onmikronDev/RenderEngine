@@ -23,7 +23,7 @@ Todas as formas, luzes, textos e modelos também têm [`.animation(..)`](ANIMATI
 | `light(Light.STAR, x, y, z, reach)` | `.colors(a, b)`, `.alpha(..)`, `.age(..)`, `.flat()`, `.turned(..)` |
 | `light(Light.WAVE, a, b, c, d)`, `streak`, `ribbon`, `band` | luzes entre cantos, ao longo de uma linha, ou por muitos pontos sem falhas |
 | `sides()`, `lines(width)` | cantos livres, cada um com sua cor |
-| `text("KO!", x, y, z, size)` | virado para quem vê, ou deitado em um plano com `.facing(plane)`; `.color`, `.shadow(argb, away)`, `.turned`, `.stretched` |
+| `text("KO!", x, y, z, size)` | virado para quem vê, ou deitado em um plano com `.facing(plane)`; `.color`, `.shadow(argb, away)`, `.turned`, `.stretched`, [`.font`](TEXT.pt-BR.md) |
 | `player(...)` | o modelo de um player em uma cor só |
 | `figures()`, depois `.player(player)` ou `.box(box)` | corpos em cores lisas, uma imagem para todos (chams, brilho): `.color(..)`, ou `.hidden(..)` e `.visible(..)` para atrás das paredes e à vista; veja abaixo |
 | `lamp(x, y, z, rgb, strength)`, também com um `radius` antes de `rgb` | não aparece, mas ilumina os blocos com o raytracing; vale por um quadro, então peça sempre |

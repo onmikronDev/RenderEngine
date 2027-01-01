@@ -13,7 +13,6 @@
 
 ## Animações e efeitos
 
-- [ ] Letras com acento na fonte (hoje "painéis" aparece como "paineis"; o atlas só tem ASCII)
 - [ ] Animação e efeito na espada da mão (precisa de uma chamada nova no patch do jogo)
 - [ ] Efeitos com shader pack ligado
 
@@ -22,13 +21,11 @@
 - [ ] `gradient()` com cantos redondos
 - [ ] Gráfico de linha
 - [ ] Imagem redonda
-- [ ] Texto em várias linhas
 
 ## Peças prontas
 
 - [ ] Barra de vida com rastro do dano (hoje só em `TargetHudExample`)
 - [ ] Número que rola quando muda
-- [ ] Opções de cor e de tecla em `setting`
 
 ## Mundo
 
