@@ -100,10 +100,10 @@ RenderEngine.add(new NotificationLookExample());
 
 ## Em um canto
 
-Um painel em cada canto da tela, e um texto em pé no chão. [`CornerExample.java`](../examples/CornerExample.java)
+Um painel em cada canto da tela, em cada borda e no meio. [`CornerExample.java`](../examples/CornerExample.java)
 
 ```java
-RenderEngine.add(new CornerExample(x, y, z));
+RenderEngine.add(new CornerExample());
 ```
 
 ## Várias coisas com um efeito

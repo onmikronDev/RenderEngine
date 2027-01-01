@@ -100,10 +100,10 @@ RenderEngine.add(new NotificationLookExample());
 
 ## In a corner
 
-A panel in each corner of the screen, and a text that stands on the ground. [`CornerExample.java`](../examples/CornerExample.java)
+A panel in each corner of the screen, at each edge and in the middle. [`CornerExample.java`](../examples/CornerExample.java)
 
 ```java
-RenderEngine.add(new CornerExample(x, y, z));
+RenderEngine.add(new CornerExample());
 ```
 
 ## Several things with one effect

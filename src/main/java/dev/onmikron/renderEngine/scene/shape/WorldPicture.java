@@ -5,8 +5,8 @@ import dev.onmikron.renderEngine.gl.GlState;
 import dev.onmikron.renderEngine.picture.Media;
 import dev.onmikron.renderEngine.scene.Drawn;
 import dev.onmikron.renderEngine.scene.WorldPlane;
-import dev.onmikron.renderEngine.style.Corner;
 import net.minecraft.client.renderer.GlStateManager;
+import net.minecraft.util.Vec3;
 import org.lwjgl.opengl.GL11;
 
 /** A {@link Media} in a {@link dev.onmikron.renderEngine.scene.Scene Scene}, around its middle. Faces the viewer unless told otherwise. */
@@ -20,7 +20,6 @@ public final class WorldPicture extends Drawn<WorldPicture> {
     private final float z;
     private final float high;
     private WorldPlane facing = WorldProjection.camera();
-    private Corner corner = Corner.CENTER;
     private boolean throughWalls;
 
     public WorldPicture(Media media, float x, float y, float z, float high) {
@@ -29,12 +28,6 @@ public final class WorldPicture extends Drawn<WorldPicture> {
         this.y = y;
         this.z = z;
         this.high = high;
-    }
-
-    /** Which part of it is at its place, instead of its middle: with {@link Corner#BOTTOM} it stands there. */
-    public WorldPicture corner(Corner corner) {
-        this.corner = corner;
-        return this;
     }
 
     /** Lies in a plane that is turned like that one; seen from behind it is mirrored. */
@@ -63,23 +56,22 @@ public final class WorldPicture extends Drawn<WorldPicture> {
                 return;
             }
             float wide = this.high * this.media.width() / this.media.height();
-            WorldPlane plane = this.facing.at(this.x, this.y, this.z).moved((0.5F - this.corner.across()) * wide, (this.corner.down() - 0.5F) * this.high, 0.0F);
             if (isPlain()) {
-                drawPlain(plane, wide);
+                drawPlain(wide);
             } else {
-                draw(plane.x(), plane.y(), plane.z(), Math.max(wide, this.high) * 0.5F, () -> drawPlain(plane, wide));
+                draw(this.x, this.y, this.z, Math.max(wide, this.high) * 0.5F, () -> drawPlain(wide));
             }
         });
     }
 
-    private void drawPlain(WorldPlane plane, float wide) {
+    private void drawPlain(float wide) {
+        WorldPlane plane = this.facing.at(this.x, this.y, this.z);
         float[] corners = new float[12];
         for (int i = 0; i < 4; i++) {
-            float right = i < 2 ? -wide * 0.5F : wide * 0.5F;
-            float up = i == 0 || i == 3 ? this.high * 0.5F : -this.high * 0.5F;
-            corners[i * 3] = plane.pointX(right, up, 0.0F);
-            corners[i * 3 + 1] = plane.pointY(right, up, 0.0F);
-            corners[i * 3 + 2] = plane.pointZ(right, up, 0.0F);
+            Vec3 way = plane.way(i < 2 ? -wide * 0.5F : wide * 0.5F, i == 0 || i == 3 ? this.high * 0.5F : -this.high * 0.5F, 0.0F);
+            corners[i * 3] = this.x + (float) way.x;
+            corners[i * 3 + 1] = this.y + (float) way.y;
+            corners[i * 3 + 2] = this.z + (float) way.z;
         }
         GlStateManager.disableLighting();
         GlStateManager.disableCull();

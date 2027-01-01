@@ -44,7 +44,7 @@ scene.picture(cat, x, y, z, 2).effect(glass);                          // faces 
 scene.picture(cat, x, y, z, 2).facing(WorldPlane.fromRotation(90, 0)); // stands still, like a television
 ```
 
-It is as large as fits and never distorted. `.turned(degrees)` and `.throughWalls()` are for the world, and `.corner(Corner.BOTTOM)` lets it stand on its place instead of being around it.
+It is as large as fits and never distorted. `.turned(degrees)` and `.throughWalls()` are for the world.
 
 ## 4. Running it
 
