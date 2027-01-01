@@ -23,7 +23,7 @@ All shapes, lights, texts and models also have [`.animation(..)`](ANIMATIONS.md)
 | `light(Light.STAR, x, y, z, reach)` | `.colors(a, b)`, `.alpha(..)`, `.age(..)`, `.flat()`, `.turned(..)` |
 | `light(Light.WAVE, a, b, c, d)`, `streak`, `ribbon`, `band` | lights between corners, along a line, or along many points without gaps |
 | `sides()`, `lines(width)` | free corners, each with its own color |
-| `text("KO!", x, y, z, size)` | faces the viewer, or lies in a plane with `.facing(plane)`; `.color`, `.shadow(argb, away)`, `.turned`, `.stretched`; `.corner(Corner.BOTTOM)` stands on that place |
+| `text("KO!", x, y, z, size)` | faces the viewer, or lies in a plane with `.facing(plane)`; `.color`, `.shadow(argb, away)`, `.turned`, `.stretched` |
 | `player(...)` | the model of a player in one color |
 | `figures()`, then `.player(player)` or `.box(box)` | bodies in plain colors, one picture for all of them (chams, glow): `.color(..)`, or `.hidden(..)` and `.visible(..)` for behind walls and not; see below |
 | `lamp(x, y, z, rgb, strength)`, also with a `radius` before `rgb` | not seen itself, lights blocks with raytracing; for one picture, so ask every time |
@@ -33,7 +33,7 @@ All shapes, lights, texts and models also have [`.animation(..)`](ANIMATIONS.md)
 | `textured().texture(t).color(argb).corner(x, y, z, u, v)` | sides with pictures, thousands if need be (bodies that fall apart); `.light(packed)`, `.onlyColor()`, `.nearer(distance)` |
 | `aura(shape).corner(plane, right, up, out, along, across)` | a shape of `aura.fsh` on sides that bend (wings); `.colors`, `.alpha`, `.age` |
 | `board(x, y, z, yaw, pitch, pixel, board -> ...)` | a menu of the game that stands in the world: `board.picture`, `text`, `item`, `count`; `board.color(..)` and `board.opacity(..)` count for what comes after them |
-| `picture(media, x, y, z, high)` | a picture, GIF or video, see [Media](MEDIA.md); `.corner(Corner.BOTTOM)` stands on that place |
+| `picture(media, x, y, z, high)` | a picture, GIF or video, see [Media](MEDIA.md) |
 | `group(x, y, z, reach, () -> ...)` | several things as one, with `.effect`, `.animation` and `.opacity`, see [Effects](EFFECTS.md) |
 
 Everything that is seen has `.animation`, `.effect` and `.opacity`, except `textured`, `aura` and `custom`: put those into a `group`. A `lamp` in a `group` follows its animation and opacity.

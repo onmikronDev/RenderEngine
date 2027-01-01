@@ -1,9 +1,8 @@
 package dev.onmikron.renderEngine.style;
 
 /**
- * A corner, an edge or the middle. On the {@link dev.onmikron.renderEngine.screen.Screen Screen} it says where something is, such as
- * {@code screen.panel(Corner.TOP_RIGHT, 8, 8, panel -> ...)}. In a {@link dev.onmikron.renderEngine.scene.Scene Scene} it says which part of
- * a text or picture is at the place that was given: with {@link #BOTTOM} it stands there.
+ * A corner, an edge or the middle of the {@link dev.onmikron.renderEngine.screen.Screen Screen}, where something is, such as
+ * {@code screen.panel(Corner.TOP_RIGHT, 8, 8, panel -> ...)}.
  */
 public enum Corner {
     TOP_LEFT(0.0F, 0.0F),

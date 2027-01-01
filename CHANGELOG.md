@@ -13,7 +13,7 @@ This is the branch `java-8-lwjgl2`. It has the same as `main`, without the secon
 - **`.animation(..)`, `.effect(..)` and `.opacity(..)`** on `figures`, `ribbon`, `band`, `board` and `player` too. See [In the world](docs/SCENE.md)
 - **Rings on the screen:** `screen.ring(..)` for progress, `arc(..)` and `circle(..)`, and `panel.ring(..)`. See [On the screen](docs/SCREEN.md)
 - **`Notifications`:** short messages that come and go by themselves, with a `corner`, a `size` and a `look` of your own if you like. See [On the screen](docs/SCREEN.md#notifications)
-- **`Corner`:** `screen.panel(Corner.TOP_RIGHT, 8, 8, ..)`, also for `screen.group(..)`, notifications and, as `.corner(..)`, texts and pictures in the world. See [On the screen](docs/SCREEN.md#in-a-corner-corner)
+- **`Corner`:** `screen.panel(Corner.TOP_RIGHT, 8, 8, ..)`, also for `screen.group(..)` and notifications. See [On the screen](docs/SCREEN.md#in-a-corner-corner)
 - **Examples:** `GroupExample`, `MediaExample`, `RingExample`, `NotificationsExample`, `NotificationLookExample`, `CornerExample`
 
 ### Changed: what to do in your code

@@ -50,7 +50,7 @@ Screen.Spot spot = screen.at(Corner.CENTER, 0, 20, w, h);             // só o l
 notes.corner(Corner.TOP_LEFT);                                        // notificações
 ```
 
-Existem `TOP_LEFT`, `TOP`, `TOP_RIGHT`, `LEFT`, `CENTER`, `RIGHT`, `BOTTOM_LEFT`, `BOTTOM` e `BOTTOM_RIGHT`. Os dois números são a distância das bordas; onde ele fica no meio, movem para a direita e para baixo. Textos e imagens [no mundo](SCENE.pt-BR.md) também têm `.corner(..)`. O código completo está em [`CornerExample.java`](../examples/CornerExample.java).
+Existem `TOP_LEFT`, `TOP`, `TOP_RIGHT`, `LEFT`, `CENTER`, `RIGHT`, `BOTTOM_LEFT`, `BOTTOM` e `BOTTOM_RIGHT`. Os dois números são a distância das bordas; onde ele fica no meio, movem para a direita e para baixo. O código completo está em [`CornerExample.java`](../examples/CornerExample.java).
 
 ## Notificações
 
