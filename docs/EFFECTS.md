@@ -39,6 +39,8 @@ scene.text("KO!", x, y, z, 0.3).opacity(0.5F);
 scene.item(sword, x, y, z, 1).opacity(0.5F);
 ```
 
+![From 1 to 0.25](images/opacity.jpg)
+
 From 0, which is not there at all, to 1. All of it becomes see-through as one, so what overlaps in it does not show through. It adds up with the fading of an animation.
 
 - `.opacity(..)` on the thing itself is the simplest.
@@ -48,7 +50,9 @@ From 0, which is not there at all, to 1. All of it becomes see-through as one, s
 
 ## 3. Several things as one: `group`
 
-Light, shadow and outline go around all of it, not around each:
+Light, shadow and outline go around all of it, not around each. At the left the line also runs between the sword and the block:
+
+![Each its own, and as a group](images/group.jpg)
 
 ```java
 screen.group(x, y, w, h, () -> {

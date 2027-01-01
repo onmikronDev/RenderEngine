@@ -9,6 +9,12 @@ This is the branch `java-8-lwjgl2`. It has the same as `main`, without the secon
 ### New
 
 - **Example:** `OwnAnimationExample`, an animation of your own on a model, a shape and a panel
+- **Examples:** `LandingExample`, `ShapesExample` and `ScreenExample`
+- **Documentation:** more complete, with pictures and GIFs on each page
+
+### Fixed
+
+- The example in [First effect](docs/START.md) never showed its ring, as the game has already forgotten the fall when `tick` is called
 
 ## 1.1.0 (2027-01-01)
 

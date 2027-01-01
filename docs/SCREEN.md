@@ -14,6 +14,25 @@ public void draw2D(Screen screen) {
 }
 ```
 
+![What the screen can draw](images/screen.jpg)
+
+This picture is [`ScreenExample.java`](../examples/ScreenExample.java).
+
+## Where something is
+
+`0, 0` is at the top left, `x` goes to the right and `y` down, up to `screen.width()` and `screen.height()`. The unit is that of the interface, not a pixel: what you draw is as large with any window and GUI scale that the player has.
+
+| For | Call |
+|---|---|
+| a corner, an edge or the middle | [`Corner`](#in-a-corner-corner), which reckons for you |
+| the middle by hand | `screen.width() / 2`, `screen.height() / 2` |
+| above a player | `Screen.Spot at = screen.at(x, y, z)`; null when it is behind the viewer |
+| how wide a text gets | `screen.textWidth(text, 10)` |
+
+What is drawn later is in front. For more than a few things that belong together take a [panel](PANELS.md): it knows its size and puts them where they belong.
+
+## All there is
+
 | Call | What it draws |
 |---|---|
 | `panel(x, y, panel -> ...)` | a panel as large as what is in it, see [Panels](PANELS.md) |
@@ -41,7 +60,21 @@ public void draw2D(Screen screen) {
 
 An effect that draws several things that have nothing to do with each other draws each in `screen.part(owner, () -> ...)`: costs of its own, and an error only takes away that one. After an error `ScreenState` puts matrices, clipping and opacity back.
 
+## Rings
+
+![Rings](images/rings.gif)
+
+```java
+screen.ring(x, y, 14, 2, part);                            // around x, y: radius 14, 2 wide, full at 1
+screen.arc(x, y, 18, 1, turning * 360, 90, 0x80FFFFFF);    // a quarter that runs around it
+panel.ring(health, 24, 0xFFFF5060);                        // in a panel, 24 large
+```
+
+They are for what runs out or fills up: a cooldown, health, a combo. The whole code is in [`RingExample.java`](../examples/RingExample.java).
+
 ## In a corner: `Corner`
+
+![All corners](images/corners.jpg)
 
 `Corner` keeps something in a corner, at an edge or in the middle, at any size of the window. The library knows how large a panel gets, so it is also right at the right side.
 
@@ -58,6 +91,8 @@ There are `TOP_LEFT`, `TOP`, `TOP_RIGHT`, `LEFT`, `CENTER`, `RIGHT`, `BOTTOM_LEF
 
 `Notifications` are short messages at the bottom right, or in another corner. They go by themselves, and the others make room for a new one.
 
+![Notifications](images/notifications.gif)
+
 ```java
 private final Notifications notes = new Notifications();
 
@@ -69,6 +104,8 @@ this.notes.show("Hurt", "4 HP left", 0xFFFF5060, 2);     // with a color and sec
 `.animation(..)` and `.effect(..)` say how each of them comes and looks. The whole code is in [`NotificationsExample.java`](../examples/NotificationsExample.java).
 
 Where they are, how large and what they look like can be your own. The rest, such as the time and who makes room for whom, stays with the library:
+
+![Notifications of your own look](images/notification-look.gif)
 
 ```java
 private final Notifications notes = new Notifications()

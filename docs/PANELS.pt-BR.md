@@ -34,6 +34,8 @@ screen.panel(10, 100, panel -> panel.row(row -> {
 }));
 ```
 
+![O que pode ficar em um painel](images/panel-parts.jpg)
+
 | Em um painel | |
 |---|---|
 | `text(text)`, `text(text, size, argb)` | uma linha |
@@ -76,6 +78,8 @@ private final Effects glass = Effects.of().blur(12).glow(10);
 screen.panel(10, 100, panel -> panel.text("Combo 5"))
         .movable("combo").animation(card).effect(glass).opacity(0.8F);
 ```
+
+![Painéis com efeitos](images/panel-looks.jpg)
 
 `opacity` deixa tudo transparente como uma coisa só, com o texto e os itens. Mais em [Animações](ANIMATIONS.pt-BR.md) e [Efeitos](EFFECTS.pt-BR.md).
 

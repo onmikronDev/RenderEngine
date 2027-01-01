@@ -9,6 +9,12 @@ Este é o branch `java-8-lwjgl2`. Ele tem o mesmo que o `main`, sem a segunda pl
 ### Novo
 
 - **Exemplo:** `OwnAnimationExample`, uma animação sua em um modelo, uma forma e um painel
+- **Exemplos:** `LandingExample`, `ShapesExample` e `ScreenExample`
+- **Documentação:** mais completa, com imagens e GIFs em cada página
+
+### Corrigido
+
+- O exemplo de [Primeiro efeito](docs/START.pt-BR.md) nunca mostrava o anel, porque o jogo já esqueceu a queda quando chama o `tick`
 
 ## 1.1.0 (01/01/2027)
 

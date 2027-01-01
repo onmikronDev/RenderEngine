@@ -4,7 +4,37 @@
 
 Copie um arquivo de [`examples`](../examples) para o seu client e ligue com a linha abaixo dele. O código nos GIFs está encurtado; o completo está no link.
 
-[ESP](#esp) · [Chams](#chams) · [Target HUD](#target-hud) · [Animações](#animações) · [Animações suas](#animações-suas) · [Cartão](#cartão) · [Painéis que podem ser movidos](#painéis-que-podem-ser-movidos) · [Efeitos](#efeitos) · [Lista](#lista) · [Marcador de golpe](#marcador-de-golpe) · [Shader seu](#shader-seu) · [Raytracing seu](#raytracing-seu)
+[Primeiro efeito](#primeiro-efeito) · [Todas as formas](#todas-as-formas) · [Tudo da tela](#tudo-da-tela) · [ESP](#esp) · [Chams](#chams) · [Target HUD](#target-hud) · [Animações](#animações) · [Animações suas](#animações-suas) · [Cartão](#cartão) · [Painéis que podem ser movidos](#painéis-que-podem-ser-movidos) · [Efeitos](#efeitos) · [Lista](#lista) · [Marcador de golpe](#marcador-de-golpe) · [Shader seu](#shader-seu) · [Raytracing seu](#raytracing-seu)
+
+## Primeiro efeito
+
+Um anel onde o player cai, passo a passo em [Primeiro efeito](START.pt-BR.md). [`LandingExample.java`](../examples/LandingExample.java)
+
+![Um anel onde o player cai](images/start.gif)
+
+```java
+RenderEngine.add(new LandingExample());
+```
+
+## Todas as formas
+
+O que existe para o mundo, com o nome. [`ShapesExample.java`](../examples/ShapesExample.java)
+
+![Todas as formas](images/shapes.jpg)
+
+```java
+RenderEngine.add(new ShapesExample(x, y, z));
+```
+
+## Tudo da tela
+
+O que existe para a tela, com o nome. [`ScreenExample.java`](../examples/ScreenExample.java)
+
+![O que dá para desenhar na tela](images/screen.jpg)
+
+```java
+RenderEngine.add(new ScreenExample());
+```
 
 ## ESP
 

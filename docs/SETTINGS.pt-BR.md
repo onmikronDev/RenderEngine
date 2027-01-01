@@ -4,7 +4,7 @@
 
 Uma configuração guarda um valor que o player escolhe. Um seletor (`Picker`) mostra esse valor no seu menu.
 
-![Todos os seletores](images/pickers.png)
+![Uma cor, uma tecla e uma fonte sendo escolhidas](images/pickers.gif)
 
 | Configuração | O que guarda | Seletor |
 |---|---|---|
@@ -12,6 +12,35 @@ Uma configuração guarda um valor que o player escolhe. Um seletor (`Picker`) m
 | `ColorSetting` | uma cor, que pode ser arco-íris | `ColorPicker` |
 | `KeySetting` | uma tecla ou botão do mouse | `KeyPicker` |
 | `FontSetting` | uma fonte | `ListPicker` |
+
+## Como funciona
+
+Uma configuração é um campo. O seu módulo lê, um seletor no seu menu muda, e a sua config guarda:
+
+```java
+public final class RingModule {
+    private final BooleanSetting glow = new BooleanSetting("Glow", true);
+    private final NumberSetting size = new NumberSetting("Size", 1, 0.5, 3, 0.1);     // de 0.5 a 3, em passos de 0.1
+    private final ModeSetting style = new ModeSetting("Style", "Ring", "Ring", "Cube");   // o primeiro é com o que começa
+    private final ColorSetting color = new ColorSetting("Color", 0xFF7AA2F7);
+
+    void draw(Scene scene, double x, double y, double z) {
+        Shape shape = this.style.is("Ring") ? scene.ring(x, y, z, this.size.getDouble()) : scene.cube(x, y, z, this.size.getDouble());
+        shape.outline(this.color.get(), 2).glow(this.glow.get() ? 12 : 0);
+    }
+}
+```
+
+O que toda configuração sabe fazer:
+
+| Chamada | O que faz |
+|---|---|
+| `getValue()`, `setValue(value)` | lê e muda; um número fora do limite volta para dentro dele |
+| `get()`, `getFloat()`, `getInt()`, `is("Ring")` | o mesmo, mais curto, conforme o tipo |
+| `reset()` | volta para o valor inicial |
+| `onChange(value -> ...)` | é chamado quando o valor muda |
+| `visibleWhen(() -> glow.get())` | o seu menu pergunta em `isVisible()` se deve mostrar |
+| `write()`, `read(json)` | para a sua config, veja [Salvar](#salvar) |
 
 ## Cor
 
@@ -29,6 +58,8 @@ screen.rect(x, y, 20, 20, this.color.get());   // peça em todo quadro, porque o
 | `WHEEL` | a mesma área dentro de um anel de cores |
 | `SLIDERS` | uma barra para vermelho, uma para verde e uma para azul |
 | `PALETTE` | 96 cores para clicar |
+
+![Todos os estilos](images/pickers.png)
 
 Todos têm a barra de transparência, o código da cor, que dá para digitar depois de clicar nele, e a chave do arco-íris. O botão direito volta para a cor inicial.
 
@@ -74,11 +105,22 @@ As posições são nas unidades da interface, como em todo o `Screen`; `screen.m
 
 ## Salvar
 
-Toda configuração sabe se escrever e se ler:
+Toda configuração sabe se escrever e se ler. Um módulo inteiro, para o arquivo e de volta:
 
 ```java
-json.add(setting.getName(), setting.write());
-setting.read(json.get(setting.getName()));   // lança uma RuntimeException para o que não der para ler
+JsonObject json = new JsonObject();
+for (Setting<?> setting : settings) {
+    json.add(setting.getName(), setting.write());
+}
+
+for (Setting<?> setting : settings) {
+    if (json.has(setting.getName())) {          // uma nova no seu client ainda não está lá
+        try {
+            setting.read(json.get(setting.getName()));
+        } catch (RuntimeException broken) {     // alguém mudou o arquivo na mão: fica o valor que tinha
+        }
+    }
+}
 ```
 
 O código inteiro de um menu está em [`PickersExample.java`](../examples/PickersExample.java).

@@ -15,7 +15,43 @@ public void draw3D(Scene scene) {
 
 All shapes, lights, texts and models also have [`.animation(..)`](ANIMATIONS.md), [`.effect(..)`](EFFECTS.md) and `.opacity(..)`.
 
-## Shapes
+![All shapes](images/shapes.jpg)
+
+This picture is [`ShapesExample.java`](../examples/ShapesExample.java): turn it on, look at it, and copy the line that you need.
+
+## Where something is
+
+Places are those of the world, as in F3: `x` to the east, `y` up, `z` to the south. Sizes are in blocks, widths of lines and light in pixels.
+
+| For | Call |
+|---|---|
+| a place that you know | `scene.cube(x, y, z, 1)`; most things are **around** their place, so a cube of 1 on the ground is at `y + 0.5` |
+| a player or mob | `scene.getFrame().at(entity)` for its feet, `box(entity)` for its hitbox |
+| a block | `scene.block(state, pos)`, or `new AxisAlignedBB(pos, pos.add(1, 1, 1))` for a box around it |
+
+Do not take `entity.posX` for what follows an entity: it only changes 20 times a second, so the box would tremble. `getFrame()` has the place where it is drawn right now.
+
+```java
+scene.box(scene.getFrame().box(target)).fill(0x407AA2F7).outline(2);
+scene.text(target.getName(), at.x, at.y + 2.3, at.z, 0.25);   // Vec3 at = scene.getFrame().at(target)
+```
+
+## What a shape looks like
+
+![fill, outline, glow, light and opacity](images/looks.jpg)
+
+| Call | What it does |
+|---|---|
+| `.fill(argb)`, `.fill()` | its sides; without a color in that of the client |
+| `.outline(argb, width)`, `.outline(width)` | its edges, in pixels, so as wide from afar |
+| `.glow(pixels)` | light around its edges |
+| `.light()` | shines instead of covering, as a lamp does |
+| `.throughWalls()` | also seen behind blocks |
+| `.opacity(part)` | all of it see-through, from 0 to 1 |
+
+A shape without `fill` and `outline` is not seen. Together they do all of that at once: `scene.cube(x, y, z, 1).fill(0x607AA2F7).outline(2).glow(10).throughWalls()`.
+
+## All there is
 
 | Shape | |
 |---|---|
@@ -35,22 +71,22 @@ All shapes, lights, texts and models also have [`.animation(..)`](ANIMATIONS.md)
 | `board(x, y, z, yaw, pitch, pixel, board -> ...)` | a menu of the game that stands in the world: `board.picture`, `text`, `item`, `count`; `board.color(..)` and `board.opacity(..)` count for what comes after them |
 | `picture(media, x, y, z, high)` | a picture, GIF or video, see [Media](MEDIA.md) |
 | `group(x, y, z, reach, () -> ...)` | several things as one, with `.effect`, `.animation` and `.opacity`, see [Effects](EFFECTS.md) |
-
-Everything that is seen has `.animation`, `.effect` and `.opacity`, except `textured`, `aura` and `custom`: put those into a `group`. A `lamp` in a `group` follows its animation and opacity.
 | `sides().solid()`, also `.above(y)` and `.below(y)` | a body of many sides that hides its own far side, cut at a height |
 | `custom(() -> ...)` | own OpenGL; may leave everything as it likes. `WorldState.begin()` sets up the usual |
+
+Everything that is seen has `.animation`, `.effect` and `.opacity`, except `textured`, `aura` and `custom`: put those into a `group`. A `lamp` in a `group` follows its animation and opacity.
 
 ## The color of the client
 
 Shapes without a color, and `.color()` of items, blocks and boards, have the color that the `Host` says: `accent()`, and `second()` for the other end of gradients. A visual with a fixed color takes it as `RenderStyle.color("Module/Visual", 0xFF7AA2F7)`, so that the client can give it the accent instead.
 
-Where an entity is drawn: `scene.getFrame().at(entity)` for its feet, `box(entity)` for its hitbox.
-
-Places are those of the world. A shape is drawn when the effect is done, in the order asked for.
+A shape is drawn when the effect is done, in the order asked for.
 
 An effect that draws several things that have nothing to do with each other draws each in `scene.part(owner, () -> ...)`: costs of its own, and an error, also one while it is drawn, only takes away that one.
 
 ## Players in plain colors
+
+![Chams](images/chams.gif)
 
 ```java
 Figures chams = scene.figures().armor().item().fill(0.5F).outline();
