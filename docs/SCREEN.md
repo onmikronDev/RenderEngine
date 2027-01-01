@@ -24,6 +24,8 @@ public void draw2D(Screen screen) {
 | `arc(x, y, radius, width, degrees, sweep, argb)` | a part of a ring with round ends, from `degrees` clockwise from the top on |
 | `circle(x, y, radius, argb)` | a filled circle |
 | `text`, `centered`, `textWidth` | text |
+| `text(Text.of(..), x, y)` | text that fits into its room, in several lines or in another font, see [Text](TEXT.md) |
+| `mouseX()`, `mouseY()` | where the mouse is, for menus, see [Settings](SETTINGS.md) |
 | `item(stack, x, y, size)`, `picture(texture, x, y, w, h, alpha)` | items and pictures, also a part of one |
 | `picture(media, x, y, w, h)` | a picture, GIF or video from a file or link, see [Media](MEDIA.md) |
 | `group(x, y, w, h, () -> ...)` | several things as one, with `.effect`, `.animation` and `.opacity`, see [Effects](EFFECTS.md) |

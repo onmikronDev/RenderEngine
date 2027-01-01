@@ -14,7 +14,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * One line of a server's text with its colors and styles. The client's font only has ASCII, so symbols come from
+ * One line of a server's text with its colors and styles. Symbols that the client's font lacks come from
  * Minecraft's; a line in letters the font lacks is all in Minecraft's, as words of two fonts are hard to read.
  */
 public final class FormattedText {
@@ -69,7 +69,7 @@ public final class FormattedText {
 
     private void parse(String text) {
         FontRenderer vanilla = Minecraft.getMinecraft().fontRendererObj;
-        boolean foreign = !FontManager.isUsingMsdf();
+        boolean foreign = FontManager.isVanilla();
         for (int i = 0; i < text.length() && !foreign; i++) {
             char c = text.charAt(i);
             foreign = !isOwn(c) && Character.isLetter(c) && vanilla.getCharWidth(c) > 0;
@@ -119,7 +119,7 @@ public final class FormattedText {
     }
 
     private static boolean isOwn(char c) {
-        return c >= ' ' && c <= '~';
+        return c >= ' ' && c <= '~' || FontManager.has(c);
     }
 
     private void add(StringBuilder text, int color, boolean vanilla, boolean bold, boolean underlined, boolean struck) {

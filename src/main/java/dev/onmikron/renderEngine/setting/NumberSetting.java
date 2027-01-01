@@ -1,5 +1,8 @@
 package dev.onmikron.renderEngine.setting;
 
+import com.google.gson.JsonElement;
+import com.google.gson.JsonPrimitive;
+
 import java.util.function.DoubleSupplier;
 
 public class NumberSetting extends Setting<Double> {
@@ -65,5 +68,15 @@ public class NumberSetting extends Setting<Double> {
 
     public int getInt() {
         return (int) Math.round(getDouble());
+    }
+
+    @Override
+    public JsonElement write() {
+        return new JsonPrimitive(getStored());
+    }
+
+    @Override
+    public void read(JsonElement saved) {
+        setValue(saved.getAsDouble());
     }
 }

@@ -14,7 +14,11 @@ O branch `java-8-lwjgl2` tem o mesmo, sem a segunda placa de vídeo.
 - **Anéis na tela:** `screen.ring(..)` para progresso, `arc(..)` e `circle(..)`, e `panel.ring(..)`. Veja [Na tela](docs/SCREEN.pt-BR.md)
 - **`Notifications`:** avisos curtos que entram e somem sozinhos, com `corner`, `size` e `look` próprios se quiser. Veja [Na tela](docs/SCREEN.pt-BR.md#notificações)
 - **`Corner`:** `screen.panel(Corner.TOP_RIGHT, 8, 8, ..)`, também para `screen.group(..)` e notificações. Veja [Na tela](docs/SCREEN.pt-BR.md#em-um-canto-corner)
-- **Exemplos:** `GroupExample`, `MediaExample`, `RingExample`, `NotificationsExample`, `NotificationLookExample`, `CornerExample`
+- **Acentos:** o texto na tela tem ã, ç, é e os outros, e também grego e cirílico
+- **`Text`:** texto que cabe no espaço, com `wrap`, `resize` e `autoResize`, em uma linha ou várias. Veja [Texto e fontes](docs/TEXT.pt-BR.md)
+- **Qualquer fonte:** `TextFont.of(..)` de um arquivo, um link, do seu client ou do computador, para um texto ou, com `Host.font()`, para tudo. Veja [Texto e fontes](docs/TEXT.pt-BR.md#qualquer-fonte-textfont)
+- **Configurações de cor, tecla e fonte:** `ColorSetting`, `KeySetting` e `FontSetting`, com `ColorPicker` em quatro estilos, `KeyPicker` em dois, e `ListPicker` para o seu menu. Toda configuração tem `write()` e `read(..)` para o seu arquivo. Veja [Configurações](docs/SETTINGS.pt-BR.md)
+- **Exemplos:** `GroupExample`, `MediaExample`, `RingExample`, `NotificationsExample`, `NotificationLookExample`, `CornerExample`, `TextExample`, `PickersExample`
 
 ### Mudou: o que fazer no seu código
 

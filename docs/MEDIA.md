@@ -65,4 +65,4 @@ It is as large as fits and never distorted. `.turned(degrees)` and `.throughWall
 
 ---
 
-← [Panels](PANELS.md) · [Animations](ANIMATIONS.md) →
+← [Settings](SETTINGS.md) · [Animations](ANIMATIONS.md) →

@@ -106,6 +106,27 @@ A panel in each corner of the screen, at each edge and in the middle. [`CornerEx
 RenderEngine.add(new CornerExample());
 ```
 
+## Text and fonts
+
+Text that fits into a box that changes its size, and other fonts. [`TextExample.java`](../examples/TextExample.java)
+
+![Text that fits](images/text.png)
+
+```java
+RenderEngine.add(new TextExample());
+```
+
+## Colors, keys and fonts to choose
+
+A menu with all pickers. [`PickersExample.java`](../examples/PickersExample.java)
+
+![All pickers](images/pickers.png)
+
+```java
+RenderEngine.add(PickersExample.effect());            // once
+mc.displayGuiScreen(new PickersExample());            // opens it
+```
+
 ## Several things with one effect
 
 Rows and models whose light and outline go around all of them, with `group`. [`GroupExample.java`](../examples/GroupExample.java)

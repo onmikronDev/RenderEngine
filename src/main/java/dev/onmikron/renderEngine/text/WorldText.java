@@ -37,6 +37,7 @@ public final class WorldText extends Drawn<WorldText> {
     /** Whether it lies in a plane of its own, which may be seen from behind. */
     private boolean turnedAway;
     private boolean lacking;
+    private TextFont font;
 
     public WorldText(String text, float x, float y, float z, float size) {
         this.text = text;
@@ -48,7 +49,10 @@ public final class WorldText extends Drawn<WorldText> {
 
     /** How wide it is with a size of 1, or 0 if this computer cannot draw text in the world. */
     public static float width(String text) {
-        MsdfFont font = FontManager.getWorldFont();
+        return width(FontManager.getWorldFont(null), text);
+    }
+
+    private static float width(MsdfFont font, String text) {
         return font == null ? 0.0F : (float) text.codePoints().mapToDouble(letter -> width(font, letter)).sum();
     }
 
@@ -58,6 +62,12 @@ public final class WorldText extends Drawn<WorldText> {
 
     public WorldText color(int argb) {
         this.color = argb;
+        return this;
+    }
+
+    /** Or that of the {@link dev.onmikron.renderEngine.Host#font Host}. */
+    public WorldText font(TextFont font) {
+        this.font = font;
         return this;
     }
 
@@ -89,24 +99,37 @@ public final class WorldText extends Drawn<WorldText> {
     }
 
     /** All of them in order. */
-    public static void draw(List<WorldText> texts, MsdfFont font) {
+    public static void draw(List<WorldText> texts) {
+        if (FontManager.getWorldFont(null) == null) {
+            return;
+        }
         int from = 0;
         for (int i = 0; i < texts.size(); i++) {
             WorldText text = texts.get(i);
             if (!text.isPlain()) {
-                drawPlain(texts.subList(from, i), font);
+                drawPlain(texts.subList(from, i));
                 from = i + 1;
-                float reach = text.size * Math.max(1.0F, width(text.text) * text.wide) * 0.5F;
-                text.draw(text.x, text.y, text.z, reach, () -> drawPlain(List.of(text), font));
+                float reach = text.size * Math.max(1.0F, width(FontManager.getWorldFont(text.font), text.text) * text.wide) * 0.5F;
+                text.draw(text.x, text.y, text.z, reach, () -> drawPlain(List.of(text)));
             }
         }
-        drawPlain(texts.subList(from, texts.size()), font);
+        drawPlain(texts.subList(from, texts.size()));
+    }
+
+    /** Those next to each other in the same font together. */
+    private static void drawPlain(List<WorldText> texts) {
+        int from = 0;
+        for (int i = 1; i <= texts.size(); i++) {
+            if (i == texts.size() || texts.get(i).font != texts.get(from).font) {
+                drawPlain(texts.subList(from, i), FontManager.getWorldFont(texts.get(from).font));
+                from = i;
+            }
+        }
     }
 
     private static void drawPlain(List<WorldText> texts, MsdfFont font) {
-        if (texts.isEmpty()) {
-            return;
-        }
+        // Makes the letters that are not there yet, which cannot be done in the middle of drawing.
+        texts.forEach(text -> width(font, text.text));
         font.beginWorld(FontManager.getWorldShader());
         texts.forEach(text -> text.draw(font));
         font.endWorld();
@@ -131,7 +154,7 @@ public final class WorldText extends Drawn<WorldText> {
     private void draw(MsdfFont font, WorldPlane plane, float right, float up, float depth, int argb) {
         float emX = this.size * this.wide;
         float emY = this.size * this.high;
-        float pen = -width(this.text) * 0.5F;
+        float pen = -width(font, this.text) * 0.5F;
         for (int letter : this.text.codePoints().toArray()) {
             if (font.hasGlyph(letter)) {
                 font.worldGlyph(letter, plane, pen, emX, emY, right * emX, up * emY, depth, argb);
@@ -152,7 +175,7 @@ public final class WorldText extends Drawn<WorldText> {
             WorldState.begin();
             GlStateManager.enableTexture2D();
             GL11.glMultMatrix(matrix());
-            float pen = -width(this.text) * 0.5F;
+            float pen = -width(font, this.text) * 0.5F;
             for (int letter : this.text.codePoints().toArray()) {
                 if (!font.hasGlyph(letter)) {
                     game.drawString(Character.toString(letter), pen * GAME_PIXELS, GAME_MIDDLE, this.color, false);
