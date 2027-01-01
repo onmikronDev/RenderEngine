@@ -12,8 +12,8 @@ Este é o branch `java-8-lwjgl2`. Ele tem o mesmo que o `main`, sem a segunda pl
 - **Imagens, GIFs e vídeos:** `Media.of(..)` de um arquivo, um link ou do jogo, com `screen.picture(..)`, `scene.picture(..)` e `panel.picture(..)`. Vídeos e WebP precisam do ffmpeg e não têm som. Veja [Mídia](docs/MEDIA.pt-BR.md)
 - **`.animation(..)`, `.effect(..)` e `.opacity(..)`** também em `figures`, `ribbon`, `band`, `board` e `player`. Veja [No mundo](docs/SCENE.pt-BR.md)
 - **Anéis na tela:** `screen.ring(..)` para progresso, `arc(..)` e `circle(..)`, e `panel.ring(..)`. Veja [Na tela](docs/SCREEN.pt-BR.md)
-- **`Notifications`:** avisos curtos que entram e somem sozinhos. Veja [Na tela](docs/SCREEN.pt-BR.md#notificações)
-- **Exemplos:** `GroupExample`, `MediaExample`, `RingExample`, `NotificationsExample`
+- **`Notifications`:** avisos curtos que entram e somem sozinhos, com `corner`, `size` e `look` próprios se quiser. Veja [Na tela](docs/SCREEN.pt-BR.md#notificações)
+- **Exemplos:** `GroupExample`, `MediaExample`, `RingExample`, `NotificationsExample`, `NotificationLookExample`
 
 ### Mudou: o que fazer no seu código
 

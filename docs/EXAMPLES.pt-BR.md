@@ -90,6 +90,14 @@ Avisa quando o item da mão muda ou o player leva dano. [`NotificationsExample.j
 RenderEngine.add(new NotificationsExample());
 ```
 
+## Notificações com visual próprio
+
+Redondas, no canto inferior esquerdo, com um anel para o tempo que falta. [`NotificationLookExample.java`](../examples/NotificationLookExample.java)
+
+```java
+RenderEngine.add(new NotificationLookExample());
+```
+
 ## Várias coisas com um efeito
 
 Linhas e modelos com luz e contorno em volta do conjunto, com `group`. [`GroupExample.java`](../examples/GroupExample.java)

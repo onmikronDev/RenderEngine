@@ -40,7 +40,7 @@ An effect that draws several things that have nothing to do with each other draw
 
 ## Notifications
 
-`Notifications` are short messages at the bottom right. They go by themselves, and the others make room for a new one.
+`Notifications` are short messages at the bottom right, or in another corner. They go by themselves, and the others make room for a new one.
 
 ```java
 private final Notifications notes = new Notifications();
@@ -51,6 +51,22 @@ this.notes.show("Hurt", "4 HP left", 0xFFFF5060, 2);     // with a color and sec
 ```
 
 `.animation(..)` and `.effect(..)` say how each of them comes and looks. The whole code is in [`NotificationsExample.java`](../examples/NotificationsExample.java).
+
+Where they are, how large and what they look like can be your own. The rest, such as the time and who makes room for whom, stays with the library:
+
+```java
+private final Notifications notes = new Notifications()
+        .corner(Notifications.Corner.TOP_RIGHT)
+        .size(140, 30)                                                       // 0 as the width: as wide as the text
+        .look((screen, note, x, y, w, h) -> {
+            screen.frame(x, y, w, h, 8, 0xC0101218, 1, note.color());
+            screen.ring(x + 15, y + 15, 9, 2, note.left(), note.color());    // the time that is left
+            screen.text(note.title(), x + 30, y + 4);
+            screen.text(note.text(), x + 30, y + 16, 8, 0xFFB8BCC8);
+        });
+```
+
+A look can draw all that the `screen` has, such as a picture, an item or a shader. [`NotificationLookExample.java`](../examples/NotificationLookExample.java) has one.
 
 ## Between the game's own drawing
 
