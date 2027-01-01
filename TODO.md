@@ -19,7 +19,6 @@
 
 ## Formas na tela (`Screen`)
 
-- [ ] Círculo, arco e anel de progresso
 - [ ] `gradient()` com cantos redondos
 - [ ] Gráfico de linha
 - [ ] Imagem redonda
@@ -27,7 +26,6 @@
 
 ## Peças prontas
 
-- [ ] Notificações em fila
 - [ ] Barra de vida com rastro do dano (hoje só em `TargetHudExample`)
 - [ ] Número que rola quando muda
 - [ ] Opções de cor e de tecla em `setting`
@@ -40,7 +38,7 @@
 ## Documentação
 
 - [ ] Opções novas: resolução automática, luz e poças mais baratas, luz na mão, pegadas e fog
-- [ ] Exemplos de Keystrokes e de anel de cooldown
+- [ ] Exemplo de Keystrokes
 
 ## Testar
 

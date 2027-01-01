@@ -1,11 +1,13 @@
 package dev.onmikron.renderEngine.entity;
 
 import dev.onmikron.renderEngine.gl.ShaderProgram;
+import dev.onmikron.renderEngine.scene.Drawn;
 import dev.onmikron.renderEngine.scene.Frame;
 import dev.onmikron.renderEngine.style.RenderStyle;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.util.AxisAlignedBB;
+import net.minecraft.util.Vec3;
 import org.lwjgl.opengl.GL11;
 
 import java.util.ArrayList;
@@ -21,8 +23,10 @@ import java.util.function.Consumer;
  * </pre>
  *
  * {@link #halo} shows a line with light around them instead, and {@link #shader} whatever a shader of your own makes of them.
+ *
+ * An animation, effect or opacity is for all of them as one. One that moves them makes them leave their players.
  */
-public final class Figures {
+public final class Figures extends Drawn<Figures> {
     private static final FigureCanvas CANVAS = new FigureCanvas();
     private static final int[] BOX = {0, 1, 3, 2, 4, 5, 7, 6, 0, 1, 5, 4, 2, 3, 7, 6, 0, 2, 6, 4, 1, 3, 7, 5};
     private static boolean drawing;
@@ -30,12 +34,15 @@ public final class Figures {
     /** One of them. Without a color it has that of the client and only shows where it can be seen. */
     public static final class Figure {
         private final Runnable model;
+        /** Its middle, relative to the viewer. */
+        private final Vec3 middle;
         private boolean colored;
         private int hidden;
         private int visible;
         private boolean seen = true;
 
-        private Figure(Runnable model) {
+        private Figure(Vec3 middle, Runnable model) {
+            this.middle = middle;
             this.model = model;
         }
 
@@ -85,7 +92,7 @@ public final class Figures {
     /** The body of a player in the pose it has now, without the outer layer of its skin. One in bed is left out. */
     public Figure player(EntityPlayer player) {
         PlayerPose pose = PlayerPose.of(player, this.frame.partialTicks());
-        Figure figure = new Figure(() -> {
+        Figure figure = new Figure(pose == null ? null : new Vec3(pose.x(), pose.y() + player.height * 0.5D, pose.z()), () -> {
             CANVAS.reach(pose.x(), pose.y(), pose.z(), pose.player().height);
             GlStateManager.pushMatrix();
             GlStateManager.translate(pose.x(), pose.y(), pose.z());
@@ -104,8 +111,8 @@ public final class Figures {
     }
 
     public Figure box(AxisAlignedBB box) {
-        Figure figure = new Figure(() -> {
-            AxisAlignedBB seen = box.offset(-this.frame.originX(), -this.frame.originY(), -this.frame.originZ());
+        AxisAlignedBB seen = box.offset(-this.frame.originX(), -this.frame.originY(), -this.frame.originZ());
+        Figure figure = new Figure(new Vec3((seen.minX + seen.maxX) * 0.5D, (seen.minY + seen.maxY) * 0.5D, (seen.minZ + seen.maxZ) * 0.5D), () -> {
             CANVAS.reach(seen.minX, seen.minY, seen.minZ, seen.maxY - seen.minY);
             drawBox(seen);
         });
@@ -202,7 +209,24 @@ public final class Figures {
     }
 
     public void draw() {
-        if (this.all.isEmpty() || !CANVAS.begin(this.flat, this.shader != null)) {
+        if (this.all.isEmpty()) {
+            return;
+        }
+        if (isPlain()) {
+            drawPlain();
+            return;
+        }
+        float[] middle = new float[3];
+        for (Figure figure : this.all) {
+            middle[0] += (float) figure.middle.x / this.all.size();
+            middle[1] += (float) figure.middle.y / this.all.size();
+            middle[2] += (float) figure.middle.z / this.all.size();
+        }
+        draw(middle[0], middle[1], middle[2], 0.0F, this::drawPlain);
+    }
+
+    private void drawPlain() {
+        if (!CANVAS.begin(this.flat, this.shader != null)) {
             return;
         }
         drawing = true;

@@ -74,6 +74,22 @@ Um em um painel que pode ser movido e como uma tela no mundo. [`MediaExample.jav
 RenderEngine.add(new MediaExample(Media.of("https://example.com/cat.gif"), x, y, z));
 ```
 
+## Anéis
+
+Vida, fome e experiência como anéis, e um que corre em volta da mira. [`RingExample.java`](../examples/RingExample.java)
+
+```java
+RenderEngine.add(new RingExample());
+```
+
+## Notificações
+
+Avisa quando o item da mão muda ou o player leva dano. [`NotificationsExample.java`](../examples/NotificationsExample.java)
+
+```java
+RenderEngine.add(new NotificationsExample());
+```
+
 ## Várias coisas com um efeito
 
 Linhas e modelos com luz e contorno em volta do conjunto, com `group`. [`GroupExample.java`](../examples/GroupExample.java)

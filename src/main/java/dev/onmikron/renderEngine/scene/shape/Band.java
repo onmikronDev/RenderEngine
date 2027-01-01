@@ -1,6 +1,7 @@
 package dev.onmikron.renderEngine.scene.shape;
 
 import dev.onmikron.renderEngine.camera.WorldProjection;
+import dev.onmikron.renderEngine.scene.Drawn;
 import dev.onmikron.renderEngine.scene.Frame;
 import dev.onmikron.renderEngine.scene.Place;
 import dev.onmikron.renderEngine.scene.WorldPlane;
@@ -15,7 +16,7 @@ import java.util.List;
  *
  * <pre>scene.band().to(x1, y1, z1, 0.1D, 0xFFFFFF, 0.0F).to(x2, y2, z2, 0.2D, 0xFFFFFF, 1.0F);</pre>
  */
-public final class Band {
+public final class Band extends Drawn<Band> {
     private record Place(float x, float y, float z, double reach, int rgb, float alpha, boolean joined) {
     }
 
@@ -49,7 +50,28 @@ public final class Band {
     }
 
     public void draw() {
-        if (this.places.size() < 2 || !HitLight.begin()) {
+        if (this.places.size() < 2) {
+            return;
+        }
+        if (isPlain()) {
+            drawPlain();
+            return;
+        }
+        float[] from = {Float.MAX_VALUE, Float.MAX_VALUE, Float.MAX_VALUE};
+        float[] to = {-Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE};
+        for (Place place : this.places) {
+            float[] at = {place.x, place.y, place.z};
+            for (int i = 0; i < 3; i++) {
+                from[i] = Math.min(from[i], at[i] - (float) place.reach);
+                to[i] = Math.max(to[i], at[i] + (float) place.reach);
+            }
+        }
+        float reach = Math.max(to[0] - from[0], Math.max(to[1] - from[1], to[2] - from[2])) * 0.5F;
+        draw((from[0] + to[0]) * 0.5F, (from[1] + to[1]) * 0.5F, (from[2] + to[2]) * 0.5F, reach, this::drawPlain);
+    }
+
+    private void drawPlain() {
+        if (!HitLight.begin()) {
             return;
         }
         WorldPlane camera = WorldProjection.camera();

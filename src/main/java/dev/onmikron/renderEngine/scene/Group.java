@@ -19,6 +19,11 @@ import java.util.function.BiConsumer;
  * thing is, as only then it is known what it does.
  */
 public final class Group extends Drawn<Group> {
+    /** Whether all of it can be drawn as if it were not in here. */
+    boolean isAsItIs() {
+        return isPlain();
+    }
+
     /** For the engine. @param drawing is given where it is now and what it looks like, which is null without an effect */
     public void draw(BiConsumer<Pose, Surface> drawing) {
         Pose pose = pose();

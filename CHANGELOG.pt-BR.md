@@ -10,7 +10,10 @@ O branch `java-8-lwjgl2` tem o mesmo, sem a segunda placa de vídeo.
 
 - **`screen.group(..)` e `scene.group(..)`:** várias coisas que se movem e aparecem como uma só, com `.animation(..)`, `.effect(..)` e `.opacity(..)`. Luz e contorno ficam em volta do conjunto, também em volta de um `animatedList`. Veja [Efeitos](docs/EFFECTS.pt-BR.md)
 - **Imagens, GIFs e vídeos:** `Media.of(..)` de um arquivo, um link ou do jogo, com `screen.picture(..)`, `scene.picture(..)` e `panel.picture(..)`. Vídeos e WebP precisam do ffmpeg e não têm som. Veja [Mídia](docs/MEDIA.pt-BR.md)
-- **Exemplos:** `GroupExample`, `MediaExample`
+- **`.animation(..)`, `.effect(..)` e `.opacity(..)`** também em `figures`, `ribbon`, `band`, `board` e `player`. Veja [No mundo](docs/SCENE.pt-BR.md)
+- **Anéis na tela:** `screen.ring(..)` para progresso, `arc(..)` e `circle(..)`, e `panel.ring(..)`. Veja [Na tela](docs/SCREEN.pt-BR.md)
+- **`Notifications`:** avisos curtos que entram e somem sozinhos. Veja [Na tela](docs/SCREEN.pt-BR.md#notificações)
+- **Exemplos:** `GroupExample`, `MediaExample`, `RingExample`, `NotificationsExample`
 
 ### Mudou: o que fazer no seu código
 
@@ -19,6 +22,7 @@ O branch `java-8-lwjgl2` tem o mesmo, sem a segunda placa de vídeo.
 ### Corrigido
 
 - Um painel que é a última coisa dentro de `screen.animated` some junto com o resto
+- Um `board` logo depois de uma linha ou caixa não sai mais branco
 
 ## 1.0.1 (01/01/2027)
 

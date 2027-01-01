@@ -19,6 +19,9 @@ public void draw2D(Screen screen) {
 | `panel(x, y, panel -> ...)` | um painel do tamanho do conteúdo, veja [Painéis](PANELS.pt-BR.md) |
 | `panel`, `frame(x, y, w, h, color, border)`, `rect`, `gradient`, `strip` | fundos; `strip` é a barra no topo de um painel |
 | `bar(x, y, w, h, part)`, também com uma cor | quanto algo está cheio, de 0 a 1 |
+| `ring(x, y, radius, width, part)`, também com uma cor | o mesmo, como um anel em volta de `x, y`, por exemplo para um cooldown |
+| `arc(x, y, radius, width, degrees, sweep, argb)` | uma parte de um anel com pontas redondas, a partir de `degrees` no sentido horário, contando do topo |
+| `circle(x, y, radius, argb)` | um círculo cheio |
 | `text`, `centered`, `textWidth` | texto |
 | `item(stack, x, y, size)`, `picture(texture, x, y, w, h, alpha)` | itens e imagens, também uma parte de uma |
 | `picture(media, x, y, w, h)` | uma imagem, GIF ou vídeo de um arquivo ou link, veja [Mídia](MEDIA.pt-BR.md) |
@@ -34,6 +37,20 @@ public void draw2D(Screen screen) {
 `screen.at(x, y, z)` diz onde um lugar do mundo está na tela, ou null. `layer()` leva o efeito mais para trás ou para a frente: `HUD` é para janelas, `PICKING` fica acima delas, e `TOP` acima dos menus também, mesmo sem um mundo (notificações).
 
 Um efeito que desenha várias coisas sem relação entre si desenha cada uma em `screen.part(owner, () -> ...)`: cada parte tem seu próprio custo, e um erro só tira aquela. Depois de um erro, `ScreenState` devolve matrizes, corte e opacidade.
+
+## Notificações
+
+`Notifications` são avisos curtos no canto inferior direito. Eles somem sozinhos, e os outros abrem espaço para um novo.
+
+```java
+private final Notifications notes = new Notifications();
+
+RenderEngine.add(this.notes);                            // uma vez
+this.notes.show("Fly", "ligado");                        // por 3 segundos
+this.notes.show("Dano", "4 HP", 0xFFFF5060, 2);          // com cor e segundos próprios
+```
+
+`.animation(..)` e `.effect(..)` dizem como cada um entra e a aparência dele. O código completo está em [`NotificationsExample.java`](../examples/NotificationsExample.java).
 
 ## No meio do desenho do jogo
 

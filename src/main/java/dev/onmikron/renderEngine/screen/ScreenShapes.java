@@ -10,6 +10,7 @@ import org.lwjgl.opengl.GL11;
 
 /** Draws what {@link Screen} offers, with OpenGL. Nobody else uses it. */
 final class ScreenShapes {
+    private static final int ARC_PARTS = 64;
     private static boolean initialized;
     private static ShaderProgram roundedRectShader;
     private static ShaderProgram roundedGradientShader;
@@ -70,6 +71,33 @@ final class ScreenShapes {
         GL11.glVertex2f(x1, y1);
         GL11.glVertex2f(x2, y2);
         GL11.glVertex2f(x3, y3);
+        GL11.glEnd();
+        end2D();
+    }
+
+    /** A part of a ring. @param from in degrees clockwise from the top, as {@code sweep} */
+    static void drawArc(float centerX, float centerY, float radius, float width, float from, float sweep, int color) {
+        if (radius <= 0.0F || width <= 0.0F || sweep == 0.0F) {
+            return;
+        }
+        float half = (float) Math.toRadians(Math.min(360.0F, Math.abs(sweep)) * 0.5D);
+        float middle = (float) Math.toRadians((from + sweep * 0.5D) % 360.0D);
+        if (FontManager.isUsingMsdf()) {
+            Batch2D.arc(centerX, centerY, radius, width, middle, half, color);
+            drawUnlessBatched();
+            return;
+        }
+        begin2D();
+        setColor(Batch2D.faded(color));
+        GL11.glBegin(GL11.GL_TRIANGLE_STRIP);
+        for (int i = 0; i <= ARC_PARTS; i++) {
+            double angle = middle - half + 2.0D * half * i / ARC_PARTS;
+            float right = (float) Math.sin(angle);
+            float up = (float) Math.cos(angle);
+            float inner = Math.max(0.0F, radius - width);
+            GL11.glVertex2f(centerX + right * radius, centerY - up * radius);
+            GL11.glVertex2f(centerX + right * inner, centerY - up * inner);
+        }
         GL11.glEnd();
         end2D();
     }

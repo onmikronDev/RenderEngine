@@ -38,6 +38,7 @@ screen.panel(10, 100, panel -> panel.row(row -> {
 |---|---|
 | `text(text)`, `text(text, size, argb)` | uma linha |
 | `bar(part)`, `bar(part, argb)` | de 0 a 1, da largura que houver |
+| `ring(part, size)`, `ring(part, size, argb)` | o mesmo, como um anel |
 | `item(stack)`, `item(stack, size)` | um item; nada se for null |
 | `picture(media, w, h)` | uma imagem, GIF ou vídeo, veja [Mídia](MEDIA.pt-BR.md) |
 | `entity(entity, high)` | o modelo de um player ou mob |

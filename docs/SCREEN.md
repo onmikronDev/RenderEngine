@@ -19,6 +19,9 @@ public void draw2D(Screen screen) {
 | `panel(x, y, panel -> ...)` | a panel as large as what is in it, see [Panels](PANELS.md) |
 | `panel`, `frame(x, y, w, h, color, border)`, `rect`, `gradient`, `strip` | backgrounds; `strip` is the bar along the top of a panel |
 | `bar(x, y, w, h, part)`, also with a color | how full something is, from 0 to 1 |
+| `ring(x, y, radius, width, part)`, also with a color | the same as a ring around `x, y`, such as for a cooldown |
+| `arc(x, y, radius, width, degrees, sweep, argb)` | a part of a ring with round ends, from `degrees` clockwise from the top on |
+| `circle(x, y, radius, argb)` | a filled circle |
 | `text`, `centered`, `textWidth` | text |
 | `item(stack, x, y, size)`, `picture(texture, x, y, w, h, alpha)` | items and pictures, also a part of one |
 | `picture(media, x, y, w, h)` | a picture, GIF or video from a file or link, see [Media](MEDIA.md) |
@@ -34,6 +37,20 @@ public void draw2D(Screen screen) {
 `screen.at(x, y, z)` tells where a place in the world is on the screen, or null. `layer()` moves the effect further back or forward: `HUD` is for windows, `PICKING` is above those, and `TOP` above menus too, also without a world (notifications).
 
 An effect that draws several things that have nothing to do with each other draws each in `screen.part(owner, () -> ...)`: costs of its own, and an error only takes away that one. After an error `ScreenState` puts matrices, clipping and opacity back.
+
+## Notifications
+
+`Notifications` are short messages at the bottom right. They go by themselves, and the others make room for a new one.
+
+```java
+private final Notifications notes = new Notifications();
+
+RenderEngine.add(this.notes);                            // once
+this.notes.show("Fly", "enabled");                       // for 3 seconds
+this.notes.show("Hurt", "4 HP left", 0xFFFF5060, 2);     // with a color and seconds of its own
+```
+
+`.animation(..)` and `.effect(..)` say how each of them comes and looks. The whole code is in [`NotificationsExample.java`](../examples/NotificationsExample.java).
 
 ## Between the game's own drawing
 

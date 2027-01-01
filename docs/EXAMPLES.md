@@ -74,6 +74,22 @@ One on a panel that can be moved and as a screen in the world. [`MediaExample.ja
 RenderEngine.add(new MediaExample(Media.of("https://example.com/cat.gif"), x, y, z));
 ```
 
+## Rings
+
+Health, food and experience as rings, and one that runs around the crosshair. [`RingExample.java`](../examples/RingExample.java)
+
+```java
+RenderEngine.add(new RingExample());
+```
+
+## Notifications
+
+Says when another item is in the hand or the player is hurt. [`NotificationsExample.java`](../examples/NotificationsExample.java)
+
+```java
+RenderEngine.add(new NotificationsExample());
+```
+
 ## Several things with one effect
 
 Rows and models whose light and outline go around all of them, with `group`. [`GroupExample.java`](../examples/GroupExample.java)

@@ -10,7 +10,10 @@ The branch `java-8-lwjgl2` has the same, without the second graphics card.
 
 - **`screen.group(..)` and `scene.group(..)`:** several things that move and look like one, with `.animation(..)`, `.effect(..)` and `.opacity(..)`. Light and outline go around all of it, also around an `animatedList`. See [Effects](docs/EFFECTS.md)
 - **Pictures, GIFs and videos:** `Media.of(..)` from a file, a link or the game, with `screen.picture(..)`, `scene.picture(..)` and `panel.picture(..)`. Videos and WebP need ffmpeg and have no sound. See [Media](docs/MEDIA.md)
-- **Examples:** `GroupExample`, `MediaExample`
+- **`.animation(..)`, `.effect(..)` and `.opacity(..)`** on `figures`, `ribbon`, `band`, `board` and `player` too. See [In the world](docs/SCENE.md)
+- **Rings on the screen:** `screen.ring(..)` for progress, `arc(..)` and `circle(..)`, and `panel.ring(..)`. See [On the screen](docs/SCREEN.md)
+- **`Notifications`:** short messages that come and go by themselves. See [On the screen](docs/SCREEN.md#notifications)
+- **Examples:** `GroupExample`, `MediaExample`, `RingExample`, `NotificationsExample`
 
 ### Changed: what to do in your code
 
@@ -19,6 +22,7 @@ The branch `java-8-lwjgl2` has the same, without the second graphics card.
 ### Fixed
 
 - A panel that is the last thing within `screen.animated` fades with the rest
+- A `board` right after a line or box is no longer white
 
 ## 1.0.1 (2027-01-01)
 

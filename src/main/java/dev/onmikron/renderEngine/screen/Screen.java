@@ -269,6 +269,34 @@ public final class Screen {
         rect(x, y, w * Math.clamp(part, 0.0F, 1.0F), h, argb);
     }
 
+    /** A filled circle around that place. */
+    public void circle(float centerX, float centerY, float radius, int argb) {
+        // As thick as the whole circle, so it has no hole.
+        ScreenShapes.drawArc(centerX, centerY, radius, radius * 2.0F, 0.0F, 360.0F, argb);
+    }
+
+    /**
+     * A part of a ring, with round ends.
+     *
+     * @param radius  to its outer edge
+     * @param width   of the line, inwards from there
+     * @param degrees where it begins, clockwise from the top
+     * @param sweep   how far it goes on from there, 360 for a whole ring; backwards below 0
+     */
+    public void arc(float centerX, float centerY, float radius, float width, float degrees, float sweep, int argb) {
+        ScreenShapes.drawArc(centerX, centerY, radius, Math.min(width, radius), degrees, sweep, argb);
+    }
+
+    /** A {@link #bar} that goes around, from the top on and clockwise. @param part how full it is, from 0 to 1 */
+    public void ring(float centerX, float centerY, float radius, float width, float part) {
+        ring(centerX, centerY, radius, width, part, RenderStyle.color());
+    }
+
+    public void ring(float centerX, float centerY, float radius, float width, float part, int argb) {
+        arc(centerX, centerY, radius, width, 0.0F, 360.0F, theme().track);
+        arc(centerX, centerY, radius, width, 0.0F, 360.0F * Math.clamp(part, 0.0F, 1.0F), argb);
+    }
+
     public void text(String text, float x, float y) {
         text(text, x, y, TEXT, theme().text);
     }
