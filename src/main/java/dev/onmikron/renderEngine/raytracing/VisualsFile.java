@@ -42,11 +42,16 @@ public final class VisualsFile {
                 if (value == null) {
                     continue;
                 }
-                switch (setting) {
-                    case BooleanSetting flag -> flag.setValue(value.getAsBoolean());
-                    case NumberSetting number -> number.setValue(value.getAsDouble());
-                    case ModeSetting mode -> mode.setValue(value.getAsString());
-                    default -> { }
+                try {
+                    switch (setting) {
+                        case BooleanSetting flag -> flag.setValue(value.getAsBoolean());
+                        case NumberSetting number -> number.setValue(value.getAsDouble());
+                        case ModeSetting mode -> mode.setValue(value.getAsString());
+                        default -> { }
+                    }
+                } catch (RuntimeException e) {
+                    // The others still count.
+                    LOGGER.warn("Cannot read {} in {}: {}", setting.getName(), file(), value);
                 }
             }
             VisualLooks.load(json);
